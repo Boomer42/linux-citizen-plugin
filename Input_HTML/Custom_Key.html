@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="Custom_Key.css?v=1.0">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1.0">
+    <style>
+        /* Ultra Compact Pro Header */
+        .pro-header-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--od-border);
+            border-radius: 6px;
+            padding: 0 10px;
+            margin-right: 38px;
+            flex-shrink: 0;
+            height: 28px;
+            margin-bottom: 4px;
+        }
+        .title-group { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .title-group span { font-weight: bold; color: var(--od-blue); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .active-info-group {
+            display: flex;
+            flex-grow: 1;
+            align-items: center;
+            gap: 12px;
+            justify-content: flex-end;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .info-tag {
+            font-size: 10px;
+            color: var(--od-text-muted);
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .info-tag b { color: var(--od-blue); font-family: 'Consolas', monospace; font-size: 10px; }
+        
+        /* High Emphasis Key Label */
+        .res-key-highlight { 
+            color: #00ff9d !important; 
+            text-shadow: 0 0 8px rgba(0, 255, 157, 0.6); 
+            font-size: 12px !important;
+            font-weight: 900 !important;
+            background: rgba(0, 255, 157, 0.1);
+            border: 1px solid rgba(0, 255, 157, 0.3);
+            padding: 1px 6px;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        /* Compact Controls Row */
+        .controls-row {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            height: 28px;
+            margin-bottom: 4px;
+        }
+
+        .current-key-display-small {
+            flex-grow: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--od-border);
+            border-radius: 4px;
+            height: 100%;
+            display: flex; align-items: center; justify-content: flex-end;
+            padding: 0 8px; gap: 2px;
+            overflow: hidden;
+        }
+
+        .btn-compact {
+            height: 100%;
+            padding: 0 10px;
+            font-size: 10px;
+            font-weight: bold;
+            border-radius: 4px;
+            border: 1px solid var(--od-border);
+            background: var(--od-panel);
+            color: var(--od-blue);
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .btn-compact:hover { border-color: var(--od-blue); background: rgba(0, 240, 255, 0.1); }
+        .btn-compact:disabled { opacity: 0.2; cursor: default; filter: grayscale(1); }
+        .btn-set { background: var(--od-blue); color: #00111a; border: none; }
+        .btn-set:hover:not(:disabled) { background: #5ef3ff; }
+        .btn-clear { background: var(--od-red); color: white; border: none; }
+        .btn-clear:hover { background: #ff5c5c; }
+
+        #main-header { display: none !important; } 
+    </style>
+</head>
+<body>
+    <div class="hud-container">
+        <!-- Gear Toggle -->
+        <button id="gear-toggle" class="gear-btn" title="Toggle Plugin Settings">⚙️</button>
+
+        <!-- Compact Pro Header -->
+        <div class="pro-header-row">
+            <div class="title-group">
+                <span>Custom Key Bind</span>
+            </div>
+            <div class="active-info-group">
+                <div class="info-tag">ID: <b id="action-id-display">--</b></div>
+                <div class="info-tag">KEY: <b id="header-key-display" class="res-key-highlight">--</b></div>
+            </div>
+        </div>
+
+        <!-- Merged Controls Row -->
+        <div class="controls-row">
+            <button id="undo-btn" class="btn-compact" title="Undo">⟲</button>
+            <button id="redo-btn" class="btn-compact" title="Redo">⟳</button>
+            
+            <div id="key-display" class="current-key-display-small">
+                <!-- Visual key caps here -->
+            </div>
+
+            <button id="setKeybindButton" class="btn-compact btn-set">Set Keybind</button>
+            <button id="clear-btn" class="btn-compact btn-clear">Clear</button>
+        </div>
+
+        <!-- Keyboard Grid -->
+        <div id="keyboard-view" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
+            <div class="keyboard-wrapper" style="gap: 15px;">
+                <div id="main-block" class="grid-block main-grid"></div>
+                <div id="nav-block" class="grid-block nav-grid"></div>
+                <div id="numpad-block" class="grid-block num-grid"></div>
+            </div>
+        </div>
+
+        <div id="settings-container"></div>
+    </div>
+
+    <script src="Settings_Manager.js"></script>
+    <script src="Custom_Key.js"></script>
+</body>
+</html>

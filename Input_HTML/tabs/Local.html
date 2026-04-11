@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="tab-style.css?v=1.0">
+</head>
+<body>
+    <div class="settings-list">
+        <div class="setting-item">
+            <div class="setting-info">
+                <label>Action Identifier</label>
+                <span class="sub-text">Automatically assigned slot.</span>
+            </div>
+            <div id="identifier" class="od-read-only-box">--</div>
+        </div>
+        <div class="setting-item" id="row-current-keybind">
+            <div class="setting-info">
+                <label>Current Keybind</label>
+                <span class="sub-text">Managed via the UI.</span>
+            </div>
+            <div id="key" class="od-read-only-box">--</div>
+        </div>
+        <div class="setting-item">
+            <div class="setting-info">
+                <label>Hardware Instance ID</label>
+                <span class="sub-text">Unique device ID.</span>
+            </div>
+            <div id="instance_id" class="od-read-only-box" style="font-size: 9px;">--</div>
+        </div>
+    </div>
+    <script>
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (data.event === "updateSettings" || data.payload) {
+                const s = data.payload || data.settings;
+                if (s.identifier) document.getElementById('identifier').innerText = s.identifier;
+                if (s.key) document.getElementById('key').innerText = s.key;
+                if (s.instance_id) document.getElementById('instance_id').innerText = s.instance_id;
+            }
+        });
+        window.parent.postMessage({ event: "iframeReady" }, "*");
+    </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="tab-style.css?v=1.0">
+</head>
+<body>
+    <div class="settings-list">
+        <div class="setting-item" style="flex-direction:column; align-items:flex-start; gap:8px;">
+            <div class="setting-info">
+                <label for="actionmapsPath">Star Citizen actionmaps.xml Path</label>
+                <span class="sub-text">Example: /mnt/mydrive/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen/LIVE/user/client/0/Profiles/default/actionmaps.xml</span>
+            </div>
+            <div style="display:flex; width:100%; gap:6px;">
+                <input type="text" id="actionmapsPath" class="od-input" style="flex-grow:1;" placeholder="/path/to/actionmaps.xml" onchange="saveSetting('actionmapsPath', this.value)">
+                <button class="od-btn-small" onclick="window.parent.postMessage({event:'openFilePicker'}, '*')">Browse</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (data.event === "updateSettings" || data.event === "didReceiveGlobalSettings" || data.payload) {
+                const s = data.payload || data.settings;
+                if (s.actionmapsPath) document.getElementById('actionmapsPath').value = s.actionmapsPath;
+            }
+        });
+
+        function saveSetting(key, val) {
+            window.parent.postMessage({ type: 'globalSettingChanged', key: key, value: val }, '*');
+        }
+        window.parent.postMessage({ event: "iframeReady" }, "*");
+    </script>
+</body>
+</html>

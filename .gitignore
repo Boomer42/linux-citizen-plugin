@@ -1,0 +1,5 @@
+/target
+/plugin.log
+/linux_citizen_plugin
+.DS_Store
+*.tmp

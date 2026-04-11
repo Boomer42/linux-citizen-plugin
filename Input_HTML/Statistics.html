@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="Custom_Key.css?v=1.0">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1.0">
+    <style>
+        .hud-container {
+            background: radial-gradient(circle at center, #002d47 0%, #00111a 100%) !important;
+            padding: 4px 6px !important;
+        }
+
+        .pro-header-row {
+            display: flex; align-items: center; gap: 10px; background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--od-border); border-radius: 6px;
+            padding: 0 10px; margin-right: 38px; flex-shrink: 0; height: 28px; margin-bottom: 4px;
+        }
+        .title-group span { font-weight: bold; color: var(--od-blue); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .active-info-group { display: flex; flex-grow: 1; align-items: center; gap: 10px; justify-content: flex-end; min-width: 0; }
+        .info-tag { font-size: 9px; color: var(--od-text-muted); white-space: nowrap; display: flex; align-items: center; gap: 4px; }
+        .info-tag b { color: var(--od-blue); font-family: 'Consolas', monospace; font-size: 10px; }
+
+        .banner-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 240, 255, 0.05);
+            border: 1px solid rgba(0, 240, 255, 0.1);
+            border-radius: 4px;
+            padding: 4px 8px;
+            margin-bottom: 4px;
+            font-size: 9px;
+            color: var(--od-blue);
+            text-transform: uppercase;
+        }
+        .banner-row b { color: var(--od-text); }
+        .banner-spacer { flex-grow: 1; }
+        .banner-select { width: 100px; height: 22px !important; font-size: 9px !important; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            flex-grow: 1;
+            padding: 0 2px;
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--od-border);
+            border-radius: 4px;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 42px;
+        }
+
+        .stat-label {
+            font-size: 7.5px;
+            color: var(--od-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--od-blue);
+            font-family: 'Consolas', monospace;
+        }
+        .stat-sub { font-size: 8px; color: var(--od-text-muted); font-weight: normal; margin-top: -2px; }
+
+        .status-online { color: var(--od-green) !important; }
+        .status-offline { color: var(--od-red) !important; }
+    </style>
+</head>
+<body>
+    <div class="hud-container">
+        <button id="gear-toggle" class="gear-btn" title="Toggle Plugin Settings">⚙️</button>
+
+        <div class="pro-header-row">
+            <div class="title-group">
+                <span>Mission Telemetry</span>
+            </div>
+            <div class="active-info-group">
+                <div class="info-tag">ID: <b id="action-id-display">--</b></div>
+            </div>
+        </div>
+
+        <div class="banner-row">
+            PILOT: <b id="stat-nickname" style="margin-right: 10px;">--</b>
+            GAME: <b id="stat-game-running">OFFLINE</b>
+            <div class="banner-spacer"></div>
+            <select id="display_stat" class="banner-select" onchange="saveDisplayStat(this.value)">
+                <option value="None">Show: Icon</option>
+                <option value="FPS">Show: FPS</option>
+                <option value="CPU">Show: CPU %</option>
+                <option value="Memory">Show: RAM</option>
+                <option value="NetDL">Show: NetDL</option>
+                <option value="NetUL">Show: NetUL</option>
+                <option value="Uptime">Show: Uptime</option>
+                <option value="Pilot">Show: Pilot</option>
+            </select>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-label">CPU Load</span>
+                <span class="stat-value" id="stat-cpu">--</span>
+                <span class="stat-sub" id="stat-cpu-sys">--</span>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-label">RAM Usage</span>
+                <span class="stat-value" id="stat-memory">--</span>
+                <span class="stat-sub" id="stat-ram-total">/ 32.0 GB</span>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-label">Network Down</span>
+                <span class="stat-value" id="stat-net-down">0 B/s</span>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-label">Network Up</span>
+                <span class="stat-value" id="stat-net-up">0 B/s</span>
+            </div>
+
+            <div class="stat-card" style="grid-column: span 2; min-height: 32px;">
+                <span class="stat-label">Session Uptime</span>
+                <span class="stat-value" id="stat-uptime">--</span>
+            </div>
+        </div>
+
+        <div id="settings-container"></div>
+    </div>
+
+    <script src="Settings_Manager.js?v=1.0"></script>
+    <script src="Statistics.js?v=1.0"></script>
+</body>
+</html>

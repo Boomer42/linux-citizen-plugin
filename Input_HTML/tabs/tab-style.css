@@ -1,0 +1,93 @@
+/* tab-style.css - v1.0 Standardized Aesthetics */
+
+:root {
+    --od-blue: #00f0ff;
+    --od-bg: #00111a;
+    --od-panel: rgba(0, 45, 71, 0.4);
+    --od-border: rgba(0, 240, 255, 0.4);
+    --od-text: #e0faff;
+    --od-text-muted: #62a1af;
+    --od-green: #00ff9d;
+    --od-red: #ff3c3c;
+}
+
+body {
+    background: transparent;
+    color: var(--od-text);
+    font-family: 'Segoe UI', 'Ubuntu', sans-serif;
+    margin: 0; padding: 10px;
+    height: 100%; overflow-x: hidden;
+}
+
+/* Tab Header - NO TITLE as requested */
+.tab-header { 
+    display: none !important; 
+}
+
+.settings-list { display: flex; flex-direction: column; gap: 6px; }
+.setting-item { display: flex; justify-content: space-between; align-items: center; background: rgba(0, 45, 71, 0.2); border: 1px solid var(--od-border); border-radius: 6px; padding: 8px 10px; }
+.setting-info { display: flex; flex-direction: column; }
+.setting-info label { font-weight: bold; font-size: 12px; color: var(--od-text); }
+.sub-text { font-size: 9px; color: var(--od-text-muted); }
+
+/* Standard Plugin Dropdown Style */
+select {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    background-color: var(--od-panel) !important;
+    color: var(--od-text) !important;
+    border: 1px solid var(--od-border) !important;
+    border-radius: 4px;
+    padding: 0 10px;
+    outline: none;
+    cursor: pointer;
+    font-size: 10px;
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2300f0ff%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-7.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 8px auto !important;
+    padding-right: 24px !important;
+    height: 24px;
+}
+select:hover { border-color: var(--od-blue) !important; }
+option { background-color: #001a2c !important; color: var(--od-text) !important; }
+
+.od-input { background: rgba(0, 0, 0, 0.3); border: 1px solid var(--od-border); color: var(--od-text); padding: 5px 8px; border-radius: 4px; font-size: 10px; outline: none; }
+.od-input:focus { border-color: var(--od-blue); }
+.od-checkbox { width: 16px; height: 16px; cursor: pointer; accent-color: var(--od-blue); }
+.od-btn-small { background: var(--od-panel); border: 1px solid var(--od-border); color: var(--od-blue); padding: 3px 10px; border-radius: 4px; cursor: pointer; font-size: 10px; font-weight: bold; }
+.od-btn-small:hover { background: rgba(0, 240, 255, 0.1); border-color: var(--od-blue); }
+
+.od-read-only-box { background: rgba(0, 0, 0, 0.3); border: 1px solid var(--od-border); color: var(--od-blue); padding: 4px 8px; border-radius: 4px; font-size: 11px; font-family: monospace; font-weight: bold; min-width: 60px; text-align: right; }
+
+/* Permissions & Dependencies Checklist */
+.perm-checklist { display: flex; flex-direction: column; gap: 6px; }
+.perm-step { background: rgba(0, 45, 71, 0.1); border: 1px solid var(--od-border); border-radius: 6px; padding: 8px 10px; display: flex; gap: 10px; align-items: center; }
+.perm-status-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.perm-content { display: flex; flex-direction: column; width: 100%; }
+.perm-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.perm-title { font-size: 11px; font-weight: bold; color: var(--od-text); white-space: nowrap; }
+.perm-why { font-size: 9px; color: var(--od-text-muted); flex-grow: 1; text-align: right; line-height: 1.1; }
+.refresh-btn { background: none; border: none; color: var(--od-text-muted); cursor: pointer; font-size: 12px; padding: 0; }
+.refresh-btn:hover { color: var(--od-blue); }
+.run-cmd-btn { background: rgba(0, 240, 255, 0.1); color: var(--od-blue); border: 1px solid var(--od-border); border-radius: 3px; padding: 1px 6px; font-size: 9px; font-weight: bold; cursor: pointer; }
+.run-cmd-btn:hover { background: var(--od-blue); color: #00111a; }
+.perm-cmd-box { display: flex; align-items: center; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(0, 240, 255, 0.1); border-radius: 3px; margin-top: 3px; padding: 1px 5px; }
+.perm-cmd { font-family: monospace; font-size: 8px; color: var(--od-text-muted); word-break: break-all; user-select: all; flex-grow: 1; }
+
+.dep-status-icon { font-size: 16px; width: 24px; text-align: center; }
+
+/* Log Viewer controls */
+.log-controls-row { display: flex; gap: 4px; margin-bottom: 6px; align-items: center; background: rgba(0, 0, 0, 0.4); padding: 4px; border-radius: 6px; border: 1px solid var(--od-border); }
+.log-select { flex: 1; height: 24px; } /* Now uses global select style */
+
+#log-viewer {
+    background: #000a10; border: 1px solid var(--od-border); border-radius: 6px;
+    padding: 8px; font-family: 'Consolas', monospace; font-size: 9px; color: var(--od-text-muted);
+    height: 240px; overflow-y: auto; white-space: pre-wrap;
+    display: flex; flex-direction: column; gap: 2px;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: var(--od-border); border-radius: 10px; }

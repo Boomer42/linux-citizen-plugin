@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="tab-style.css?v=1.0">
+</head>
+<body>
+    <div class="perm-checklist">
+        <!-- kdialog -->
+        <div class="perm-step">
+            <div class="perm-status-col">
+                <div id="stat-kdialog" class="dep-status-icon">❓</div>
+                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestDependencyStatus'}, '*')">↻</button>
+            </div>
+            <div class="perm-content">
+                <div class="perm-header">
+                    <span class="perm-title">kdialog / zenity</span>
+                    <span class="perm-why">These are standard Linux "File Pickers". The plugin uses them so you can easily browse and select your Star Citizen 'actionmaps.xml' file.</span>
+                </div>
+                <div class="perm-cmd-box">
+                    <span class="perm-cmd" id="cmd-dep-kdialog">sudo pacman -S kdialog</span>
+                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-dep-kdialog')">COPY</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ImageMagick -->
+        <div class="perm-step">
+            <div class="perm-status-col">
+                <div id="stat-imagemagick" class="dep-status-icon">❓</div>
+                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestDependencyStatus'}, '*')">↻</button>
+            </div>
+            <div class="perm-content">
+                <div class="perm-header">
+                    <span class="perm-title">ImageMagick</span>
+                    <span class="perm-why">This power tool allows the plugin to generate high-resolution, theme-accurate icons for your OpenDeck buttons on the fly.</span>
+                </div>
+                <div class="perm-cmd-box">
+                    <span class="perm-cmd" id="cmd-dep-magick">sudo pacman -S imagemagick</span>
+                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-dep-magick')">COPY</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- uinput -->
+        <div class="perm-step">
+            <div class="perm-status-col">
+                <div id="stat-uinput" class="dep-status-icon">❓</div>
+                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestDependencyStatus'}, '*')">↻</button>
+            </div>
+            <div class="perm-content">
+                <div class="perm-header">
+                    <span class="perm-title">Uinput Device Node</span>
+                    <span class="perm-why">This verifies that the keyboard driver is physically present in your Linux system (/dev/uinput).</span>
+                </div>
+                <div class="perm-cmd-box">
+                    <span class="perm-cmd" id="cmd-dep-uinput">ls /dev/uinput</span>
+                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-dep-uinput')">COPY</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (data.event === "updateDependencyStatus") {
+                const p = data.payload;
+                document.getElementById('stat-kdialog').innerText = p.kdialog ? "✅" : "❌";
+                document.getElementById('stat-imagemagick').innerText = p.imagemagick ? "✅" : "❌";
+                document.getElementById('stat-uinput').innerText = p.uinput ? "✅" : "❌";
+            }
+        });
+
+        function copyToClipboard(id) {
+            const text = document.getElementById(id).innerText;
+            navigator.clipboard.writeText(text);
+            const btn = event.target;
+            const oldText = btn.innerText;
+            btn.innerText = "COPIED!";
+            setTimeout(() => btn.innerText = oldText, 1500);
+        }
+
+        window.parent.postMessage({event:'requestDependencyStatus'}, '*');
+    </script>
+</body>
+</html>

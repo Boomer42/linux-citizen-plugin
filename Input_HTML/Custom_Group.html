@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="Custom_Key.css?v=1.0">
+    <link rel="stylesheet" href="Custom_Group.css?v=1.0">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1.0">
+    <style>
+        /* Extra styling for Group HUD specific elements */
+        .hud-container {
+            background: radial-gradient(circle at center, #002d47 0%, #00111a 100%) !important;
+            padding: 4px 6px !important;
+        }
+
+        .pro-header-row {
+            display: flex; align-items: center; gap: 10px; background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--od-border); border-radius: 6px;
+            padding: 0 10px; margin-right: 38px; flex-shrink: 0; height: 28px; margin-bottom: 4px;
+        }
+        .title-group span { font-weight: bold; color: var(--od-blue); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .active-info-group { display: flex; flex-grow: 1; align-items: center; gap: 10px; justify-content: flex-end; min-width: 0; }
+        .info-tag { font-size: 9px; color: var(--od-text-muted); white-space: nowrap; display: flex; align-items: center; gap: 4px; }
+        .info-tag b { color: var(--od-blue); font-family: 'Consolas', monospace; font-size: 10px; }
+
+        .res-key-highlight { 
+            color: #00ff9d !important; text-shadow: 0 0 8px rgba(0, 255, 157, 0.6); 
+            font-size: 11px !important; font-weight: 900 !important;
+            background: rgba(0, 255, 157, 0.1); border: 1px solid rgba(0, 255, 157, 0.3);
+            padding: 1px 6px; border-radius: 4px; letter-spacing: 0.5px;
+        }
+
+        .btn-add-mini {
+            background: var(--od-blue); color: #00111a; border: none; border-radius: 4px;
+            padding: 2px 8px; font-size: 10px; font-weight: bold; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-add-mini:hover { background: #5ef3ff; box-shadow: 0 0 8px var(--od-blue); }
+
+        .type-selector-inline { display: flex; gap: 4px; flex-grow: 1; height: 32px; }
+        .type-btn-mini { flex: 1; background: var(--od-panel); border: 1px solid var(--od-border); color: var(--od-blue); border-radius: 4px; font-size: 10px; font-weight: bold; cursor: pointer; }
+        .type-btn-mini:hover { background: rgba(0, 240, 255, 0.1); }
+
+        /* Modal Layouts */
+        .modal-body-wrapper { flex-grow: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+        .modal-controls-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+        .modal-search-box { flex-grow: 1; height: 28px; font-size: 10px; }
+        .modal-cat-select { width: 110px; height: 28px !important; font-size: 9px !important; }
+
+        .key-display-box {
+            min-height: 32px; background: rgba(0,0,0,0.4); border: 1px solid var(--od-border); border-radius: 6px; 
+            display: flex; align-items: center; justify-content: flex-end; padding: 0 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="hud-container">
+        <!-- Gear Toggle -->
+        <button id="gear-toggle" class="gear-btn" title="Toggle Plugin Settings">⚙️</button>
+
+        <!-- Compact Pro Header -->
+        <div class="pro-header-row">
+            <div class="title-group">
+                <span>Group Bind Manager</span>
+            </div>
+            <div class="active-info-group">
+                <div class="info-tag">ID: <b id="action-id-display">--</b></div>
+                <div class="info-tag">MACRO: <b id="header-key-display" class="res-key-highlight">--</b></div>
+                <button class="btn-add-mini" onclick="addEntry()">+ Step</button>
+            </div>
+        </div>
+
+        <div id="group-list">
+            <!-- Steps populated by JS -->
+        </div>
+
+        <!-- MODAL: CUSTOM KEY -->
+        <div id="keyboard-modal">
+            <div class="modal-header">
+                <span class="modal-title">Define Custom Key Step</span>
+                <!-- X REMOVED -->
+            </div>
+            <div class="modal-body-wrapper">
+                <div id="keyboard-view" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
+                    <div class="keyboard-wrapper" style="gap: 12px;">
+                        <div id="main-block" class="grid-block main-grid"></div>
+                        <div id="nav-block" class="grid-block nav-grid"></div>
+                        <div id="numpad-block" class="grid-block num-grid"></div>
+                    </div>
+                </div>
+                <div id="key-display" class="key-display-box">
+                    <!-- Visual keys here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel-btn" onclick="closeKeyboardModal()">Cancel</button>
+                <button class="apply-btn" onclick="applyKeyboardSelection()">Set Step</button>
+            </div>
+        </div>
+
+        <!-- MODAL: CITIZEN ACTION -->
+        <div id="citizen-modal">
+            <div class="modal-header">
+                <span class="modal-title">Select Citizen Action Step</span>
+                <!-- X REMOVED -->
+            </div>
+            <div class="modal-body-wrapper">
+                <div class="modal-controls-row">
+                    <input type="text" id="citizen-search" class="search-box modal-search-box" placeholder="Search actions..." oninput="filterCitizenActions()">
+                    <select id="citizen-category-filter" class="cat-select modal-cat-select" onchange="filterCitizenActions()">
+                        <option value="ALL">All Categories</option>
+                    </select>
+                </div>
+                <div id="citizen-action-list" class="citizen-action-list-wrapper">
+                    <!-- Actions populated by JS -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel-btn" onclick="closeCitizenModal()">Cancel</button>
+                <button class="apply-btn" onclick="applyCitizenEntry()">Set Action</button>
+            </div>
+        </div>
+
+        <!-- Settings Manager Overlay -->
+        <div id="settings-container"></div>
+    </div>
+
+    <script src="SC_Actions_Data.js?v=1.0"></script>
+    <script src="Settings_Manager.js?v=1.0"></script>
+    <script src="Custom_Group.js?v=1.0"></script>
+</body>
+</html>

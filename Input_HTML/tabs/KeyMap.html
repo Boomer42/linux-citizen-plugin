@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="../Custom_Key.css?v=1.0">
+    <style>
+        .keymap-container {
+            display: flex; flex-direction: column; gap: 8px; padding: 10px;
+            height: 100%; width: 100%; background: transparent;
+        }
+        
+        .header-row-keymap {
+            display: flex; gap: 10px; align-items: center; flex-shrink: 0;
+        }
+
+        .key-info-banner {
+            flex-grow: 1; background: rgba(0, 0, 0, 0.6); border: 1px solid var(--od-blue);
+            border-radius: 6px; padding: 4px 12px; min-height: 32px;
+            display: flex; align-items: center; justify-content: center; text-align: center;
+        }
+        .banner-text { color: var(--od-text); font-size: 10px; line-height: 1.2; }
+        .banner-text b { color: #00ff9d; text-shadow: 0 0 5px rgba(0, 255, 157, 0.4); }
+
+        .cat-select {
+            width: 130px; height: 32px !important; font-size: 10px !important;
+        }
+
+        /* Read-only Keyboard overrides */
+        .keyboard-wrapper { flex-grow: 1; pointer-events: auto; min-height: 0; }
+        .key { cursor: help !important; }
+        .key:active { transform: translateY(1px); background: var(--od-blue) !important; color: #00111a; }
+    </style>
+</head>
+<body>
+    <div class="keymap-container">
+        <div class="header-row-keymap">
+            <div class="key-info-banner">
+                <div id="info-text" class="banner-text">Click a <b>highlighted key</b> to see assignment.</div>
+            </div>
+            <select id="category-dropdown" class="cat-select" onchange="setCategory(this.value)">
+                <option value="ALL">ALL Categories</option>
+            </select>
+        </div>
+
+        <div class="keyboard-wrapper" style="gap: 12px;">
+            <div id="main-block" class="grid-block main-grid"></div>
+            <div id="nav-block" class="grid-block nav-grid"></div>
+            <div id="numpad-block" class="grid-block num-grid"></div>
+        </div>
+    </div>
+
+    <script src="../SC_Actions_Data.js?v=1.0"></script>
+    <script>
+        let inverseBinds = {};
+        let activeCategory = "ALL";
+
+        function init() {
+            createKeyboard();
+            renderCategoryDropdown();
+            window.parent.postMessage({ event: "requestInverseResolvedBinds" }, "*");
+        }
+
+        function renderCategoryDropdown() {
+            const dropdown = document.getElementById('category-dropdown');
+            const cats = [...new Set(window.SC_ACTIONS.map(a => a.cat))];
+            cats.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.innerText = cat;
+                dropdown.appendChild(opt);
+            });
+        }
+
+        function setCategory(cat) {
+            activeCategory = cat;
+            updateVisuals();
+        }
+
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (data.event === "updateInverseResolvedBinds") {
+                inverseBinds = data.payload.inverse || {};
+                updateVisuals();
+            }
+        });
+
+        function createKeyboard() {
+            const mainBlock = document.getElementById('main-block');
+            const navBlock = document.getElementById('nav-block');
+            const numpadBlock = document.getElementById('numpad-block');
+
+            const layout = [
+                { block: mainBlock, rows: [
+                    ["Esc", "gap", "F1", "F2", "F3", "F4", "gap", "F5", "F6", "F7", "F8", "gap", "F9", "F10", "F11", "F12"],
+                    ["`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "Bksp"],
+                    ["Tab", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\"],
+                    ["Caps", "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "Enter"],
+                    ["LShift", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", "RShift"],
+                    ["LCtrl", "Win", "LAlt", "Space", "RAlt", "Ctx", "RCtrl"]
+                ]},
+                { block: navBlock, rows: [
+                    ["Prt", "Scr", "Pse"],
+                    ["gap", "gap", "gap"],
+                    ["Ins", "Hm", "PgU"],
+                    ["Del", "End", "PgD"],
+                    ["gap", "gap", "gap"],
+                    ["gap", "↑", "gap"],
+                    ["←", "↓", "→"]
+                ]},
+                { block: numpadBlock, rows: [
+                    ["Num", "n/", "n*", "n-"],
+                    ["n7", "n8", "n9", "n+"],
+                    ["n4", "n5", "n6", "v-span"],
+                    ["n1", "n2", "n3", "nent"],
+                    ["n0", "n.", "v-span"]
+                ]}
+            ];
+
+            layout.forEach(item => {
+                item.rows.forEach(row => {
+                    row.forEach(key => {
+                        if (key === "gap") {
+                            const gap = document.createElement('div');
+                            gap.className = "key-gap";
+                            item.block.appendChild(gap);
+                        } else if (key === "v-span") {
+                        } else {
+                            const keyEl = document.createElement('div');
+                            keyEl.className = "key";
+                            keyEl.dataset.key = key;
+                            
+                            let label = key;
+                            if (key.startsWith('n') && key.length > 1) {
+                                label = key.substring(1);
+                                if (key === "nent") label = "Ent";
+                            }
+                            keyEl.innerText = label;
+                            
+                            if (key === "Bksp") keyEl.classList.add('sp3');
+                            if (key === "Tab") keyEl.classList.add('sp2');
+                            if (key === "\\") keyEl.classList.add('sp2');
+                            if (key === "Caps") keyEl.classList.add('sp2');
+                            if (key === "Enter") keyEl.classList.add('sp3');
+                            if (key === "LShift") keyEl.classList.add('sp3');
+                            if (key === "RShift") keyEl.classList.add('sp3');
+                            if (key === "LCtrl" || key === "Win" || key === "LAlt" || key === "RAlt" || key === "Ctx" || key === "RCtrl") keyEl.classList.add('sp2');
+                            if (key === "Space") keyEl.classList.add('sp4');
+                            if (key === "n0") keyEl.classList.add('sp2');
+                            if (key === "n+" || key === "nent") keyEl.classList.add('v-span');
+
+                            keyEl.onclick = () => showKeyInfo(key);
+                            item.block.appendChild(keyEl);
+                        }
+                    });
+                });
+            });
+        }
+
+        function showKeyInfo(key) {
+            const infoText = document.getElementById('info-text');
+            const actionIdStr = inverseBinds[key];
+            
+            if (actionIdStr) {
+                const ids = actionIdStr.split(', ');
+                const names = ids.map(id => {
+                    const a = window.SC_ACTIONS.find(it => it.id === id);
+                    return a ? `${a.name}` : id;
+                });
+                infoText.innerHTML = `Key [<b>${key.replace(/^n/, '')}</b>] is: <b>${names.join(' | ')}</b>`;
+            } else {
+                infoText.innerHTML = `Key [<b>${key.replace(/^n/, '')}</b>] has no assignment.`;
+            }
+        }
+
+        function updateVisuals() {
+            document.querySelectorAll('.key').forEach(el => {
+                const key = el.dataset.key;
+                const actionIdStr = inverseBinds[key];
+                
+                let isHighlighted = false;
+                if (actionIdStr) {
+                    if (activeCategory === "ALL") {
+                        isHighlighted = true;
+                    } else {
+                        const ids = actionIdStr.split(', ');
+                        isHighlighted = ids.some(id => {
+                            const a = window.SC_ACTIONS.find(it => it.id === id);
+                            return a && a.cat === activeCategory;
+                        });
+                    }
+                }
+
+                if (isHighlighted) {
+                    el.style.borderColor = "#00ff9d";
+                    el.style.color = "#00ff9d";
+                    el.style.background = "rgba(0, 255, 157, 0.1)";
+                    el.style.boxShadow = "0 0 5px rgba(0, 255, 157, 0.2)";
+                } else {
+                    el.style.borderColor = "";
+                    el.style.color = "";
+                    el.style.background = "";
+                    el.style.boxShadow = "";
+                }
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>

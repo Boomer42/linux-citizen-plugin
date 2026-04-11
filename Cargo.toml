@@ -1,0 +1,51 @@
+[package]
+name = "linux_citizen_plugin"
+version = "1.0.0"
+edition = "2024"
+ # Or your edition
+
+# This is where you might specify authors, etc.
+# authors = ["Boomer42 <your.email@example.com>"]
+
+[[bin]]
+name = "test_enigo_raw"
+path = "test_enigo_raw.rs"
+
+[dependencies]
+# Core framework for communicating with OpenDeck/Stream Deck
+openaction = "2.6.0" 
+
+# Required by openaction for defining async action traits
+async-trait = "0.1.89"
+
+# Serialization framework used to parse settings payloads from OpenDeck JSON
+serde = { version = "1.0.228", features = ["derive"] } 
+serde_json = { version = "1.0.149", features = ["raw_value"] } 
+
+# Async runtime necessary for openaction's event loop and our background worker thread
+tokio = { version = "1.51.0", features = ["full"] } 
+
+# Primary backend for simulating low-level uinput keyboard events (critical for Star Citizen Numpad codes)
+mouse-keyboard-input = "0.9.1"
+
+# POSIX bindings used for system-level signals or low-level OS operations
+nix = "0.28.0"
+
+# Handling termination signals cleanly
+signal-hook-registry = "1.4.8"
+
+# Utilities for working with asynchronous futures in Rust
+futures-util = "0.3.32"
+
+# Alternate input simulation library (specifically configured with libei for Wayland testing)
+enigo = { version = "0.2.0", default-features = false, features = ["libei"] }
+
+# Formatting dates and times for the detailed debug logs
+chrono = "0.4.38"
+
+# Thread-safe concurrent hash map used to store last-press timestamps for event debouncing
+dashmap = "6.1.0"
+base64 = "0.22.1"
+dirs = "6.0.0"
+
+# Add any other dependencies from your original Cargo.toml

@@ -1,0 +1,70 @@
+{
+	"Name": "Linux Citizen",
+	"Description": "Star Citizen Helper",
+	"Author": "Boomer42",
+	"Version": "1.0.0",
+	"CodePath": "linux_citizen_plugin",
+	"CodePathLin": "linux_citizen_plugin",
+	"Icon": "Default_Icons/Penguin_Icon",
+	"Category": "Linux Citizen",
+	"CategoryIcon": "Default_Icons/Penguin_Icon",
+	"PropertyInspectorPath": "Input_HTML/Custom_Key.html",
+	"has_settings_interface": true,
+	"OS": [
+		{
+			"Platform": "linux"
+		}
+	],
+	"Actions": [
+		{
+			"Icon": "Default_Icons/Penguin_Citizen_Key_Bind",
+			"Name": "Citizen Key Bind",
+			"States": [{ "Image": "Default_Icons/Penguin_Citizen_Key_Bind", "TitleAlignment": "middle" }],
+			"Controllers": ["Keypad"],
+			"SupportedInMultiActions": true,
+			"Tooltip": "Sync with in-game keybinds.",
+			"UUID": "com.linuxcitizen.starcitizen.CitizenKey",
+			"PropertyInspectorPath": "Input_HTML/Citizen_Key.html"
+		},
+		{
+			"Icon": "Default_Icons/Penguin_Custom_Key_Bind",
+			"Name": "Custom Key Bind",
+			"States": [{ "Image": "Default_Icons/Penguin_Custom_Key_Bind", "TitleAlignment": "middle" }],
+			"Controllers": ["Keypad"],
+			"SupportedInMultiActions": true,
+			"Tooltip": "Single macro sequence.",
+			"UUID": "com.linuxcitizen.starcitizen.CustomKey",
+			"PropertyInspectorPath": "Input_HTML/Custom_Key.html"
+		},
+		{
+			"Icon": "Default_Icons/Penguin_Custom_Group_Bind",
+			"Name": "Custom Group Bind",
+			"States": [{ "Image": "Default_Icons/Penguin_Custom_Group_Bind", "TitleAlignment": "middle" }],
+			"Controllers": ["Keypad"],
+			"SupportedInMultiActions": true,
+			"Tooltip": "Chain multiple keybinds with delays.",
+			"UUID": "com.linuxcitizen.starcitizen.CustomGroupBind",
+			"PropertyInspectorPath": "Input_HTML/Custom_Group.html"
+		},
+		{
+			"Icon": "Default_Icons/Penguin_Task_Kill",
+			"Name": "Force Kill Game",
+			"States": [{ "Image": "Default_Icons/Penguin_Task_Kill", "TitleAlignment": "middle" }],
+			"Controllers": ["Keypad"],
+			"SupportedInMultiActions": true,
+			"Tooltip": "Force close Star Citizen process.",
+			"UUID": "com.linuxcitizen.starcitizen.TaskKill",
+			"PropertyInspectorPath": "Input_HTML/Task_Kill.html"
+		},
+		{
+			"Icon": "Default_Icons/Penguin_Statistics",
+			"Name": "Live Statistics",
+			"States": [{ "Image": "Default_Icons/Penguin_Statistics", "TitleAlignment": "middle" }],
+			"Controllers": ["Keypad"],
+			"SupportedInMultiActions": true,
+			"Tooltip": "Live session telemetry and system stats.",
+			"UUID": "com.linuxcitizen.starcitizen.Statistics",
+			"PropertyInspectorPath": "Input_HTML/Statistics.html"
+		}
+	]
+}

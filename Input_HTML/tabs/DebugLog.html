@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="tab-style.css?v=1.0">
+    <style>
+        #log-viewer {
+            background: #000a10; border: 1px solid var(--od-border); border-radius: 6px;
+            padding: 8px; font-family: 'Consolas', monospace; font-size: 9px;
+            height: 240px; overflow-y: auto; white-space: pre-wrap;
+            display: flex; flex-direction: column; gap: 2px;
+        }
+        .log-line { border-bottom: 1px solid rgba(255,255,255,0.03); padding: 1px 0; }
+        .log-INFO { color: #00f0ff; }
+        .log-WARN { color: #ffea00; font-weight: bold; }
+        .log-ERROR { color: #ff3c3c; font-weight: bold; text-shadow: 0 0 5px rgba(255,60,60,0.3); }
+        .log-JS { color: #ff00ff; }
+        .log-time { color: var(--od-text-muted); margin-right: 6px; font-size: 8px; }
+    </style>
+</head>
+<body>
+    <div class="log-controls-row">
+        <select id="log-filter-type" onchange="refreshView()">
+            <option value="ALL">All Severities</option>
+            <option value="INFO">INFO</option>
+            <option value="WARN">WARNING</option>
+            <option value="ERROR">ERROR</option>
+            <option value="JS">JS LOGS</option>
+        </select>
+        <select id="log-filter-time" onchange="refreshView()">
+            <option value="0">All Time</option>
+            <option value="15">Last 15m</option>
+            <option value="60">Last 1h</option>
+            <option value="1440">Last 24h</option>
+        </select>
+        <select id="log-filter-limit" onchange="refreshView()">
+            <option value="50">Limit 50</option>
+            <option value="100" selected>Limit 100</option>
+            <option value="500">Limit 500</option>
+        </select>
+        <button class="log-btn-small" onclick="window.parent.postMessage({event:'requestLogs'}, '*')" title="Refresh">↻</button>
+        <button class="log-btn-small" onclick="clearLogs()" title="Clear">🗑</button>
+    </div>
+
+    <div id="log-viewer">Loading logs...</div>
+
+    <script>
+        let rawLogs = "";
+
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (data.event === "sendLogsToUI") {
+                rawLogs = data.payload.logs;
+                refreshView();
+            }
+        });
+
+        function refreshView() {
+            const filterType = document.getElementById('log-filter-type').value;
+            const filterTime = parseInt(document.getElementById('log-filter-time').value);
+            const filterLimit = parseInt(document.getElementById('log-filter-limit').value);
+            const viewer = document.getElementById('log-viewer');
+            
+            if (!rawLogs) { viewer.innerText = "No logs found."; return; }
+
+            let lines = rawLogs.split('\n').filter(l => l.trim().length > 0);
+            
+            // Filter Time
+            if (filterTime > 0) {
+                const now = new Date();
+                lines = lines.filter(l => {
+                    const match = l.match(/\[(.*?)\]/);
+                    if (match) {
+                        try {
+                            const logTime = new Date(match[1]);
+                            return (now - logTime) / 60000 <= filterTime;
+                        } catch(e) { return true; }
+                    }
+                    return true;
+                });
+            }
+
+            // Filter Type & Limit
+            if (filterType !== "ALL") {
+                lines = lines.filter(l => l.includes(`[${filterType}]`));
+            }
+            lines = lines.slice(-filterLimit);
+
+            viewer.innerHTML = "";
+            lines.forEach(line => {
+                const div = document.createElement('div');
+                div.className = "log-line";
+                
+                let type = "INFO";
+                if (line.includes("[WARN]")) type = "WARN";
+                else if (line.includes("[ERROR]")) type = "ERROR";
+                else if (line.includes("[JS]")) type = "JS";
+                
+                div.classList.add(`log-${type}`);
+                
+                // Colorize components
+                const parts = line.split(' ');
+                if (parts.length > 1 && parts[0].startsWith('[')) {
+                    const time = parts[0];
+                    const rest = parts.slice(1).join(' ');
+                    div.innerHTML = `<span class="log-time">${time}</span> ${rest}`;
+                } else {
+                    div.innerText = line;
+                }
+                
+                viewer.appendChild(div);
+            });
+            
+            if (lines.length === 0) viewer.innerText = "No matching logs.";
+            viewer.scrollTop = viewer.scrollHeight;
+        }
+
+        function clearLogs() {
+            document.getElementById('log-viewer').innerHTML = "Viewer cleared.";
+        }
+
+        window.parent.postMessage({event:'requestLogs'}, '*');
+    </script>
+</body>
+</html>

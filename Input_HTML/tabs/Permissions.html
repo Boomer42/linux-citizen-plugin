@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="tab-style.css?v=1.0">
+</head>
+<body>
+    <div class="perm-checklist">
+        <!-- 1. Keyboard Driver -->
+        <div class="perm-step">
+            <div class="perm-status-col">
+                <div id="stat-uinput-mod" class="dep-status-icon">❓</div>
+                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestPermissionsStatus'}, '*')">↻</button>
+            </div>
+            <div class="perm-content">
+                <div class="perm-header">
+                    <span class="perm-title">Uinput Kernel Module</span>
+                    <span class="perm-why">This is the Linux driver that creates a "Virtual Keyboard" so the plugin can send keys to Star Citizen.</span>
+                </div>
+                <div class="perm-cmd-box">
+                    <span class="perm-cmd" id="cmd-uinput">sudo modprobe uinput</span>
+                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-uinput')">COPY</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. User Trust -->
+        <div class="perm-step">
+            <div class="perm-status-col">
+                <div id="stat-input-group" class="dep-status-icon">❓</div>
+                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestPermissionsStatus'}, '*')">↻</button>
+            </div>
+            <div class="perm-content">
+                <div class="perm-header">
+                    <span class="perm-title">Input Group Membership</span>
+                    <span class="perm-why">Your user needs to be part of the 'input' group to talk to the keyboard driver without needing Root/Sudo every time.</span>
+                </div>
+                <div class="perm-cmd-box">
+                    <span class="perm-cmd" id="cmd-inputgrp">sudo usermod -aG input $USER</span>
+                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-inputgrp')">COPY</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Permanent Access -->
+        <div class="perm-step">
+            <div class="perm-status-col">
+                <div id="stat-udev-rules" class="dep-status-icon">❓</div>
+                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestPermissionsStatus'}, '*')">↻</button>
+            </div>
+            <div class="perm-content">
+                <div class="perm-header">
+                    <span class="perm-title">Persistent Udev Rules</span>
+                    <span class="perm-why">These rules ensure that the 'input' group keeps its permissions even after you restart your computer.</span>
+                </div>
+                <div class="perm-cmd-box">
+                    <span class="perm-cmd" id="cmd-udev">echo 'KERNEL=="uinput", MODE="0660", GROUP="input"' | sudo tee /etc/udev/rules.d/99-uinput.rules</span>
+                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-udev')">COPY</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Execution Bit -->
+        <div class="perm-step">
+            <div class="perm-status-col">
+                <div id="stat-executable" class="dep-status-icon">❓</div>
+                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestPermissionsStatus'}, '*')">↻</button>
+            </div>
+            <div class="perm-content">
+                <div class="perm-header">
+                    <span class="perm-title">Plugin Execution Bit</span>
+                    <span class="perm-why">Linux requires files to be marked as "Executable" before they are allowed to run as background processes.</span>
+                </div>
+                <div class="perm-cmd-box">
+                    <span class="perm-cmd" id="cmd-exec">chmod +x linux_citizen_plugin</span>
+                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-exec')">COPY</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (data.event === "updatePermissionsUI") {
+                const p = data.payload;
+                document.getElementById('stat-uinput-mod').innerText = p.uinput_module ? "✅" : "❌";
+                document.getElementById('stat-input-group').innerText = p.input_group ? "✅" : "❌";
+                document.getElementById('stat-udev-rules').innerText = p.udev_rules ? "✅" : "❌";
+                document.getElementById('stat-executable').innerText = p.executable ? "✅" : "❌";
+            }
+        });
+
+        function copyToClipboard(id) {
+            const text = document.getElementById(id).innerText;
+            navigator.clipboard.writeText(text);
+            const btn = event.target;
+            const oldText = btn.innerText;
+            btn.innerText = "COPIED!";
+            setTimeout(() => btn.innerText = oldText, 1500);
+        }
+
+        window.parent.postMessage({event:'requestPermissionsStatus'}, '*');
+    </script>
+</body>
+</html>
