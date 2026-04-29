@@ -1,6 +1,6 @@
 # Linux Citizen - Star Citizen OpenDeck Plugin (v1.0)
 
-A high-fidelity tactical interface for Star Citizen on Linux (CachyOS, Arch, Ubuntu, Fedora). This plugin allows you to sync in-game keybinds, create complex macros with interactive push animations, and monitor live game telemetry directly on your OpenDeck.
+A high-fidelity tactical interface for Star Citizen on Linux (CachyOS, Arch, Ubuntu, Fedora). This Star Citizen plugin allows you to sync in-game keybinds, create complex macros, and monitor live game telemetry directly on your OpenDeck.
 
 ## Features
 - **🚀 Citizen Key Bind:** Automatically syncs with your `actionmaps.xml` to keep your deck up to date with in-game changes.
