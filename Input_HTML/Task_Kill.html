@@ -2,46 +2,38 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="Custom_Key.css?v=1.0">
-    <link rel="stylesheet" href="Settings_Manager.css?v=1.0">
+    <link rel="stylesheet" href="Custom_Key.css?v=1778398048">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1778398048">
     <style>
         .hud-container {
             background: radial-gradient(circle at center, #002d47 0%, #00111a 100%) !important;
             padding: 4px 6px !important;
         }
 
-        .pro-header-row {
-            display: flex; align-items: center; gap: 10px; background: rgba(0, 0, 0, 0.5);
-            border: 1px solid var(--od-border); border-radius: 6px;
-            padding: 0 10px; margin-right: 38px; flex-shrink: 0; height: 28px; margin-bottom: 4px;
-        }
-        .title-group span { font-weight: bold; color: var(--od-blue); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
-        
-        .active-info-group { display: flex; flex-grow: 1; align-items: center; gap: 10px; justify-content: flex-end; min-width: 0; }
-        .info-tag { font-size: 9px; color: var(--od-text-muted); white-space: nowrap; display: flex; align-items: center; gap: 4px; }
-        .info-tag b { color: var(--od-blue); font-family: 'Consolas', monospace; font-size: 10px; }
-
         .kill-status-container {
-            flex-grow: 1;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 15px;
+            gap: 6px;
             text-align: center;
             background: rgba(0, 0, 0, 0.3);
             border: 1px solid var(--od-border);
-            border-radius: 8px;
-            padding: 20px;
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-top: 2px;
+            flex-grow: 1;
+            min-height: 0;
+            overflow-y: auto;
         }
 
         .status-badge {
             background: rgba(0, 0, 0, 0.4);
             border: 1px solid var(--od-text-muted);
             color: var(--od-text-muted);
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 11px;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 10px;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 1px;
@@ -51,28 +43,27 @@
         .status-stopped { border-color: var(--od-red); color: var(--od-red); }
 
         .os-info-row {
-            font-size: 10px;
+            font-size: 9px;
             color: var(--od-text-muted);
             display: flex;
             justify-content: center;
             gap: 6px;
-            margin-top: 5px;
         }
         .os-info-row b { color: var(--od-blue); }
 
         .action-desc {
-            font-size: 10px;
+            font-size: 9px;
             color: var(--od-text-muted);
             max-width: 250px;
-            line-height: 1.4;
+            line-height: 1.3;
         }
 
         .cmd-block {
             width: 100%;
             display: flex;
             flex-direction: column;
-            gap: 6px;
-            margin-top: 10px;
+            gap: 2px;
+            margin-top: 2px;
         }
         .cmd-label { font-size: 8px; color: var(--od-blue); text-transform: uppercase; text-align: left; padding-left: 4px; }
         
@@ -80,33 +71,24 @@
             display: flex;
             gap: 4px;
             width: 100%;
+            height: 22px;
         }
         .cmd-preview {
             flex-grow: 1;
             font-family: 'Consolas', monospace;
-            font-size: 10px;
+            font-size: 9px;
             color: var(--od-text);
             background: rgba(0, 0, 0, 0.5);
-            padding: 6px 10px;
+            padding: 0 8px;
             border-radius: 4px;
             border: 1px solid var(--od-border);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
             text-align: left;
+            display: flex;
+            align-items: center;
         }
-        .copy-btn {
-            background: var(--od-panel);
-            border: 1px solid var(--od-border);
-            color: var(--od-blue);
-            padding: 0 10px;
-            border-radius: 4px;
-            font-size: 10px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .copy-btn:hover { background: rgba(0, 240, 255, 0.1); border-color: var(--od-blue); }
     </style>
 </head>
 <body>
@@ -115,6 +97,12 @@
 
         <div class="pro-header-row">
             <div class="title-group">
+                <div style="display: flex; gap: 4px; margin-right: 6px;">
+                    <button class="icon-picker-btn" title="Set Default Icon" onclick="triggerIconPick('img_default')">🖼️</button>
+                    <button class="icon-picker-btn" title="Set Pressed Icon" onclick="triggerIconPick('img_pressed')">🔽</button>
+                    <button class="icon-picker-btn" title="Set Toggle Icon" onclick="triggerIconPick('img_toggle')">🔄</button>
+                </div>
+
                 <span>Force Kill Utility</span>
             </div>
             <div class="active-info-group">
@@ -137,7 +125,7 @@
                 <span class="cmd-label">Universal Linux Command:</span>
                 <div class="cmd-row">
                     <div class="cmd-preview" id="kill-cmd">pkill -9 StarCitizen.exe</div>
-                    <button class="copy-btn" onclick="copyCommand()">COPY</button>
+                    <button class="btn-compact" onclick="copyCommand()">COPY</button>
                 </div>
             </div>
         </div>
@@ -145,7 +133,7 @@
         <div id="settings-container"></div>
     </div>
 
-    <script src="Settings_Manager.js?v=1.0"></script>
-    <script src="Task_Kill.js?v=1.0"></script>
+    <script src="Settings_Manager.js?v=1778398048"></script>
+    <script src="Task_Kill.js?v=1778398048"></script>
 </body>
 </html>

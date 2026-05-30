@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="../Custom_Key.css?v=1.0">
+    <link rel="stylesheet" href="../Custom_Key.css">
     <style>
         .keymap-container {
             display: flex; flex-direction: column; gap: 8px; padding: 10px;
@@ -25,13 +25,103 @@
             width: 130px; height: 32px !important; font-size: 10px !important;
         }
 
+        .icon-btn { 
+            background: rgba(0, 240, 255, 0.05); border: 1px solid var(--od-border); color: var(--od-blue); 
+            width: 32px; height: 32px; border-radius: 4px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; flex-shrink: 0; font-size: 16px;
+        }
+        .icon-btn:hover { background: rgba(0, 240, 255, 0.15); border-color: var(--od-blue); box-shadow: 0 0 8px rgba(0, 240, 255, 0.2); }
+        .icon-btn:active { transform: translateY(1px); }
+
         /* Read-only Keyboard overrides */
         .keyboard-wrapper { flex-grow: 1; pointer-events: auto; min-height: 0; }
         .key { cursor: help !important; }
         .key:active { transform: translateY(1px); background: var(--od-blue) !important; color: #00111a; }
+
+        @keyframes pulseConnection {
+            0% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.05); filter: brightness(1.4); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+        .connected-key {
+            animation: pulseConnection 0.8s infinite ease-in-out;
+            z-index: 10;
+            box-shadow: 0 0 15px currentColor !important;
+        }
+
+        /* Mouse Diagram CSS */
+        .mouse-diagram {
+            display: grid;
+            grid-template-columns: 14px 2px 22px 14px 22px 2px 14px;
+            grid-template-rows: 14px 2px 16px 8px 16px 40px 2px 14px;
+            gap: 2px;
+            background: transparent;
+            width: fit-content;
+            height: fit-content;
+            margin-left: 0;
+            align-self: center;
+        }
+
+        .mouse-diagram .key {
+            margin: 0;
+            border-radius: 3px;
+            font-size: 7px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Mouse shapes */
+        .m-lmb { grid-column: 3; grid-row: 3 / 6; border-radius: 10px 0 0 2px !important; }
+        .m-rmb { grid-column: 5; grid-row: 3 / 6; border-radius: 0 10px 2px 0 !important; }
+        .m-scru { grid-column: 4; grid-row: 3; background: rgba(0, 0, 0, 0.4); border-radius: 2px 2px 0 0 !important; }
+        .m-mmb { grid-column: 4; grid-row: 4; background: rgba(0, 0, 0, 0.6); border-radius: 0 !important; }
+        .m-scrd { grid-column: 4; grid-row: 5; background: rgba(0, 0, 0, 0.4); border-radius: 0 0 2px 2px !important; }
+        
+        .m-body { 
+            grid-column: 3 / 6; grid-row: 6; 
+            border: 1px solid var(--od-border);
+            background: rgba(0,0,0,0.5);
+            border-radius: 2px 2px 25px 25px;
+            pointer-events: none;
+        }
+
+        /* Axes outside */
+        .m-axis-x-minus { grid-column: 1; grid-row: 3 / 7; background: rgba(255,255,255,0.05); writing-mode: vertical-rl; transform: rotate(180deg); }
+        .m-axis-x-plus  { grid-column: 7; grid-row: 3 / 7; background: rgba(255,255,255,0.05); writing-mode: vertical-rl; transform: rotate(180deg); }
+        .m-axis-y-minus { grid-column: 3 / 6; grid-row: 8; background: rgba(255,255,255,0.05); }
+        .m-axis-y-plus  { grid-column: 3 / 6; grid-row: 1; background: rgba(255,255,255,0.05); }
+
+        /* Toast Notification */
+        #toast {
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #001a2c;
+            border: 1px solid var(--od-blue);
+            color: var(--od-text);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            transition: bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+            opacity: 0;
+            pointer-events: none;
+            white-space: nowrap;
+            z-index: 1000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.8);
+        }
+        #toast.show {
+            bottom: 10px;
+            opacity: 1;
+        }
+        .toast-success { border-color: var(--od-green) !important; color: var(--od-green) !important; background: #001a2c !important; text-shadow: 0 0 5px rgba(0, 255, 157, 0.4); }
     </style>
 </head>
 <body>
+    <div id="toast">Reloaded Key Binds</div>
     <div class="keymap-container">
         <div class="header-row-keymap">
             <div class="key-info-banner">
@@ -40,19 +130,41 @@
             <select id="category-dropdown" class="cat-select" onchange="setCategory(this.value)">
                 <option value="ALL">ALL Categories</option>
             </select>
+            <button class="icon-btn refresh-btn" title="Refresh ActionMaps" onclick="triggerReload(this)">↻</button>
         </div>
 
-        <div class="keyboard-wrapper" style="gap: 12px;">
+        <div class="keyboard-wrapper" style="gap: 4px; justify-content: flex-start;">
             <div id="main-block" class="grid-block main-grid"></div>
             <div id="nav-block" class="grid-block nav-grid"></div>
             <div id="numpad-block" class="grid-block num-grid"></div>
         </div>
     </div>
 
-    <script src="../SC_Actions_Data.js?v=1.0"></script>
+    <script src="../SC_Actions_Data.js"></script>
     <script>
         let inverseBinds = {};
         let activeCategory = "ALL";
+        let isManualReload = false;
+        let toastTimeout = null;
+
+        const BIND_COLORS = [
+            '#00f0ff', // Star Cyan
+            '#00ff9d', // Glow Green
+            '#ffb000', // Solar Orange
+            '#d000ff', // Pulsar Purple
+            '#f0ff00', // Radar Yellow
+            '#007bff', // Deep Blue
+            '#ff5efc', // Pink Neon
+            '#5eff64'  // Lime
+        ];
+
+        function getBindColor(bindStr) {
+            let hash = 0;
+            for (let i = 0; i < bindStr.length; i++) {
+                hash = bindStr.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return BIND_COLORS[Math.abs(hash) % BIND_COLORS.length];
+        }
 
         function init() {
             createKeyboard();
@@ -76,11 +188,37 @@
             updateVisuals();
         }
 
+        function showToast(msg, isSuccess) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.className = isSuccess ? 'toast-success show' : 'show';
+            
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { toast.classList.remove('show'); }, 2500);
+        }
+
+        function triggerReload(btn) {
+            isManualReload = true;
+            btn.classList.add('spinning');
+            window.parent.postMessage({ event: "requestReloadBinds" }, "*");
+            
+            // Spin for 1 second to provide visual feedback
+            setTimeout(() => {
+                btn.classList.remove('spinning');
+                isManualReload = false;
+            }, 1000);
+        }
+
         window.addEventListener('message', (event) => {
             const data = event.data;
             if (data.event === "updateInverseResolvedBinds") {
                 inverseBinds = data.payload.inverse || {};
                 updateVisuals();
+                
+                if (isManualReload) {
+                    showToast("Reloaded Key Binds", true);
+                    isManualReload = false;
+                }
             }
         });
 
@@ -88,6 +226,34 @@
             const mainBlock = document.getElementById('main-block');
             const navBlock = document.getElementById('nav-block');
             const numpadBlock = document.getElementById('numpad-block');
+            
+            // Add mouse block dynamically
+            const wrapper = document.querySelector('.keyboard-wrapper');
+            // Add divider
+            const divider = document.createElement('div');
+            divider.style.width = '1px';
+            divider.style.backgroundColor = 'var(--od-border)';
+            divider.style.opacity = '0.3';
+            divider.style.margin = '0 6px';
+            wrapper.appendChild(divider);
+
+            const mouseBlock = document.createElement('div');
+            mouseBlock.className = 'mouse-diagram';
+            mouseBlock.style.marginLeft = '0';
+            
+            mouseBlock.innerHTML = `
+                <div class="key m-axis-y-minus" data-key="MouseY_Up" onclick="showKeyInfo('MouseY_Up')" onmouseenter="highlightConnections('MouseY_Up')" onmouseleave="clearConnections()">Y-</div>
+                <div class="key m-axis-x-minus" data-key="MouseX_Left" onclick="showKeyInfo('MouseX_Left')" onmouseenter="highlightConnections('MouseX_Left')" onmouseleave="clearConnections()">X-</div>
+                <div class="key m-lmb" data-key="Mouse1" onclick="showKeyInfo('Mouse1')" onmouseenter="highlightConnections('Mouse1')" onmouseleave="clearConnections()">M1</div>
+                <div class="key m-scru" data-key="Scroll Up" onclick="showKeyInfo('Scroll Up')" onmouseenter="highlightConnections('Scroll Up')" onmouseleave="clearConnections()">SU</div>
+                <div class="key m-mmb" data-key="Mouse3" onclick="showKeyInfo('Mouse3')" onmouseenter="highlightConnections('Mouse3')" onmouseleave="clearConnections()">M3</div>
+                <div class="key m-scrd" data-key="Scroll Down" onclick="showKeyInfo('Scroll Down')" onmouseenter="highlightConnections('Scroll Down')" onmouseleave="clearConnections()">SD</div>
+                <div class="key m-rmb" data-key="Mouse2" onclick="showKeyInfo('Mouse2')" onmouseenter="highlightConnections('Mouse2')" onmouseleave="clearConnections()">M2</div>
+                <div class="m-body"></div>
+                <div class="key m-axis-x-plus" data-key="MouseX_Right" onclick="showKeyInfo('MouseX_Right')" onmouseenter="highlightConnections('MouseX_Right')" onmouseleave="clearConnections()">X+</div>
+                <div class="key m-axis-y-plus" data-key="MouseY_Down" onclick="showKeyInfo('MouseY_Down')" onmouseenter="highlightConnections('MouseY_Down')" onmouseleave="clearConnections()">Y+</div>
+            `;
+            wrapper.appendChild(mouseBlock);
 
             const layout = [
                 { block: mainBlock, rows: [
@@ -100,7 +266,6 @@
                 ]},
                 { block: navBlock, rows: [
                     ["Prt", "Scr", "Pse"],
-                    ["gap", "gap", "gap"],
                     ["Ins", "Hm", "PgU"],
                     ["Del", "End", "PgD"],
                     ["gap", "gap", "gap"],
@@ -108,11 +273,12 @@
                     ["←", "↓", "→"]
                 ]},
                 { block: numpadBlock, rows: [
+                    ["gap", "gap", "gap", "gap"],
                     ["Num", "n/", "n*", "n-"],
                     ["n7", "n8", "n9", "n+"],
                     ["n4", "n5", "n6", "v-span"],
                     ["n1", "n2", "n3", "nent"],
-                    ["n0", "n.", "v-span"]
+                    ["n0", "n.", "v-span", "v-span"]
                 ]}
             ];
 
@@ -127,7 +293,21 @@
                         } else {
                             const keyEl = document.createElement('div');
                             keyEl.className = "key";
-                            keyEl.dataset.key = key;
+                            
+                            // Handle logical mapping
+                            if (key === "↑") keyEl.dataset.key = "up";
+                            else if (key === "←") keyEl.dataset.key = "left";
+                            else if (key === "↓") keyEl.dataset.key = "down";
+                            else if (key === "→") keyEl.dataset.key = "right";
+                            else if (key === "M1") keyEl.dataset.key = "Mouse1";
+                            else if (key === "M2") keyEl.dataset.key = "Mouse2";
+                            else if (key === "M3") keyEl.dataset.key = "Mouse3";
+                            else if (key === "ScrU") keyEl.dataset.key = "Scroll Up";
+                            else if (key === "ScrD") keyEl.dataset.key = "Scroll Down";
+                            else if (key === "Scr") keyEl.dataset.key = "Scroll";
+                            else if (key === "M_X") keyEl.dataset.key = "MouseX";
+                            else if (key === "M_Y") keyEl.dataset.key = "MouseY";
+                            else keyEl.dataset.key = key;
                             
                             let label = key;
                             if (key.startsWith('n') && key.length > 1) {
@@ -148,7 +328,9 @@
                             if (key === "n0") keyEl.classList.add('sp2');
                             if (key === "n+" || key === "nent") keyEl.classList.add('v-span');
 
-                            keyEl.onclick = () => showKeyInfo(key);
+                            keyEl.onclick = () => showKeyInfo(keyEl.dataset.key);
+                            keyEl.onmouseenter = () => highlightConnections(keyEl.dataset.key);
+                            keyEl.onmouseleave = () => clearConnections();
                             item.block.appendChild(keyEl);
                         }
                     });
@@ -156,45 +338,111 @@
             });
         }
 
+        function formatBindLabel(bind) {
+            return bind.split('+').map(k => {
+                if (k.startsWith('n') && k.length > 1 && !k.toLowerCase().includes('num')) {
+                    if (k === "nent") return "Ent";
+                    return k.substring(1);
+                }
+                return k;
+            }).join('+');
+        }
+
         function showKeyInfo(key) {
             const infoText = document.getElementById('info-text');
-            const actionIdStr = inverseBinds[key];
             
-            if (actionIdStr) {
-                const ids = actionIdStr.split(', ');
-                const names = ids.map(id => {
-                    const a = window.SC_ACTIONS.find(it => it.id === id);
-                    return a ? `${a.name}` : id;
-                });
-                infoText.innerHTML = `Key [<b>${key.replace(/^n/, '')}</b>] is: <b>${names.join(' | ')}</b>`;
-            } else {
-                infoText.innerHTML = `Key [<b>${key.replace(/^n/, '')}</b>] has no assignment.`;
+            let displayKey = key;
+            if (key.startsWith('n') && key.length > 1 && !key.toLowerCase().includes('num') && !key.toLowerCase().includes('mouse')) {
+                displayKey = key.substring(1);
+                if (key === "nent") displayKey = "Ent";
             }
+
+            let matches = [];
+            for (const [bindStr, actionIdStr] of Object.entries(inverseBinds)) {
+                const parts = bindStr.toLowerCase().split('+').map(p => p.trim());
+                if (parts.includes(key.toLowerCase())) {
+                    const ids = actionIdStr.split(', ');
+                    ids.forEach(id => {
+                        const a = window.SC_ACTIONS.find(it => it.id === id);
+                        if (activeCategory === "ALL" || (a && a.cat === activeCategory)) {
+                            matches.push({ name: a ? a.name : id, bind: bindStr });
+                        }
+                    });
+                }
+            }
+
+            if (matches.length > 0) {
+                const list = matches.map(m => `<b>${m.name}</b> (${formatBindLabel(m.bind)})`);
+                infoText.innerHTML = `Key [<b>${displayKey}</b>] matches: ${list.join(' | ')}`;
+            } else {
+                infoText.innerHTML = `Key [<b>${displayKey}</b>] has no assignment${activeCategory === "ALL" ? "" : " in this category"}.`;
+            }
+        }
+
+        function highlightConnections(key) {
+            let relatedKeys = new Set();
+            for (const [bindStr, actionIdStr] of Object.entries(inverseBinds)) {
+                const parts = bindStr.toLowerCase().split('+').map(p => p.trim());
+                if (parts.includes(key.toLowerCase())) {
+                    const ids = actionIdStr.split(', ');
+                    const matchCat = activeCategory === "ALL" || ids.some(id => {
+                        const a = window.SC_ACTIONS.find(it => it.id === id);
+                        return a && a.cat === activeCategory;
+                    });
+
+                    if (matchCat) {
+                        parts.forEach(p => relatedKeys.add(p));
+                    }
+                }
+            }
+
+            if (relatedKeys.size > 1) {
+                document.querySelectorAll('.key').forEach(el => {
+                    if (relatedKeys.has(el.dataset.key.toLowerCase())) {
+                        el.classList.add('connected-key');
+                    }
+                });
+            }
+        }
+
+        function clearConnections() {
+            document.querySelectorAll('.key').forEach(el => {
+                el.classList.remove('connected-key');
+            });
         }
 
         function updateVisuals() {
             document.querySelectorAll('.key').forEach(el => {
-                const key = el.dataset.key;
-                const actionIdStr = inverseBinds[key];
+                const key = el.dataset.key.toLowerCase();
                 
-                let isHighlighted = false;
-                if (actionIdStr) {
-                    if (activeCategory === "ALL") {
-                        isHighlighted = true;
-                    } else {
-                        const ids = actionIdStr.split(', ');
-                        isHighlighted = ids.some(id => {
-                            const a = window.SC_ACTIONS.find(it => it.id === id);
-                            return a && a.cat === activeCategory;
-                        });
+                let matches = [];
+                for (const [bindStr, actionIdStr] of Object.entries(inverseBinds)) {
+                    const parts = bindStr.toLowerCase().split('+').map(p => p.trim());
+                    if (parts.includes(key)) {
+                        if (activeCategory === "ALL") {
+                            matches.push(bindStr);
+                        } else {
+                            const ids = actionIdStr.split(', ');
+                            const inCat = ids.some(id => {
+                                const a = window.SC_ACTIONS.find(it => it.id === id);
+                                return a && a.cat === activeCategory;
+                            });
+                            if (inCat) matches.push(bindStr);
+                        }
                     }
                 }
 
-                if (isHighlighted) {
-                    el.style.borderColor = "#00ff9d";
-                    el.style.color = "#00ff9d";
-                    el.style.background = "rgba(0, 255, 157, 0.1)";
-                    el.style.boxShadow = "0 0 5px rgba(0, 255, 157, 0.2)";
+                if (matches.length > 0) {
+                    let finalColor = getBindColor(matches[0]);
+                    
+                    if (matches.length > 1) {
+                        finalColor = "#ff3c3c"; // Red
+                    }
+
+                    el.style.borderColor = finalColor;
+                    el.style.color = finalColor;
+                    el.style.background = `rgba(${parseInt(finalColor.slice(1,3), 16)}, ${parseInt(finalColor.slice(3,5), 16)}, ${parseInt(finalColor.slice(5,7), 16)}, 0.15)`;
+                    el.style.boxShadow = `0 0 8px ${finalColor}44`;
                 } else {
                     el.style.borderColor = "";
                     el.style.color = "";

@@ -2,43 +2,128 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="tab-style.css?v=1.0">
+    <link rel="stylesheet" href="tab-style.css">
+    <style>
+        body { 
+            padding: 4px 6px; box-sizing: border-box; height: 100%; display: flex; flex-direction: column; 
+            overflow: hidden; margin: 0; position: relative; background: rgba(0,0,0,0.2); 
+            font-family: sans-serif;
+        }
+        .settings-list { display: flex; flex-direction: column; gap: 4px; flex-grow: 1; min-height: 0; }
+        .setting-item { display: flex; align-items: center; gap: 6px; background: rgba(0, 240, 255, 0.05); border: 1px solid var(--od-border); border-radius: 4px; padding: 2px 6px; height: 24px; }
+        .setting-info { display: flex; flex-direction: row !important; align-items: center !important; gap: 8px; flex-grow: 1; overflow: hidden; }
+        .setting-info label { white-space: nowrap; font-weight: bold; min-width: 45px; font-size: 10px; color: var(--od-text); }
+        .setting-info .sub-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.6; font-size: 9px; }
+        .od-read-only-box { background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(0, 240, 255, 0.1); border-radius: 3px; padding: 0 4px; height: 18px; font-family: monospace; font-size: 9px; color: var(--od-text-muted); display: flex; align-items: center; }
+    </style>
 </head>
 <body>
     <div class="settings-list">
         <div class="setting-item">
-            <div class="setting-info">
-                <label>Action Identifier</label>
-                <span class="sub-text">Automatically assigned slot.</span>
-            </div>
+            <div class="setting-info"><label>ID</label><span class="sub-text">Button Slot</span></div>
             <div id="identifier" class="od-read-only-box">--</div>
         </div>
-        <div class="setting-item" id="row-current-keybind">
-            <div class="setting-info">
-                <label>Current Keybind</label>
-                <span class="sub-text">Managed via the UI.</span>
-            </div>
-            <div id="key" class="od-read-only-box">--</div>
+        
+        <div class="setting-item" id="row-act" style="display:flex;">
+            <div class="setting-info"><label>Act</label><span class="sub-text">Command</span></div>
+            <div id="act_id" class="od-read-only-box">--</div>
         </div>
+
+        <div class="setting-item" id="row-bind">
+            <div class="setting-info"><label id="active-label">Bind</label><span class="sub-text">Keyboard</span></div>
+            <div id="key" class="od-read-only-box" style="color: #00ff9d; font-weight: bold;">--</div>
+        </div>
+        
         <div class="setting-item">
-            <div class="setting-info">
-                <label>Hardware Instance ID</label>
-                <span class="sub-text">Unique device ID.</span>
-            </div>
-            <div id="instance_id" class="od-read-only-box" style="font-size: 9px;">--</div>
+            <div class="setting-info"><label>Inst</label><span class="sub-text">Device: Your specific hardware identifier.</span></div>
+            <div id="instance_id" class="od-read-only-box" style="font-size: 8px;">--</div>
         </div>
     </div>
+    
     <script>
-        window.addEventListener('message', (event) => {
+        let allBinds = {};
+        let currentSettings = {};
+
+        function renderUI() {
+            const valBox = document.getElementById("key");
+            const labelBox = document.getElementById("active-label");
+            const actRow = document.getElementById("row-act");
+            const bindRow = document.getElementById("row-bind");
+            const actBox = document.getElementById("act_id");
+            const idBox = document.getElementById("identifier");
+            const instBox = document.getElementById("instance_id");
+            const s = currentSettings;
+
+            if (!s) return;
+            
+            idBox.innerText = s.identifier || "--";
+            instBox.innerText = s.instance_id || "--";
+            
+            actRow.style.display = "none";
+            bindRow.style.display = "flex";
+
+            if (s.action_id !== undefined && s.action_id !== "") {
+                actRow.style.display = "flex";
+                actBox.innerText = s.action_id;
+                labelBox.innerText = "Bind";
+                valBox.innerText = allBinds[s.action_id] || "NOT BOUND";
+            } else if (s.key !== undefined && s.key !== "") {
+                labelBox.innerText = "Custom";
+                valBox.innerText = s.key;
+            } else if (s.application_name !== undefined && s.application_name !== "") {
+                labelBox.innerText = "Audio";
+                valBox.innerText = s.application_name;
+            } else if (s.sensitivity !== undefined) {
+                labelBox.innerText = "Sens";
+                valBox.innerText = s.sensitivity + "x";
+            } else if (s.display_stat !== undefined && s.display_stat !== "") {
+                const statMap = {
+                    "None": "Icon", "FPS": "FPS", "CPU": "CPU %", "AllRAM": "RAM",
+                    "CPUTemp": "CPU Temp", "GPUTemp": "GPU Temp", "SysTemp": "Sys Temp",
+                    "GPUVRAM": "GPU VRAM", "Network": "Network", "InternetPing": "Int Ping",
+                    "ServerPing": "Srv Ping", "GameIO": "SC IO", "SysIO": "2TB IO", "Uptime": "Uptime"
+                };
+                labelBox.innerText = "Stat";
+                valBox.innerText = statMap[s.display_stat] || s.display_stat;
+            } else if (s.entries !== undefined && s.entries.length > 0) {
+                labelBox.innerText = "Macro";
+                valBox.innerText = s.entries.length + " Steps";
+            } else {
+                if (s.identifier && (s.identifier.startsWith("FKG") || s.identifier.startsWith("STR"))) {
+                    actRow.style.display = "none";
+                    bindRow.style.display = "none";
+                } else {
+                    if (s.identifier && s.identifier.startsWith("CB-")) {
+                        actRow.style.display = "flex";
+                        actBox.innerText = "NOT SET";
+                    } else {
+                        actRow.style.display = "none";
+                    }
+                    labelBox.innerText = "Bind";
+                    valBox.innerText = "NOT SET";
+                }
+            }
+        }
+
+        window.addEventListener("message", (event) => {
             const data = event.data;
-            if (data.event === "updateSettings" || data.payload) {
-                const s = data.payload || data.settings;
-                if (s.identifier) document.getElementById('identifier').innerText = s.identifier;
-                if (s.key) document.getElementById('key').innerText = s.key;
-                if (s.instance_id) document.getElementById('instance_id').innerText = s.instance_id;
+            if (!data) return;
+
+            if (data.event === "updateSettings" || data.event === "didReceiveSettings") {
+                const raw = data.payload?.settings || data.payload || data;
+                currentSettings = { ...currentSettings, ...raw };
+                renderUI();
+            } else if (data.event === "updateAllResolvedBinds") {
+                allBinds = data.payload.binds || {};
+                renderUI();
             }
         });
+        
         window.parent.postMessage({ event: "iframeReady" }, "*");
+        window.parent.postMessage({ event: "requestAllResolvedBinds" }, "*");
+        window.parent.postMessage({ event: "requestSettings" }, "*");
+
+        setInterval(renderUI, 1000);
     </script>
 </body>
 </html>

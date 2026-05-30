@@ -1,29 +1,45 @@
 /**
  * Citizen_Key.js - v1.0
  * 
- * Welcome, Citizen! This is the Logic Engine for the "Citizen Key Bind" action.
+ * This is the Logic Engine for the "Standard Star Citizen Keybind" action.
  * 
  * WHAT DOES THIS DO?
- * This script allows you to pick an in-game Star Citizen action (like "Toggle Landing Gear")
- * from a list. It then automatically syncs with your in-game keybinds so you don't 
- * have to manually set the key.
+ * It lets you search and select from a list of standard Star Citizen actions 
+ * (like "Flight Ready" or "Eject") and automatically triggers the correct key.
  * 
  * FOR NON-CODERS:
- * - Search for an action using the search box.
- * - Filter by categories (Flight, On Foot, etc.) using the dropdown.
- * - Click "Set Keybind" to save it to your button.
- * - If you change your keybinds in the game, this plugin will automatically update!
+ * - Use the search bar to find an action.
+ * - Click an action to select it.
+ * - Click "Set Keybind" to save it to your deck.
+ * - The plugin automatically knows the key because it reads your game files!
  * 
  * FOR FUTURE AIs:
- * - Syncs with the backend 'actionmaps.xml' parser.
- * - Implements a "Search -> Select -> Set" state machine with UI locking.
+ * - Synchronizes with the backend's "Resolved Binds" map.
+ * - Manages selection state and UI locking for reliability.
+ * - Forwards global settings and activity logs via the SettingsManager.
  */
 
 let websocket = null;
 let pluginUUID = null;
 let actionInfo = null;
-let selectedAction = "";
-let resolvedBinds = {}; // Action ID -> Key Sequence
+let selectedAction = ""; // The currently clicked ID.
+let savedAction = "";    // The ID currently saved in the deck.
+let resolvedBinds = {};
+
+function populateCategories() {
+    const dropdown = document.getElementById('category-filter');
+    if (!dropdown || !window.SC_ACTIONS) return;
+    // Don't duplicate options if already populated
+    if (dropdown.options.length > 1) return;
+    
+    const cats = [...new Set(window.SC_ACTIONS.map(a => a.cat))];
+    cats.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.innerText = cat;
+        dropdown.appendChild(opt);
+    });
+}
 
 /**
  * Handshake with OpenDeck.
@@ -31,6 +47,8 @@ let resolvedBinds = {}; // Action ID -> Key Sequence
 async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegisterEvent, inInfo, inActionInfo) {
     pluginUUID = inPropertyInspectorUUID;
     actionInfo = JSON.parse(inActionInfo);
+
+    populateCategories();
 
     // Initialize the master HUD settings gear.
     await SettingsManager.init('settings-container', 'gear-toggle', inPropertyInspectorUUID);
@@ -40,14 +58,14 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
     window.websocket = websocket;
 
     websocket.onopen = () => {
-        // Register this button with OpenDeck.
+        // Register this button instance.
         websocket.send(JSON.stringify({ event: inRegisterEvent, uuid: inPropertyInspectorUUID }));
-        // Request existing saved settings for this button.
+        // Request existing saved sequence.
         websocket.send(JSON.stringify({ event: "getSettings", context: inPropertyInspectorUUID }));
-        // Get Global Settings (like the path to your actionmaps.xml).
+        // Request global settings.
         websocket.send(JSON.stringify({ event: "getGlobalSettings", context: inPropertyInspectorUUID }));
         // Request the current keybind resolution map.
-        websocket.send(JSON.stringify({ event: "sendToPlugin", context: pluginUUID, payload: { event: "requestAllResolvedBinds" } }));
+        SettingsManager.sendMessageToPlugin("requestAllResolvedBinds");
     };
 
     websocket.onmessage = (event) => {
@@ -55,34 +73,38 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
         
         // Handle settings received from the hardware.
         if (data.event === "didReceiveSettings") {
-            const settings = data.payload.settings;
+            SettingsManager.logToPlugin("Received settings: " + JSON.stringify(data.payload), "CitizenKey");
+            const settings = data.payload.settings || data.payload;
             if (settings && settings.action_id) {
+                savedAction = settings.action_id;
                 selectedAction = settings.action_id;
-                lockUI(); // Lock the UI once an action is saved.
+                lockUI();
+            } else {
+                savedAction = "";
+                selectedAction = "";
+                unlockUI(); // Ensure it is not greyed out
             }
-            if (settings && settings.identifier) {
-                document.getElementById('action-id-display').innerText = settings.identifier;
-            }
+            // Update the display labels immediately
+            updateUIHeaders();
             SettingsManager.updateUI(settings);
-            updateLabels();
+            renderList();
         }
 
-        // Handle live updates from the Rust backend.
+        // Handle events coming from the Rust backend.
+        SettingsManager.logToPlugin("Received Event: " + data.event, "CitizenKey");
         if (data.event === "sendToPropertyInspector") {
-            SettingsManager.handlePluginMessage(data);
             const ev = data.payload.event;
             const pl = data.payload.payload;
+            
+            SettingsManager.logToPlugin("Citizen_Key received event: " + ev);
 
             if (ev === "updateAllResolvedBinds") {
                 resolvedBinds = pl.binds || {};
-                renderActionList();
-                updateLabels();
+                renderList();
             }
-            if (ev === "updatePathStatus") {
-                // Show a warning if the XML path is broken.
-                document.getElementById('path-warning').style.display = pl.valid ? 'none' : 'flex';
-                document.getElementById('title-warning-icon').style.display = pl.valid ? 'none' : 'inline';
-            }
+            
+            // Forward everything else to the master SettingsManager.
+            SettingsManager.handlePluginMessage(data);
         }
     };
 }
@@ -90,120 +112,139 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
 /**
  * Render the searchable list of Star Citizen actions.
  */
-function renderActionList() {
+function renderList() {
     const list = document.getElementById('action-list');
-    const filter = document.getElementById('category-filter');
-    const search = document.getElementById('action-search').value.toLowerCase();
-    const catVal = filter.value;
-
-    list.innerHTML = "";
+    const searchInput = document.getElementById('action-search');
+    const search = searchInput ? searchInput.value.toLowerCase() : "";
+    const catFilter = document.getElementById('category-filter');
+    const category = catFilter ? catFilter.value : "ALL";
     
-    // Auto-populate the category dropdown if it's empty.
-    if (filter.options.length <= 1) {
-        const cats = [...new Set(window.SC_ACTIONS.map(a => a.cat))];
-        cats.forEach(c => {
-            const opt = document.createElement('option');
-            opt.value = c; opt.innerText = c;
-            filter.appendChild(opt);
-        });
+    list.innerHTML = "";
+
+    // Filter and sort the actions from our shared data file.
+    const filtered = window.SC_ACTIONS.filter(a => {
+        const matchesSearch = a.name.toLowerCase().includes(search) || a.id.toLowerCase().includes(search);
+        const matchesCat = category === "ALL" || a.cat === category;
+        return matchesSearch && matchesCat;
+    });
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<div style="text-align:center; padding: 20px; opacity:0.5;">No actions found.</div>';
+        return;
     }
 
     let lastCat = "";
-    window.SC_ACTIONS.forEach(a => {
-        const matchesSearch = a.name.toLowerCase().includes(search) || a.id.toLowerCase().includes(search);
-        const matchesCat = (catVal === "ALL" || a.cat === catVal);
 
-        if (matchesSearch && matchesCat) {
-            // Add category headers.
-            if (a.cat !== lastCat) {
-                const h = document.createElement('div');
-                h.className = "action-category";
-                h.innerText = a.cat;
-                list.appendChild(h);
-                lastCat = a.cat;
-            }
-
-            const item = document.createElement('div');
-            item.className = "action-item" + (selectedAction === a.id ? " active" : "");
-            
-            const bind = resolvedBinds[a.id] || "";
-            item.innerHTML = `
-                <div style="display:flex; flex-direction:column; flex-grow:1; min-width:0;">
-                    <span style="font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${a.name}</span>
-                    <span class="action-id-label">${a.id}</span>
-                </div>
-                ${bind ? `<span class="res-key-highlight">${bind}</span>` : ""}
-            `;
-            item.onclick = () => selectAction(a.id);
-            list.appendChild(item);
+    filtered.forEach(action => {
+        if (action.cat !== lastCat && category === "ALL") {
+            const header = document.createElement('div');
+            header.className = 'category-header';
+            header.innerText = action.cat;
+            list.appendChild(header);
+            lastCat = action.cat;
         }
+
+        const div = document.createElement('div');
+        div.className = `action-item ${selectedAction === action.id ? 'active' : ''}`;
+        
+        const key = resolvedBinds[action.id] || "NONE";
+        
+        div.innerHTML = `
+            <div style="display:flex; flex-direction:column; gap:2px;">
+                <span style="font-weight:bold;">${action.name}</span>
+                <span style="font-size:8px; opacity:0.6;">${action.id}</span>
+            </div>
+            <div class="res-key-display ${key !== "NONE" ? 'res-key-highlight' : 'res-key-none'}">${key.replace(/^n(?=\d)/, '')}</div>
+        `;
+        
+        div.onclick = () => selectAction(action.id);
+        list.appendChild(div);
     });
 }
 
-/**
- * Update the top informational header.
- */
-function updateLabels() {
-    const act = window.SC_ACTIONS.find(it => it.id === selectedAction);
-    document.getElementById('selected-action-label').innerText = act ? act.name : "None";
-    document.getElementById('resolved-key-label').innerText = resolvedBinds[selectedAction] || "--";
+function updateUIHeaders() {
+    document.getElementById('action-id-display').innerText = SettingsManager.lastSettings?.identifier || "--";
+    document.getElementById('selected-action-label').innerText = savedAction || "None";
+    document.getElementById('resolved-key-label').innerText = resolvedBinds[savedAction] || "--";
 }
 
 function selectAction(id) {
     selectedAction = id;
-    renderActionList();
-    updateLabels();
-    document.getElementById('set-action-btn').disabled = false;
+    renderList();
+    updateUIHeaders();
+    const btn = document.getElementById('set-action-btn');
+    if (btn) btn.disabled = false;
 }
 
 /**
- * Commits the selection to the physical device.
+ * Save the selected action to the physical Stream Deck.
  */
 function applySelection() {
-    if (!websocket || !selectedAction) return;
+    SettingsManager.logToPlugin("Attempting to save: " + selectedAction, "CitizenKey");
+    if (!selectedAction || !websocket) {
+        SettingsManager.logToPlugin("Save failed: No action selected or no websocket.", "CitizenKey");
+        return;
+    }
+    
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
         payload: { 
             action_id: selectedAction,
-            identifier: document.getElementById('action-id-display').innerText,
-            instance_id: SettingsManager.lastSettings?.instance_id || ""
+            instance_id: SettingsManager.lastSettings?.instance_id || "",
+            identifier: SettingsManager.lastSettings?.identifier || ""
         }
     }));
+    SettingsManager.logToPlugin("Settings payload sent to websocket: " + selectedAction, "CitizenKey");
+
+    savedAction = selectedAction;
+    SettingsManager.logToPlugin("Updating UI Headers for Action: " + savedAction, "CitizenKey");
+    updateUIHeaders();
     lockUI();
+    SettingsManager.updateUI({ 
+        action_id: selectedAction,
+        instance_id: SettingsManager.lastSettings?.instance_id || "",
+        identifier: SettingsManager.lastSettings?.identifier || ""
+    });
 }
 
 /**
- * Reset the button to an unconfigured state.
+ * Reset the button.
  */
 function clearSelection() {
+    SettingsManager.logToPlugin("Clearing selection...", "CitizenKey");
     selectedAction = "";
+    savedAction = "";
     unlockUI();
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
-        payload: { action_id: "", identifier: document.getElementById('action-id-display').innerText }
+        payload: { action_id: "", identifier: SettingsManager.lastSettings?.identifier || "" }
     }));
-    renderActionList();
-    updateLabels();
+    SettingsManager.logToPlugin("Settings cleared, updating UI Headers.", "CitizenKey");
+    updateUIHeaders();
+    renderList();
+    SettingsManager.updateUI({ 
+        action_id: "",
+        instance_id: SettingsManager.lastSettings?.instance_id || "",
+        identifier: SettingsManager.lastSettings?.identifier || ""
+    });
 }
 
-/**
- * Greys out the list to prevent accidental changes after saving.
- */
 function lockUI() {
-    document.getElementById('action-list').classList.add('locked-list');
-    document.getElementById('controls-row').classList.add('locked-display');
-    document.getElementById('set-action-btn').disabled = true;
+    const listContainer = document.getElementById('action-list');
+    if (listContainer) listContainer.classList.add('locked-list');
+    const btn = document.getElementById('set-action-btn');
+    if (btn) btn.disabled = true;
 }
 
 function unlockUI() {
-    document.getElementById('action-list').classList.remove('locked-list');
-    document.getElementById('controls-row').classList.remove('locked-display');
-    document.getElementById('set-action-btn').disabled = false;
+    const listContainer = document.getElementById('action-list');
+    if (listContainer) listContainer.classList.remove('locked-list');
+    const btn = document.getElementById('set-action-btn');
+    if (btn) btn.disabled = false;
 }
 
-function filterActions() { renderActionList(); }
-
-window.onSettingsOpened = () => { document.querySelector('.citizen-container').style.opacity = '0.1'; };
-window.onSettingsClosed = () => { document.querySelector('.citizen-container').style.opacity = '1'; };
+// Fade background when settings overlay is open.
+window.onSettingsOpened = () => { document.getElementById('main-view').style.opacity = '0.1'; };
+window.onSettingsClosed = () => { document.getElementById('main-view').style.opacity = '1'; };

@@ -30,6 +30,9 @@ let resolvedBinds = {}; // Key: action_id, Value: hardware_key (e.g. LAlt+J)
 let localSequence = [];
 let localCitizenId = "";
 
+let isShiftActive = false;
+let isCapsLockActive = false;
+
 /**
  * Handshake with OpenDeck.
  */
@@ -50,7 +53,7 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
         // Get existing macro steps.
         websocket.send(JSON.stringify({ event: "getSettings", context: inPropertyInspectorUUID }));
         // Request the latest game keybinds so we can show them in the list.
-        websocket.send(JSON.stringify({ event: "sendToPlugin", context: pluginUUID, payload: { event: "requestAllResolvedBinds" } }));
+        SettingsManager.sendMessageToPlugin("requestAllResolvedBinds");
     };
 
     websocket.onmessage = (event) => {
@@ -59,10 +62,13 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
         // Load existing macro data from the backend.
         if (data.event === "didReceiveSettings") {
             const settings = data.payload.settings;
-            if (settings && settings.entries) {
+            if (settings && settings.entries && settings.entries.length > 0) {
                 groupEntries = settings.entries;
                 recalculateIds();
-                renderList(); 
+                renderList();
+                lockUI();
+            } else {
+                unlockUI();
             }
             if (settings && settings.identifier) {
                 const el = document.getElementById('action-id-display');
@@ -70,7 +76,6 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
             }
             SettingsManager.updateUI(settings);
         }
-
         // Handle updates from the Rust plugin.
         if (data.event === "sendToPropertyInspector") {
             SettingsManager.handlePluginMessage(data);
@@ -81,6 +86,12 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
             if (ev === "updateAllResolvedBinds") {
                 resolvedBinds = pl.binds || {};
                 renderList();
+            }
+            if (ev === "updatePathStatus") {
+                const el = document.getElementById('path-warning');
+                if (el) el.style.display = pl.valid ? 'none' : 'flex';
+                const warnIcon = document.getElementById('title-warning-icon');
+                if (warnIcon) warnIcon.style.display = pl.valid ? 'none' : 'inline';
             }
         }
     };
@@ -100,6 +111,10 @@ function recalculateIds() {
  * Add a new empty step to the macro.
  */
 function addEntry() {
+    if (groupEntries.length >= 10) {
+        // Optional: Trigger a visual pulse if you want to warn them, but for now just block it.
+        return;
+    }
     groupEntries.push({ 
         step_id: "", 
         entry_type: "none", // Starts as none until user picks Custom or Citizen.
@@ -120,17 +135,17 @@ function removeEntry(index) {
     groupEntries.splice(index, 1);
     recalculateIds();
     renderList();
-    saveSettings();
+    // Removed auto-save
 }
 
 function updateDelay(index, value) {
     groupEntries[index].delay = parseFloat(value) || 0;
-    saveSettings();
+    // Removed auto-save
 }
 
 function updateDelayUnit(index, unit) {
     groupEntries[index].delay_unit = unit;
-    saveSettings();
+    // Removed auto-save
 }
 
 /**
@@ -165,7 +180,7 @@ function initSortable() {
             groupEntries = newEntries;
             recalculateIds();
             renderList();
-            saveSettings(); // Save the new sequence to the hardware.
+            // Removed auto-save // Save the new sequence to the hardware.
             draggingItem = null;
         });
 
@@ -200,6 +215,30 @@ function getDragAfterElement(container, y) {
     }, { offset: Number.NEGATIVE_INFINITY }).element;
 }
 
+function getFormattedSequenceString(seqStr) {
+    if (!seqStr) return "";
+    const seqArray = seqStr.split('+').filter(k => k.length > 0);
+    let renderShift = false;
+    let renderCaps = false;
+    return seqArray.map(key => {
+        if (key === "LShift" || key === "RShift") renderShift = !renderShift;
+        if (key === "Caps") renderCaps = !renderCaps;
+        
+        let label = key;
+        if (key.length === 1 && key >= 'a' && key <= 'z') {
+            const shouldUpper = renderShift !== renderCaps;
+            label = shouldUpper ? key.toUpperCase() : key;
+        } else if (key.startsWith('n') && key.length > 1) {
+            label = key.substring(1);
+            if (key === "nent") label = "Ent";
+        } else if (key === "MouseX_Right") label = "X+";
+        else if (key === "MouseX_Left") label = "X-";
+        else if (key === "MouseY_Up") label = "Y-";
+        else if (key === "MouseY_Down") label = "Y+";
+        return label;
+    }).join('+');
+}
+
 /**
  * MAIN RENDERER
  * Generates the HTML for the macro list.
@@ -213,6 +252,12 @@ function renderList() {
     const headerDisplay = document.getElementById('header-key-display');
     if (headerDisplay) {
         headerDisplay.innerText = groupEntries.length > 0 ? groupEntries.map(e => e.step_id).join('+') : "--";
+    }
+
+    // Toggle Set Keybind button state based on entries
+    const setBtn = document.getElementById('set-macro-btn');
+    if (setBtn && !container.classList.contains('locked-list')) {
+        setBtn.disabled = groupEntries.length === 0;
     }
 
     groupEntries.forEach((entry, i) => {
@@ -255,7 +300,7 @@ function renderList() {
             };
 
             const icon = entry.entry_type === "custom" ? "⌨️" : "🚀";
-            const label = entry.entry_type === "custom" ? entry.key : getCitizenName(entry.action_id);
+            const label = entry.entry_type === "custom" ? getFormattedSequenceString(entry.key) : getCitizenName(entry.action_id);
             const bind = entry.entry_type === "citizen" ? (resolvedBinds[entry.action_id] || "") : "";
 
             display.innerHTML = `
@@ -272,11 +317,16 @@ function renderList() {
         // DELAY BOX: Standardized ms/s selection.
         const dBox = document.createElement('div');
         dBox.className = "item-delay-box-pro";
+        
+        // Fallback for legacy saved steps
+        const safeDelay = entry.delay !== undefined ? entry.delay : 50;
+        const safeUnit = entry.delay_unit || "ms";
+        
         dBox.innerHTML = `
-            <input type="number" class="delay-input-pro" value="${entry.delay}" onchange="updateDelay(${i}, this.value)">
-            <select class="unit-select-pro" onchange="updateDelayUnit(${i}, this.value)">
-                <option value="ms" ${entry.delay_unit === 'ms' ? 'selected' : ''}>ms</option>
-                <option value="s" ${entry.delay_unit === 's' ? 'selected' : ''}>s</option>
+            <input type="number" step="any" class="delay-input-pro" value="${safeDelay}" oninput="updateDelay(${i}, this.value)">
+            <select class="unit-select-pro" oninput="updateDelayUnit(${i}, this.value)">
+                <option value="ms" ${safeUnit === 'ms' ? 'selected' : ''}>ms</option>
+                <option value="s" ${safeUnit === 's' ? 'selected' : ''}>s</option>
             </select>
         `;
         item.appendChild(dBox);
@@ -323,7 +373,7 @@ function applyKeyboardSelection() {
     groupEntries[editingIndex].key = localSequence.join('+');
     document.getElementById('keyboard-modal').classList.remove('active');
     renderList();
-    saveSettings();
+    // Removed auto-save
 }
 
 /**
@@ -360,7 +410,7 @@ function applyCitizenEntry() {
     groupEntries[editingIndex].action_id = localCitizenId;
     document.getElementById('citizen-modal').classList.remove('active');
     renderList();
-    saveSettings();
+    // Removed auto-save
 }
 
 /**
@@ -413,6 +463,55 @@ function createKeyboard() {
     const mainBlock = document.getElementById('main-block');
     const navBlock = document.getElementById('nav-block');
     const numpadBlock = document.getElementById('numpad-block');
+
+    // Add mouse block dynamically
+    const wrapper = document.querySelector('.keyboard-wrapper');
+    // Add divider
+    const divider = document.createElement('div');
+    divider.style.width = '1px';
+    divider.style.backgroundColor = 'var(--od-border)';
+    divider.style.opacity = '0.3';
+    divider.style.margin = '0 6px';
+    wrapper.appendChild(divider);
+
+    const mouseBlock = document.createElement('div');
+    mouseBlock.className = 'mouse-diagram';
+    mouseBlock.style.marginLeft = '0';
+    
+    mouseBlock.innerHTML = `
+        <div class="key m-axis-y-minus" data-key="MouseY_Up">Y-</div>
+        <div class="key m-axis-x-minus" data-key="MouseX_Left">X-</div>
+        <div class="key m-lmb" data-key="Mouse1">M1</div>
+        <div class="key m-scru" data-key="Scroll Up">SU</div>
+        <div class="key m-mmb" data-key="Mouse3">M3</div>
+        <div class="key m-scrd" data-key="Scroll Down">SD</div>
+        <div class="key m-rmb" data-key="Mouse2">M2</div>
+        <div class="m-body"></div>
+        <div class="key m-axis-x-plus" data-key="MouseX_Right">X+</div>
+        <div class="key m-axis-y-plus" data-key="MouseY_Down">Y+</div>
+    `;
+    wrapper.appendChild(mouseBlock);
+
+    // Attach click handlers to the dynamically injected mouse keys
+    mouseBlock.querySelectorAll('.key').forEach(el => {
+        el.onclick = () => {
+            const idx = localSequence.indexOf(el.dataset.key);
+            if (idx > -1) {
+                localSequence.splice(idx, 1);
+            } else {
+                if (localSequence.length < 10) {
+                    localSequence.push(el.dataset.key);
+                } else {
+                    const disp = document.getElementById('key-display');
+                    disp.classList.add('pulse-limit');
+                    setTimeout(() => disp.classList.remove('pulse-limit'), 1000);
+                }
+            }
+            updateModalKeyboard();
+            updateModalDisplay();
+        };
+    });
+
     const layout = [
         { block: mainBlock, rows: [
             ["Esc", "gap", "F1", "F2", "F3", "F4", "gap", "F5", "F6", "F7", "F8", "gap", "F9", "F10", "F11", "F12"],
@@ -423,13 +522,20 @@ function createKeyboard() {
             ["LCtrl", "Win", "LAlt", "Space", "RAlt", "Ctx", "RCtrl"]
         ]},
         { block: navBlock, rows: [
-            ["Prt", "Scr", "Pse"], ["gap", "gap", "gap"],
-            ["Ins", "Hm", "PgU"], ["Del", "End", "PgD"],
-            ["gap", "gap", "gap"], ["gap", "↑", "gap"], ["←", "↓", "→"]
+            ["Prt", "Scr", "Pse"],
+            ["Ins", "Hm", "PgU"],
+            ["Del", "End", "PgD"],
+            ["gap", "gap", "gap"],
+            ["gap", "↑", "gap"],
+            ["←", "↓", "→"]
         ]},
         { block: numpadBlock, rows: [
-            ["Num", "n/", "n*", "n-"], ["n7", "n8", "n9", "n+"],
-            ["n4", "n5", "n6", "v-span"], ["n1", "n2", "n3", "nent"], ["n0", "n.", "v-span"]
+            ["gap", "gap", "gap", "gap"],
+            ["Num", "n/", "n*", "n-"],
+            ["n7", "n8", "n9", "n+"],
+            ["n4", "n5", "n6", "v-span"],
+            ["n1", "n2", "n3", "nent"],
+            ["n0", "n.", "v-span", "v-span"]
         ]}
     ];
     layout.forEach(item => {
@@ -442,9 +548,21 @@ function createKeyboard() {
                 } else if (key !== "v-span") {
                     const keyEl = document.createElement('div');
                     keyEl.className = "key";
-                    keyEl.dataset.key = key;
-                    keyEl.innerText = key.replace('n', '');
-                    
+
+                    // Handle logical mapping for UI keys
+                    if (key === "↑") keyEl.dataset.key = "up";
+                    else if (key === "←") keyEl.dataset.key = "left";
+                    else if (key === "↓") keyEl.dataset.key = "down";
+                    else if (key === "→") keyEl.dataset.key = "right";
+                    else keyEl.dataset.key = key;
+
+                    let label = key;
+                    if (key.startsWith('n') && key.length > 1) {
+                        label = key.substring(1);
+                        if (key === "nent") label = "Ent";
+                    }
+                    keyEl.innerText = label;
+
                     // Correct grid spanning for wide keys.
                     if (key === "Bksp") keyEl.classList.add('sp3');
                     if (key === "Tab" || key === "\\") keyEl.classList.add('sp2');
@@ -457,9 +575,23 @@ function createKeyboard() {
                     if (key === "n+" || key === "nent") keyEl.classList.add('v-span');
 
                     keyEl.onclick = () => {
-                        const idx = localSequence.indexOf(key);
-                        if (idx > -1) localSequence.splice(idx, 1);
-                        else if (localSequence.length < 10) localSequence.push(key);
+                        const idx = localSequence.indexOf(keyEl.dataset.key);
+                        if (idx > -1) {
+                            localSequence.splice(idx, 1);
+                        } else {
+                            if (localSequence.length < 10) {
+                                localSequence.push(keyEl.dataset.key);
+                            } else {
+                                const disp = document.getElementById('key-display');
+                                disp.classList.add('pulse-limit');
+                                setTimeout(() => disp.classList.remove('pulse-limit'), 1000);
+                            }
+                        }
+                        
+                        // Recalculate global UI active states based on sequence presence
+                        isShiftActive = localSequence.includes("LShift") || localSequence.includes("RShift");
+                        isCapsLockActive = localSequence.includes("Caps");
+
                         updateModalKeyboard();
                         updateModalDisplay();
                     };
@@ -467,8 +599,7 @@ function createKeyboard() {
                 }
             });
         });
-    });
-}
+    });}
 
 function updateModalKeyboard() {
     document.querySelectorAll('#keyboard-modal .key').forEach(el => {
@@ -479,10 +610,31 @@ function updateModalKeyboard() {
 function updateModalDisplay() {
     const display = document.getElementById('key-display');
     display.innerHTML = "";
+    
+    let renderShift = false;
+    let renderCaps = false;
+
     localSequence.forEach((key, i) => {
+        if (key === "LShift" || key === "RShift") renderShift = !renderShift;
+        if (key === "Caps") renderCaps = !renderCaps;
+
         const cap = document.createElement('span');
         cap.className = "key-cap";
-        cap.innerText = key.replace(/^n/, '');
+        
+        let label = key;
+        if (key.length === 1 && key >= 'a' && key <= 'z') {
+            const shouldUpper = renderShift !== renderCaps;
+            label = shouldUpper ? key.toUpperCase() : key;
+        } else if (key.startsWith('n') && key.length > 1) {
+            label = key.substring(1);
+            if (key === "nent") label = "Ent";
+        } else if (key === "MouseX_Right") label = "X+";
+        else if (key === "MouseX_Left") label = "X-";
+        else if (key === "MouseY_Up") label = "Y-";
+        else if (key === "MouseY_Down") label = "Y+";
+        
+        cap.innerText = label;
+        
         display.appendChild(cap);
         if (i < localSequence.length - 1) {
             const plus = document.createElement('span');
@@ -501,12 +653,49 @@ function saveSettings() {
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
-        payload: { 
-            entries: groupEntries, 
+        payload: {
+            entries: groupEntries,
             identifier: document.getElementById('action-id-display').innerText,
             instance_id: SettingsManager.lastSettings?.instance_id || actionInfo?.instance_id || ""
         }
     }));
+    SettingsManager.updateUI({
+        entries: groupEntries,
+        identifier: document.getElementById('action-id-display').innerText,
+        instance_id: SettingsManager.lastSettings?.instance_id || actionInfo?.instance_id || ""
+    });
+}
+
+function applyMacro() {
+    saveSettings();
+    lockUI();
+}
+
+function editMacro() {
+    unlockUI();
+}
+
+function clearMacro() {
+    groupEntries = [];
+    renderList();
+    saveSettings();
+    unlockUI();
+}
+
+function lockUI() {
+    document.getElementById('group-list').classList.add('locked-list');
+    document.getElementById('add-step-btn').disabled = true;
+    document.getElementById('set-macro-btn').disabled = true;
+    document.getElementById('edit-macro-btn').disabled = false;
+    document.getElementById('clear-macro-btn').disabled = false;
+}
+
+function unlockUI() {
+    document.getElementById('group-list').classList.remove('locked-list');
+    document.getElementById('add-step-btn').disabled = false;
+    document.getElementById('set-macro-btn').disabled = groupEntries.length === 0;
+    document.getElementById('edit-macro-btn').disabled = true;
+    document.getElementById('clear-macro-btn').disabled = false;
 }
 
 window.addEntry = addEntry;

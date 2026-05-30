@@ -32,6 +32,46 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
     // Setup the Settings Gear icon and top tabs.
     await SettingsManager.init('settings-container', 'gear-toggle', inPropertyInspectorUUID);
 
+    const gridContainer = document.getElementById('stats-grid');
+    if (gridContainer) {
+        // Make all cards draggable and attach events
+        gridContainer.querySelectorAll('.stat-card').forEach(card => {
+            card.draggable = true;
+            card.addEventListener('dragstart', (e) => {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', card.id);
+                setTimeout(() => {
+                    card.classList.add('dragging');
+                    card.style.opacity = '0.4';
+                }, 0);
+            });
+            card.addEventListener('dragend', () => {
+                card.classList.remove('dragging');
+                card.style.opacity = '1';
+                saveLayoutOrder();
+            });
+        });
+
+        gridContainer.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            const dragging = document.querySelector('.dragging');
+            if (!dragging) return;
+            
+            const targetCard = e.target.closest('.stat-card');
+            if (targetCard && targetCard !== dragging) {
+                const allCards = [...gridContainer.querySelectorAll('.stat-card')];
+                const draggingIndex = allCards.indexOf(dragging);
+                const targetIndex = allCards.indexOf(targetCard);
+                
+                if (draggingIndex < targetIndex) {
+                    gridContainer.insertBefore(dragging, targetCard.nextSibling);
+                } else {
+                    gridContainer.insertBefore(dragging, targetCard);
+                }
+            }
+        });
+    }
+
     // Open the data pipe to the plugin.
     websocket = new WebSocket("ws://localhost:" + inPort);
     window.websocket = websocket;
@@ -69,6 +109,16 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
                 const sel = document.getElementById('display_stat');
                 if (sel) sel.value = s.display_stat;
             }
+
+            // Restore Layout Order
+            if (s && s.layout_order && s.layout_order.length > 0) {
+                const grid = document.getElementById('stats-grid');
+                s.layout_order.forEach(id => {
+                    const card = document.getElementById(id);
+                    if (card) grid.appendChild(card);
+                });
+            }
+
             SettingsManager.updateUI(s);
         }
 
@@ -123,27 +173,26 @@ function updateStatsUI(stats) {
 
     // Update the data grid.
     setVal('stat-nickname', stats.nickname);
-    setVal('stat-fps', stats.fps);
     setVal('stat-uptime', stats.uptime);
     setVal('stat-memory', stats.memory);
     setVal('stat-cpu', stats.cpu);
     setVal('stat-net-down', stats.net_down);
     setVal('stat-net-up', stats.net_up);
+    setVal('stat-cpu-temp', stats.cpu_temp);
+    setVal('stat-gpu-temp', stats.gpu_temp);
+    setVal('stat-sys-temp', stats.sys_temp);
+    setVal('stat-sys-ram', stats.sys_ram_gb);
+    setVal('stat-ram-total', stats.total_ram_gb);
+    setVal('stat-internet-ping', stats.internet_ping);
+    setVal('stat-server-ping', stats.server_ping);
+    setVal('stat-gpu-vram', stats.gpu_vram);
+    setVal('stat-game-io', stats.game_io);
+    setVal('stat-sys-io', stats.sys_io);
 
     // Calculate System CPU Load context (Process Usage / Threads)
     const cpuSys = document.getElementById('stat-cpu-sys');
     if (cpuSys && stats.cpu_sys_pct !== undefined) {
-        cpuSys.innerText = `(${stats.cpu_sys_pct}% OF SYS)`;
-        const val = stats.cpu_sys_pct;
-        if (val > 80) cpuSys.style.color = "var(--od-red)";
-        else if (val > 50) cpuSys.style.color = "var(--od-blue)";
-        else cpuSys.style.color = "var(--od-green)";
-    }
-
-    // Update RAM Capacity label
-    const ramTotal = document.getElementById('stat-ram-total');
-    if (ramTotal && stats.total_ram_gb) {
-        ramTotal.innerText = `/ ${stats.total_ram_gb}.0 GB`;
+        cpuSys.innerText = `${stats.cpu_sys_pct}%`;
     }
 }
 
@@ -152,18 +201,53 @@ function updateStatsUI(stats) {
  */
 function saveDisplayStat(val) {
     if (!websocket) return;
+    
+    // Maintain layout_order to prevent wipes
+    const grid = document.getElementById('stats-grid');
+    const order = grid ? [...grid.querySelectorAll('.stat-card')].map(card => card.id) : [];
+
+    const newSettings = { 
+        display_stat: val, 
+        identifier: document.getElementById('action-id-display').innerText,
+        instance_id: lastSettings?.instance_id || "",
+        layout_order: order
+    };
+
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
-        payload: { 
-            display_stat: val, 
-            identifier: document.getElementById('action-id-display').innerText,
-            instance_id: lastSettings?.instance_id || ""
-        }
+        payload: newSettings
     }));
+
+    // Elgato does not echo setSettings back to the sender.
+    // We must manually propagate the change to our iframes (e.g. Local.html).
+    lastSettings = { ...lastSettings, ...newSettings };
+    if (typeof SettingsManager !== 'undefined') {
+        SettingsManager.updateUI(lastSettings);
+    }
 }
 
 window.saveDisplayStat = saveDisplayStat;
+
+/**
+ * Drag and Drop Sorting Engine
+ */
+function saveLayoutOrder() {
+    if (!websocket) return;
+    const grid = document.getElementById('stats-grid');
+    const order = [...grid.querySelectorAll('.stat-card')].map(card => card.id);
+    
+    websocket.send(JSON.stringify({
+        event: "setSettings",
+        context: pluginUUID,
+        payload: {
+            display_stat: document.getElementById('display_stat').value,
+            identifier: document.getElementById('action-id-display').innerText,
+            instance_id: lastSettings?.instance_id || "",
+            layout_order: order
+        }
+    }));
+}
 
 // Dim the HUD when settings tabs are open for better readability.
 window.onSettingsOpened = () => {

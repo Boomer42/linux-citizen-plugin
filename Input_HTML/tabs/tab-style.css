@@ -91,3 +91,6 @@ option { background-color: #001a2c !important; color: var(--od-text) !important;
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-thumb { background: var(--od-border); border-radius: 10px; }
+
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.spinning { display: inline-block !important; animation: spin 1s linear infinite !important; color: var(--od-green) !important; pointer-events: none !important; }

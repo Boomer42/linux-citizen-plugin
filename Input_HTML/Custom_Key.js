@@ -25,6 +25,10 @@ let currentSequence = []; // Stores the ordered list of keys.
 let isShiftActive = false;
 let isCapsLockActive = false;
 
+// Undo/Redo tracking
+let sequenceHistory = [];
+let sequenceFuture = [];
+
 /**
  * Handshake with OpenDeck.
  */
@@ -47,6 +51,8 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
         websocket.send(JSON.stringify({ event: inRegisterEvent, uuid: inPropertyInspectorUUID }));
         // Request existing saved sequence.
         websocket.send(JSON.stringify({ event: "getSettings", context: inPropertyInspectorUUID }));
+        // Request global settings.
+        websocket.send(JSON.stringify({ event: "getGlobalSettings", context: inPropertyInspectorUUID }));
     };
 
     websocket.onmessage = (event) => {
@@ -56,7 +62,16 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
             const settings = data.payload.settings;
             if (settings && settings.key) {
                 currentSequence = settings.key.split('+').filter(k => k.length > 0);
+                sequenceHistory = [];
+                sequenceFuture = [];
+                
+                const headerDisplay = document.getElementById('header-key-display');
+                if (headerDisplay) headerDisplay.innerText = getFormattedSequenceString(currentSequence);
+                
                 lockUI();
+            } else {
+                const headerDisplay = document.getElementById('header-key-display');
+                if (headerDisplay) headerDisplay.innerText = "None";
             }
             if (settings && settings.identifier) {
                 document.getElementById('action-id-display').innerText = settings.identifier;
@@ -78,6 +93,39 @@ function createKeyboard() {
     const mainBlock = document.getElementById('main-block');
     const navBlock = document.getElementById('nav-block');
     const numpadBlock = document.getElementById('numpad-block');
+    
+    // Add mouse block dynamically
+    const wrapper = document.querySelector('.keyboard-wrapper');
+    // Add divider
+    const divider = document.createElement('div');
+    divider.style.width = '1px';
+    divider.style.backgroundColor = 'var(--od-border)';
+    divider.style.opacity = '0.3';
+    divider.style.margin = '0 6px';
+    wrapper.appendChild(divider);
+
+    const mouseBlock = document.createElement('div');
+    mouseBlock.className = 'mouse-diagram';
+    mouseBlock.style.marginLeft = '0';
+    
+    mouseBlock.innerHTML = `
+        <div class="key m-axis-y-minus" data-key="MouseY_Up">Y-</div>
+        <div class="key m-axis-x-minus" data-key="MouseX_Left">X-</div>
+        <div class="key m-lmb" data-key="Mouse1">M1</div>
+        <div class="key m-scru" data-key="Scroll Up">SU</div>
+        <div class="key m-mmb" data-key="Mouse3">M3</div>
+        <div class="key m-scrd" data-key="Scroll Down">SD</div>
+        <div class="key m-rmb" data-key="Mouse2">M2</div>
+        <div class="m-body"></div>
+        <div class="key m-axis-x-plus" data-key="MouseX_Right">X+</div>
+        <div class="key m-axis-y-plus" data-key="MouseY_Down">Y+</div>
+    `;
+    wrapper.appendChild(mouseBlock);
+
+    // Attach click handlers to the dynamically injected mouse keys
+    mouseBlock.querySelectorAll('.key').forEach(el => {
+        el.onclick = () => handleKeyClick(el.dataset.key);
+    });
 
     // 16-Column Master Grid
     const layout = [
@@ -90,13 +138,20 @@ function createKeyboard() {
             ["LCtrl", "Win", "LAlt", "Space", "RAlt", "Ctx", "RCtrl"]
         ]},
         { block: navBlock, rows: [
-            ["Prt", "Scr", "Pse"], ["gap", "gap", "gap"],
-            ["Ins", "Hm", "PgU"], ["Del", "End", "PgD"],
-            ["gap", "gap", "gap"], ["gap", "↑", "gap"], ["←", "↓", "→"]
+            ["Prt", "Scr", "Pse"],
+            ["Ins", "Hm", "PgU"],
+            ["Del", "End", "PgD"],
+            ["gap", "gap", "gap"],
+            ["gap", "↑", "gap"],
+            ["←", "↓", "→"]
         ]},
         { block: numpadBlock, rows: [
-            ["Num", "n/", "n*", "n-"], ["n7", "n8", "n9", "n+"],
-            ["n4", "n5", "n6", "v-span"], ["n1", "n2", "n3", "nent"], ["n0", "n.", "v-span"]
+            ["gap", "gap", "gap", "gap"],
+            ["Num", "n/", "n*", "n-"],
+            ["n7", "n8", "n9", "n+"],
+            ["n4", "n5", "n6", "v-span"],
+            ["n1", "n2", "n3", "nent"],
+            ["n0", "n.", "v-span", "v-span"]
         ]}
     ];
 
@@ -110,8 +165,20 @@ function createKeyboard() {
                 } else if (key !== "v-span") {
                     const keyEl = document.createElement('div');
                     keyEl.className = "key";
-                    keyEl.dataset.key = key;
-                    keyEl.innerText = key.replace('n', '');
+                    
+                    // Handle logical mapping for UI keys
+                    if (key === "↑") keyEl.dataset.key = "up";
+                    else if (key === "←") keyEl.dataset.key = "left";
+                    else if (key === "↓") keyEl.dataset.key = "down";
+                    else if (key === "→") keyEl.dataset.key = "right";
+                    else keyEl.dataset.key = key;
+                    
+                    let label = key;
+                    if (key.startsWith('n') && key.length > 1) {
+                        label = key.substring(1);
+                        if (key === "nent") label = "Ent";
+                    }
+                    keyEl.innerText = label;
                     
                     // Style special wide keys.
                     if (key === "Bksp") keyEl.classList.add('sp3');
@@ -124,7 +191,7 @@ function createKeyboard() {
                     if (key === "n0") keyEl.classList.add('sp2');
                     if (key === "n+" || key === "nent") keyEl.classList.add('v-span');
 
-                    keyEl.onclick = () => handleKeyClick(key);
+                    keyEl.onclick = () => handleKeyClick(keyEl.dataset.key);
                     item.block.appendChild(keyEl);
                 }
             });
@@ -136,37 +203,58 @@ function createKeyboard() {
  * Manage the sequence of recorded keys.
  */
 function handleKeyClick(key) {
-    // Toggle Casing keys.
-    if (key === "LShift" || key === "RShift") { isShiftActive = !isShiftActive; updateVisuals(); return; }
-    if (key === "Caps") { isCapsLockActive = !isCapsLockActive; updateVisuals(); return; }
-
     const idx = currentSequence.indexOf(key);
+    if (idx === -1 && currentSequence.length >= 10) {
+        const disp = document.getElementById('key-display');
+        disp.classList.add('pulse-limit');
+        setTimeout(() => disp.classList.remove('pulse-limit'), 1000);
+        return;
+    }
+
     if (idx > -1) {
-        currentSequence.splice(idx, 1); // Deselect.
+        currentSequence.splice(idx, 1);
     } else {
-        if (currentSequence.length >= 10) {
-            // Pulse the display to warn about the 10-key limit.
-            const disp = document.getElementById('current-key-display');
-            disp.classList.add('pulse-limit');
-            setTimeout(() => disp.classList.remove('pulse-limit'), 1000);
-            return;
-        }
         currentSequence.push(key);
     }
+
+    // Recalculate global UI active states based on sequence presence
+    isShiftActive = currentSequence.includes("LShift") || currentSequence.includes("RShift");
+    isCapsLockActive = currentSequence.includes("Caps");
+
     updateVisuals();
     document.getElementById('set-key-btn').disabled = false;
 }
+function editSelection() {
+    unlockUI();
+}
 
-/**
- * Update the visual keyboard and the sequence display readout.
- */
+function getFormattedSequenceString(seqArray) {
+    let renderShift = false;
+    let renderCaps = false;
+    return seqArray.map(key => {
+        if (key === "LShift" || key === "RShift") renderShift = !renderShift;
+        if (key === "Caps") renderCaps = !renderCaps;
+        
+        let label = key;
+        if (key.length === 1 && key >= 'a' && key <= 'z') {
+            const shouldUpper = renderShift !== renderCaps;
+            label = shouldUpper ? key.toUpperCase() : key;
+        } else if (key.startsWith('n') && key.length > 1) {
+            label = key.substring(1);
+            if (key === "nent") label = "Ent";
+        } else if (key === "MouseX_Right") label = "X+";
+        else if (key === "MouseX_Left") label = "X-";
+        else if (key === "MouseY_Up") label = "Y-";
+        else if (key === "MouseY_Down") label = "Y+";
+        return label;
+    }).join('+');
+}
+
 function updateVisuals() {
-    // Update key highlight states.
     document.querySelectorAll('.key').forEach(el => {
         const k = el.dataset.key;
         el.classList.toggle('active', currentSequence.includes(k));
         
-        // Handle Casing logic: Shift + CapsLock XOR.
         if (k.length === 1 && k >= 'a' && k <= 'z') {
             const shouldUpper = isShiftActive !== isCapsLockActive;
             el.innerText = shouldUpper ? k.toUpperCase() : k.toLowerCase();
@@ -175,13 +263,33 @@ function updateVisuals() {
         if (k === "Caps") el.classList.toggle('active', isCapsLockActive);
     });
 
-    // Update the visual sequence readout at the bottom.
-    const display = document.getElementById('current-key-display');
+    const display = document.getElementById('key-display');
+
     display.innerHTML = "";
+    
+    let renderShift = false;
+    let renderCaps = false;
+
     currentSequence.forEach((key, i) => {
+        if (key === "LShift" || key === "RShift") renderShift = !renderShift;
+        if (key === "Caps") renderCaps = !renderCaps;
+
         const cap = document.createElement('span');
         cap.className = "key-cap";
-        cap.innerText = key.replace(/^n/, '');
+        
+        let label = key;
+        if (key.length === 1 && key >= 'a' && key <= 'z') {
+            const shouldUpper = renderShift !== renderCaps;
+            label = shouldUpper ? key.toUpperCase() : key;
+        } else if (key.startsWith('n') && key.length > 1) {
+            label = key.substring(1);
+            if (key === "nent") label = "Ent";
+        } else if (key === "MouseX_Right") label = "X+";
+        else if (key === "MouseX_Left") label = "X-";
+        else if (key === "MouseY_Up") label = "Y-";
+        else if (key === "MouseY_Down") label = "Y+";
+        cap.innerText = label;
+        
         display.appendChild(cap);
         if (i < currentSequence.length - 1) {
             const plus = document.createElement('span');
@@ -194,16 +302,27 @@ function updateVisuals() {
 
 function applySelection() {
     if (!websocket) return;
+    const seqStr = currentSequence.join('+');
+
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
         payload: { 
-            key: currentSequence.join('+'),
+            key: seqStr,
             identifier: document.getElementById('action-id-display').innerText,
             instance_id: SettingsManager.lastSettings?.instance_id || ""
         }
     }));
+    
+    const headerDisplay = document.getElementById('header-key-display');
+    if (headerDisplay) headerDisplay.innerText = seqStr.length > 0 ? getFormattedSequenceString(currentSequence) : "None";
+    
     lockUI();
+    SettingsManager.updateUI({ 
+        key: seqStr,
+        instance_id: SettingsManager.lastSettings?.instance_id || "",
+        identifier: document.getElementById('action-id-display').innerText
+    });
 }
 
 function clearSelection() {
@@ -214,17 +333,30 @@ function clearSelection() {
         context: pluginUUID,
         payload: { key: "", identifier: document.getElementById('action-id-display').innerText }
     }));
+    
+    const headerDisplay = document.getElementById('header-key-display');
+    if (headerDisplay) headerDisplay.innerText = "None";
+
     updateVisuals();
+    SettingsManager.updateUI({ 
+        key: "",
+        instance_id: SettingsManager.lastSettings?.instance_id || "",
+        identifier: document.getElementById('action-id-display').innerText
+    });
 }
 
 function lockUI() {
     document.getElementById('keyboard-view').classList.add('locked-display');
     document.getElementById('set-key-btn').disabled = true;
+    const editBtn = document.getElementById('edit-key-btn');
+    if (editBtn) editBtn.disabled = false;
 }
 
 function unlockUI() {
     document.getElementById('keyboard-view').classList.remove('locked-display');
     document.getElementById('set-key-btn').disabled = false;
+    const editBtn = document.getElementById('edit-key-btn');
+    if (editBtn) editBtn.disabled = true;
 }
 
 window.onSettingsOpened = () => { document.getElementById('keyboard-view').style.opacity = '0.1'; };

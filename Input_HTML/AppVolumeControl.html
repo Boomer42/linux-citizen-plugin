@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="Custom_Key.css">
+    <link rel="stylesheet" href="Settings_Manager.css">
+    <style>
+        .hud-container {
+            background: radial-gradient(circle at center, #002d47 0%, #00111a 100%) !important;
+            padding: 4px 6px !important;
+        }
+
+        .vol-status-container {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: flex-start;
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--od-border);
+            border-radius: 6px;
+            padding: 8px;
+            margin-top: 2px;
+            flex-grow: 1;
+            min-height: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .cmd-block {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex-grow: 1;
+            min-height: 0;
+        }
+        .cmd-label { font-size: 8px; color: var(--od-blue); text-transform: uppercase; text-align: left; padding-left: 4px; }
+        
+        .cmd-row {
+            display: flex;
+            gap: 4px;
+            width: 100%;
+            height: 24px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .app-select {
+            flex-grow: 1;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--od-border);
+            color: var(--od-text);
+            font-size: 11px;
+            font-family: 'Consolas', monospace;
+            padding: 0 8px;
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+        }
+        .app-select:focus { border-color: var(--od-blue); }
+        
+        .locked-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 10; cursor: not-allowed; display: none; }
+        .locked .locked-overlay { display: block; }
+        
+        .app-list-container {
+            position: relative;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--od-border);
+            border-radius: 4px;
+            flex-grow: 1;
+            min-height: 0;
+            overflow-y: auto;
+            width: 100%;
+        }
+        
+        .app-list-container::-webkit-scrollbar { width: 6px; }
+        .app-list-container::-webkit-scrollbar-thumb { background: var(--od-border); border-radius: 3px; }
+        
+        .app-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-family: 'Consolas', monospace;
+            color: var(--od-text);
+            border-bottom: 1px solid rgba(0, 240, 255, 0.1);
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        .app-item:hover { background: rgba(0, 240, 255, 0.1); }
+        .app-item.selected { 
+            background: var(--od-panel); 
+            border-left: 3px solid var(--od-blue); 
+            color: var(--od-blue); 
+            font-weight: bold; 
+            padding-left: 5px;
+        }
+        .app-item .app-vol { color: var(--od-green); font-weight: bold; }
+        .app-item.selected .app-vol { color: var(--od-blue); }
+
+        .locked .app-item:not(.selected) { opacity: 0.3; filter: grayscale(100%); }
+
+        /* Custom SC Checkbox Toggle */
+        .sc-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--od-border);
+            color: var(--od-text-muted);
+            font-size: 9px;
+            font-weight: bold;
+            font-family: 'Consolas', monospace;
+            text-transform: uppercase;
+            padding: 0 6px;
+            height: 20px;
+            border-radius: 3px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s;
+        }
+        .sc-toggle.active {
+            background: rgba(0, 240, 255, 0.15);
+            border-color: var(--od-blue);
+            color: var(--od-text);
+            box-shadow: inset 0 0 5px rgba(0, 240, 255, 0.3);
+        }
+        .sc-toggle input { display: none; }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 8px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 240, 255, 0.1);
+            border-radius: 4px;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; margin: 0; outline: none; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: var(--od-border); border-radius: 2px; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 14px; width: 14px; border-radius: 50%;
+            background: var(--od-blue); cursor: pointer; margin-top: -5px; box-shadow: 0 0 5px rgba(0, 240, 255, 0.5);
+        }
+        input[type=range]:disabled::-webkit-slider-thumb { background: var(--od-text-muted); box-shadow: none; cursor: not-allowed; }
+        input[type=range]:disabled::-webkit-slider-runnable-track { opacity: 0.5; }
+        .slider-icon { font-size: 14px; opacity: 0.6; }
+    </style>
+</head>
+<body>
+    <div class="hud-container" id="main-ui">
+        <button id="gear-toggle" class="gear-btn" title="Toggle Plugin Settings">⚙️</button>
+
+        <div class="pro-header-row">
+            <div class="title-group">
+                <span>App Volume Control</span>
+            </div>
+            <div class="active-info-group">
+                <div class="info-tag">ID: <b id="action-id-display">--</b></div>
+            </div>
+        </div>
+
+        <div class="vol-status-container">
+            <div class="cmd-block">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding-left: 4px; margin-bottom: 2px;">
+                    <span class="cmd-label">Audio Pipeline Target:</span>
+                    <div style="display: flex; gap: 4px; align-items: center;">
+                        <label class="sc-toggle active" id="lbl-show-title">
+                            <input type="checkbox" id="show-title-chk" checked onchange="updateToggles()"> Title
+                        </label>
+                        <label class="sc-toggle active" id="lbl-show-vol" style="margin-right: 4px;">
+                            <input type="checkbox" id="show-vol-chk" checked onchange="updateToggles()"> Vol%
+                        </label>
+                        <button id="set-btn" class="btn-compact btn-set" style="height: 20px; font-size: 9px; padding: 0 6px; min-width: 50px;" onclick="setApp()">Set Dial</button>
+                        <button id="clear-btn" class="btn-compact btn-clear" style="display: none; height: 20px; font-size: 9px; padding: 0 6px; min-width: 50px;" onclick="clearApp()">Clear</button>
+                    </div>
+                </div>
+                
+                <div class="app-list-container" id="picker-row">
+                    <div class="locked-overlay"></div>
+                    <div id="app-list">
+                        <div class="app-item" style="justify-content: center; color: var(--od-text-muted);">Scanning Audio Devices...</div>
+                    </div>
+                </div>
+
+                <div class="slider-row">
+                    <span class="slider-icon">🔉</span>
+                    <input type="range" id="vol-slider" min="0" max="100" value="0" disabled oninput="handleSliderDrag(this.value)" onchange="applySliderVol(this.value)">
+                </div>
+            </div>
+        </div>
+        
+        <div id="settings-container"></div>
+    </div>
+    
+    <script src="Settings_Manager.js"></script>
+    <script>
+        let websocket = null;
+        let pluginUUID = null;
+        let lastSettings = null;
+        let liveVolumeInterval = null;
+        let selectedApp = "";
+
+        async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegisterEvent, inInfo, inActionInfo) {
+            pluginUUID = inPropertyInspectorUUID;
+            await SettingsManager.init('settings-container', 'gear-toggle', inPropertyInspectorUUID);
+
+            websocket = new WebSocket("ws://localhost:" + inPort);
+            window.websocket = websocket;
+
+            websocket.onopen = () => {
+                websocket.send(JSON.stringify({ event: inRegisterEvent, uuid: inPropertyInspectorUUID }));
+                websocket.send(JSON.stringify({ event: "getSettings", context: inPropertyInspectorUUID }));
+                fetchApps();
+                liveVolumeInterval = setInterval(fetchApps, 2000); 
+            };
+
+            websocket.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                if (data.event === "updateActionID") {
+                    document.getElementById('action-id-display').innerText = data.payload.identifier;
+                    return;
+                }
+
+                if (data.event === "didReceiveSettings") {
+                    const s = data.payload.settings;
+                    lastSettings = s;
+                    if (s && s.identifier) document.getElementById('action-id-display').innerText = s.identifier;
+                    
+                    document.getElementById('show-title-chk').checked = s.show_title !== false;
+                    document.getElementById('show-vol-chk').checked = s.show_vol !== false;
+                    
+                    if (s.show_title !== false) document.getElementById('lbl-show-title').classList.add('active');
+                    else document.getElementById('lbl-show-title').classList.remove('active');
+                    
+                    if (s.show_vol !== false) document.getElementById('lbl-show-vol').classList.add('active');
+                    else document.getElementById('lbl-show-vol').classList.remove('active');
+
+                    if (s && s.application_name) {
+                        selectedApp = s.application_name;
+                        lockUI(s.application_name);
+                    } else {
+                        unlockUI();
+                    }
+                    SettingsManager.updateUI(s);
+                }
+
+                if (data.event === "sendToPropertyInspector") {
+                    if (data.payload.event === "forceFetchApps") {
+                        fetchApps();
+                        return;
+                    }
+                    SettingsManager.handlePluginMessage(data);
+                    if (data.payload.event === "playingApplications") {
+                        populateApps(data.payload.payload.applications);
+                    }
+                }
+            };
+        }
+
+        function fetchApps() {
+            if (!websocket) return;
+            websocket.send(JSON.stringify({ event: "sendToPlugin", context: pluginUUID, payload: { event: "requestPlayingApplications" } }));
+            websocket.send(JSON.stringify({ event: "sendToPlugin", context: pluginUUID, payload: { event: "syncDial" } }));
+        }
+
+        let isDraggingSlider = false;
+
+        function populateApps(apps) {
+            const list = document.getElementById('app-list');
+            const isLocked = document.getElementById('picker-row').classList.contains('locked');
+            
+            const targetApp = apps.find(a => a.name === selectedApp || a.name.toLowerCase().includes((selectedApp || "").toLowerCase()));
+            
+            if (targetApp && !isDraggingSlider) {
+                const slider = document.getElementById('vol-slider');
+                slider.value = targetApp.volume_percent;
+                slider.disabled = false;
+            }
+
+            list.innerHTML = '';
+            apps.forEach(app => {
+                const div = document.createElement('div');
+                div.className = `app-item ${selectedApp === app.name ? 'selected' : ''}`;
+                div.dataset.appName = app.name;
+                div.onclick = () => { if (!isLocked) selectApp(app.name, app.volume_percent); };
+                
+                const leftGroup = document.createElement('div');
+                leftGroup.style.display = 'flex';
+                leftGroup.style.alignItems = 'center';
+                leftGroup.style.gap = '6px';
+
+                const iconSpan = document.createElement('span');
+                const rawIcon = app.icon_uri || "🔈";
+                if (rawIcon.startsWith('data:image')) {
+                    iconSpan.innerHTML = `<img src="${rawIcon}" style="width: 14px; height: 14px; object-fit: contain;">`;
+                } else {
+                    iconSpan.innerText = rawIcon;
+                    iconSpan.style.fontSize = '12px';
+                }
+                
+                const nameSpan = document.createElement('span');
+                nameSpan.innerText = app.name;
+                
+                leftGroup.appendChild(iconSpan);
+                leftGroup.appendChild(nameSpan);
+                
+                const volSpan = document.createElement('span');
+                volSpan.className = 'app-vol';
+                volSpan.id = `vol-${app.name.replace(/[^a-zA-Z0-9]/g, '')}`;
+                
+                // If dragging slider, keep UI matched to slider value to prevent visual jitter
+                let volText = `${Math.round(app.volume_percent)}%`;
+                if (isDraggingSlider && selectedApp === app.name) {
+                    volText = `${Math.round(document.getElementById('vol-slider').value)}%`;
+                }
+                if (app.is_muted) {
+                    volText = `[ M ] ${volText}`;
+                    volSpan.style.color = "var(--od-red)";
+                }
+                volSpan.innerText = volText;
+                
+                div.appendChild(leftGroup);
+                div.appendChild(volSpan);
+                list.appendChild(div);
+            });
+        }
+
+        function selectApp(name, initialVol = null) {
+            selectedApp = name;
+            document.querySelectorAll('.app-item').forEach(el => {
+                if (el.dataset.appName === name) {
+                    el.classList.add('selected');
+                } else {
+                    el.classList.remove('selected');
+                }
+            });
+            const slider = document.getElementById('vol-slider');
+            slider.disabled = false;
+            if (initialVol !== null) slider.value = initialVol;
+        }
+
+        function handleSliderDrag(val) {
+            isDraggingSlider = true;
+            if (!selectedApp) return;
+            const el = document.getElementById(`vol-${selectedApp.replace(/[^a-zA-Z0-9]/g, '')}`);
+            if (el) el.innerText = `${Math.round(val)}%`;
+        }
+
+        function applySliderVol(val) {
+            isDraggingSlider = false;
+            if (!selectedApp || !websocket) return;
+            // Send live update to OS via plugin payload
+            websocket.send(JSON.stringify({ 
+                event: "sendToPlugin", 
+                context: pluginUUID, 
+                payload: { event: "setAppVolume", app: selectedApp, vol: parseFloat(val) } 
+            }));
+            fetchApps();
+        }
+
+        function updateToggles() {
+            if (!lastSettings) return;
+            const t = document.getElementById('show-title-chk').checked;
+            const v = document.getElementById('show-vol-chk').checked;
+            
+            if (t) document.getElementById('lbl-show-title').classList.add('active');
+            else document.getElementById('lbl-show-title').classList.remove('active');
+            
+            if (v) document.getElementById('lbl-show-vol').classList.add('active');
+            else document.getElementById('lbl-show-vol').classList.remove('active');
+
+            const newSettings = { ...lastSettings, show_title: t, show_vol: v };
+            websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
+            lastSettings = newSettings;
+            SettingsManager.updateUI(lastSettings);
+            websocket.send(JSON.stringify({ event: "sendToPlugin", context: pluginUUID, payload: { event: "syncDial" } }));
+        }
+
+        function setApp() {
+            if (!selectedApp) return;
+            const t = document.getElementById('show-title-chk').checked;
+            const v = document.getElementById('show-vol-chk').checked;
+            const newSettings = { application_name: selectedApp, identifier: document.getElementById('action-id-display').innerText, instance_id: lastSettings?.instance_id || "", show_title: t, show_vol: v };
+
+            websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
+            lastSettings = { ...lastSettings, ...newSettings };
+            SettingsManager.updateUI(lastSettings);
+            lockUI(selectedApp);
+            fetchApps(); 
+        }
+
+        function clearApp() {
+            selectedApp = "";
+            const t = document.getElementById('show-title-chk').checked;
+            const v = document.getElementById('show-vol-chk').checked;
+            const newSettings = { application_name: "", default_volume: 100.0, identifier: document.getElementById('action-id-display').innerText, instance_id: lastSettings?.instance_id || "", show_title: t, show_vol: v };
+            websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
+            lastSettings = { ...lastSettings, ...newSettings };
+            SettingsManager.updateUI(lastSettings);
+            unlockUI();
+            fetchApps();
+        }
+
+        function lockUI(appName) {
+            document.getElementById('picker-row').classList.add('locked');
+            document.getElementById('set-btn').style.display = 'none';
+            document.getElementById('clear-btn').style.display = 'flex';
+        }
+
+        function unlockUI() {
+            document.getElementById('picker-row').classList.remove('locked');
+            document.getElementById('set-btn').style.display = 'flex';
+            document.getElementById('clear-btn').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

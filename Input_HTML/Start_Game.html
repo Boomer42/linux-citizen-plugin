@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="Custom_Key.css?v=1778398048">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1778398048">
+    <style>
+        .hud-container {
+            background: radial-gradient(circle at center, #002d47 0%, #00111a 100%) !important;
+            padding: 4px 6px !important;
+        }
+
+        .kill-status-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--od-border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-top: 2px;
+            flex-grow: 1;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .status-badge {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--od-text-muted);
+            color: var(--od-text-muted);
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+        .status-running { border-color: var(--od-green); color: var(--od-green); box-shadow: 0 0 10px rgba(0, 255, 157, 0.2); }
+        .status-stopped { border-color: var(--od-red); color: var(--od-red); }
+
+        .os-info-row {
+            font-size: 9px;
+            color: var(--od-text-muted);
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+        }
+        .os-info-row b { color: var(--od-blue); }
+
+        .action-desc {
+            font-size: 9px;
+            color: var(--od-text-muted);
+            max-width: 250px;
+            line-height: 1.3;
+        }
+
+        .cmd-block {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            margin-top: 2px;
+        }
+        .cmd-label { font-size: 8px; color: var(--od-blue); text-transform: uppercase; text-align: left; padding-left: 4px; }
+        
+        .cmd-row {
+            display: flex;
+            gap: 4px;
+            width: 100%;
+            height: 22px;
+        }
+        .cmd-preview {
+            flex-grow: 1;
+            font-family: 'Consolas', monospace;
+            font-size: 9px;
+            color: var(--od-text);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 0 8px;
+            border-radius: 4px;
+            border: 1px solid var(--od-border);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: left;
+            display: flex;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="hud-container">
+        <button id="gear-toggle" class="gear-btn" title="Toggle Plugin Settings">⚙️</button>
+
+        <div class="pro-header-row">
+            <div class="title-group">
+                <div style="display: flex; gap: 4px; margin-right: 6px;">
+                    <button class="icon-picker-btn" title="Set Default Icon" onclick="triggerIconPick('img_default')">🖼️</button>
+                    <button class="icon-picker-btn" title="Set Pressed Icon" onclick="triggerIconPick('img_pressed')">🔽</button>
+                    <button class="icon-picker-btn" title="Set Toggle Icon" onclick="triggerIconPick('img_toggle')">🔄</button>
+                </div>
+
+                <span>Start Star Citizen</span>
+            </div>
+            <div class="active-info-group">
+                <div class="info-tag">ID: <b id="action-id-display">--</b></div>
+            </div>
+        </div>
+
+        <div class="kill-status-container">
+            <div id="game-status" class="status-badge">Detecting Game...</div>
+            
+            <div class="os-info-row">
+                System: <b id="detected-os">Linux</b>
+            </div>
+
+            <div class="action-desc">
+                Launch <b>StarCitizen</b> via your configured wine prefix or runner.
+            </div>
+
+            <div class="cmd-block">
+                <span class="cmd-label">Launch Command:</span>
+                <div class="cmd-row">
+                    <div class="cmd-preview" id="kill-cmd">env WINEPREFIX="/mnt/mydrive/star-citizen/star-citizen" wine "RSI Launcher.exe"</div>
+                    <button class="btn-compact" onclick="copyCommand()">COPY</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="settings-container"></div>
+    </div>
+
+    <script src="Settings_Manager.js?v=1778398048"></script>
+    <script src="Start_Game.js"></script>
+</body>
+</html>

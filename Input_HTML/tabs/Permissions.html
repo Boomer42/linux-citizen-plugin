@@ -2,105 +2,308 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="tab-style.css?v=1.0">
+    <link rel="stylesheet" href="tab-style.css">
+    <style>
+        body { 
+            padding: 4px 6px; box-sizing: border-box; height: 100%; display: flex; flex-direction: column; 
+            overflow: hidden; margin: 0; position: relative; background: rgba(0,0,0,0.2); 
+            font-family: sans-serif;
+        }
+        
+        #mini-log {
+            background: #000a10; border: 1px solid var(--od-border); border-radius: 4px;
+            height: 32px; flex-shrink: 0; margin-bottom: 4px; padding: 2px 4px;
+            font-family: 'Consolas', monospace; font-size: 8px; color: var(--od-green);
+            overflow-y: auto; display: flex; flex-direction: column;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
+        }
+        .mini-log-line { white-space: nowrap; }
+        
+        .perm-checklist { display: flex; flex-direction: column; gap: 4px; flex-grow: 1; min-height: 0; }
+        
+        .perm-step-row { 
+            display: flex; align-items: center; gap: 6px; 
+            background: rgba(0, 45, 71, 0.2); border: 1px solid var(--od-border); 
+            border-radius: 4px; padding: 4px 6px; height: 28px;
+        }
+        
+        .dep-status-icon { font-size: 11px; width: 14px; text-align: center; flex-shrink: 0; color: var(--od-blue); }
+        
+        .perm-info { display: flex; flex-direction: column; width: 85px; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; }
+        .perm-title { font-size: 10px; font-weight: bold; color: var(--od-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; text-align: left; }
+        .perm-why { font-size: 7px; color: var(--od-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; text-align: left; }
+        
+        .perm-cmd-box { 
+            display: flex; align-items: center; background: rgba(0, 0, 0, 0.3); 
+            border: 1px solid rgba(0, 240, 255, 0.1); border-radius: 3px; 
+            padding: 0 4px; height: 18px; flex-grow: 1; min-width: 0;
+        }
+        
+        .perm-cmd { font-family: monospace; font-size: 9px; color: var(--od-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-grow: 1; }
+        
+        .run-cmd-btn { 
+            background: transparent; color: var(--od-blue); border: 1px solid var(--od-blue); 
+            border-radius: 3px; padding: 0 6px; font-size: 9px; font-weight: bold; cursor: pointer; 
+            height: 18px; line-height: 16px; flex-shrink: 0; transition: all 0.2s;
+        }
+        .run-cmd-btn:hover { background: var(--od-blue); color: #00111a; }
+        
+        .refresh-btn { 
+            background: none; border: none; color: var(--od-text-muted); cursor: pointer; 
+            font-size: 12px; height: 18px; width: 18px; display: inline-flex; 
+            align-items: center; justify-content: center; transition: color 0.2s;
+        }
+        .refresh-btn:hover { color: var(--od-blue); }
+        
+        .spinning { animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        #toast {
+            position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+            background: #001a2c; border: 1px solid var(--od-blue); color: var(--od-text);
+            padding: 4px 12px; border-radius: 4px; font-size: 10px; font-weight: bold;
+            transition: opacity 0.3s ease; opacity: 0; pointer-events: none; white-space: nowrap;
+        }
+        #toast.show { opacity: 1; }
+        .toast-success { border-color: var(--od-green) !important; color: var(--od-green) !important; }
+        .toast-error { border-color: #ffcc00 !important; color: #ffcc00 !important; }
+    </style>
 </head>
 <body>
+    <div id="mini-log">
+        <span class="mini-log-line" style="color:var(--od-text-muted)">Ready for permissions scan...</span>
+    </div>
+
     <div class="perm-checklist">
-        <!-- 1. Keyboard Driver -->
-        <div class="perm-step">
-            <div class="perm-status-col">
-                <div id="stat-uinput-mod" class="dep-status-icon">❓</div>
-                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestPermissionsStatus'}, '*')">↻</button>
+        <!-- Permission 1 -->
+        <div class="perm-step-row">
+            <div id="stat-uinput-mod" class="dep-status-icon">❓</div>
+            <div class="perm-info">
+                <span class="perm-title">Keyboard Driver</span>
+                <span class="perm-why" title="uinput module loaded">Allows plugin to type.</span>
             </div>
-            <div class="perm-content">
-                <div class="perm-header">
-                    <span class="perm-title">Uinput Kernel Module</span>
-                    <span class="perm-why">This is the Linux driver that creates a "Virtual Keyboard" so the plugin can send keys to Star Citizen.</span>
-                </div>
-                <div class="perm-cmd-box">
-                    <span class="perm-cmd" id="cmd-uinput">sudo modprobe uinput</span>
-                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-uinput')">COPY</button>
-                </div>
+            <div class="perm-cmd-box">
+                <span class="perm-cmd" id="cmd-uinput">sudo modprobe uinput</span>
             </div>
+            <button class="run-cmd-btn" onclick="copyToClipboard('cmd-uinput', event)">COPY</button>
+            <button class="refresh-btn refresh-btn-class" onclick="triggerScan(this, 'uinput_mod')">↻</button>
         </div>
 
-        <!-- 2. User Trust -->
-        <div class="perm-step">
-            <div class="perm-status-col">
-                <div id="stat-input-group" class="dep-status-icon">❓</div>
-                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestPermissionsStatus'}, '*')">↻</button>
+        <!-- Permission 2 -->
+        <div class="perm-step-row">
+            <div id="stat-input-group" class="dep-status-icon">❓</div>
+            <div class="perm-info">
+                <span class="perm-title">User Access</span>
+                <span class="perm-why" title="User is in input group">Grants typing permission.</span>
             </div>
-            <div class="perm-content">
-                <div class="perm-header">
-                    <span class="perm-title">Input Group Membership</span>
-                    <span class="perm-why">Your user needs to be part of the 'input' group to talk to the keyboard driver without needing Root/Sudo every time.</span>
-                </div>
-                <div class="perm-cmd-box">
-                    <span class="perm-cmd" id="cmd-inputgrp">sudo usermod -aG input $USER</span>
-                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-inputgrp')">COPY</button>
-                </div>
+            <div class="perm-cmd-box">
+                <span class="perm-cmd" id="cmd-inputgrp">sudo usermod -aG input $USER</span>
             </div>
+            <button class="run-cmd-btn" onclick="copyToClipboard('cmd-inputgrp', event)">COPY</button>
+            <button class="refresh-btn refresh-btn-class" onclick="triggerScan(this, 'input_group')">↻</button>
         </div>
 
-        <!-- 3. Permanent Access -->
-        <div class="perm-step">
-            <div class="perm-status-col">
-                <div id="stat-udev-rules" class="dep-status-icon">❓</div>
-                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestPermissionsStatus'}, '*')">↻</button>
+        <!-- Permission 3 -->
+        <div class="perm-step-row">
+            <div id="stat-udev-rules" class="dep-status-icon">❓</div>
+            <div class="perm-info">
+                <span class="perm-title">System Rules</span>
+                <span class="perm-why" title="udev rules for uinput">Remembers access rules.</span>
             </div>
-            <div class="perm-content">
-                <div class="perm-header">
-                    <span class="perm-title">Persistent Udev Rules</span>
-                    <span class="perm-why">These rules ensure that the 'input' group keeps its permissions even after you restart your computer.</span>
-                </div>
-                <div class="perm-cmd-box">
-                    <span class="perm-cmd" id="cmd-udev">echo 'KERNEL=="uinput", MODE="0660", GROUP="input"' | sudo tee /etc/udev/rules.d/99-uinput.rules</span>
-                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-udev')">COPY</button>
-                </div>
+            <div class="perm-cmd-box">
+                <span class="perm-cmd" id="cmd-udev">echo 'KERNEL=="uinput", MODE="0660", GROUP="input"' | sudo tee /etc/udev/rules.d/99-uinput.rules</span>
             </div>
+            <button class="run-cmd-btn" onclick="copyToClipboard('cmd-udev', event)">COPY</button>
+            <button class="refresh-btn refresh-btn-class" onclick="triggerScan(this, 'udev_rules')">↻</button>
         </div>
 
-        <!-- 4. Execution Bit -->
-        <div class="perm-step">
-            <div class="perm-status-col">
-                <div id="stat-executable" class="dep-status-icon">❓</div>
-                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestPermissionsStatus'}, '*')">↻</button>
+        <!-- Permission 4 -->
+        <div class="perm-step-row">
+            <div id="stat-executable" class="dep-status-icon">❓</div>
+            <div class="perm-info">
+                <span class="perm-title">Run Plugin</span>
+                <span class="perm-why" title="Plugin is executable">Allows execution.</span>
             </div>
-            <div class="perm-content">
-                <div class="perm-header">
-                    <span class="perm-title">Plugin Execution Bit</span>
-                    <span class="perm-why">Linux requires files to be marked as "Executable" before they are allowed to run as background processes.</span>
-                </div>
-                <div class="perm-cmd-box">
-                    <span class="perm-cmd" id="cmd-exec">chmod +x linux_citizen_plugin</span>
-                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-exec')">COPY</button>
-                </div>
+            <div class="perm-cmd-box">
+                <span class="perm-cmd" id="cmd-exec">chmod +x linux_citizen_plugin</span>
             </div>
+            <button class="run-cmd-btn" onclick="copyToClipboard('cmd-exec', event)">COPY</button>
+            <button class="refresh-btn refresh-btn-class" onclick="triggerScan(this, 'executable')">↻</button>
         </div>
     </div>
 
+    <!-- Toast Container -->
+    <div id="toast">Scan Complete</div>
+
     <script>
+        let isManualScan = false;
+        let lastKnownValid = null;
+        let toastTimeout = null;
+
+        function logMsg(msg) {
+            window.parent.postMessage({ event: "logMessage", payload: { message: "[Permissions.html] " + msg } }, "*");
+        }
+
+        function addMiniLog(text, isCached = false) {
+            const ml = document.getElementById('mini-log');
+            const now = new Date();
+            const timeStr = now.toISOString().replace('T', ' ').substring(0, 19);
+            
+            const line = document.createElement('div');
+            line.className = 'log-line';
+            line.style.display = 'flex';
+            line.style.gap = '6px';
+            line.style.marginBottom = '2px';
+            line.style.borderBottom = '1px solid rgba(255,255,255,0.03)';
+            
+            line.innerHTML = `
+                <span style="color:var(--od-text-muted); font-size:7px; white-space:nowrap;">[${timeStr}]</span>
+                <span style="color:var(--od-blue); font-weight:bold; font-size:7px; white-space:nowrap;">[SCAN]</span>
+                <span style="color:var(--od-text); font-size:8px; line-height:1.2;">${text}</span>
+            `;
+            
+            ml.appendChild(line);
+            ml.scrollTop = ml.scrollHeight;
+            if (!isCached) window.sessionStorage.setItem('cachedPermissionsLogs', ml.innerHTML);
+        }
+
+        function showToast(msg, isSuccess) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.className = isSuccess ? 'toast-success show' : 'toast-error show';
+            
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { toast.classList.remove('show'); }, 2500);
+        }
+
+        function triggerScan(btn, target) {
+            isManualScan = true;
+            if (btn) btn.classList.add('spinning');
+
+            if (target === 'uinput_mod') addMiniLog("Executing: lsmod | grep uinput...");
+            else if (target === 'input_group') addMiniLog("Executing: groups...");
+            else if (target === 'udev_rules') addMiniLog("Executing: ls /etc/udev/rules.d/99-uinput.rules...");
+            else if (target === 'executable') addMiniLog("Checking plugin execute bits...");
+            else addMiniLog("Initiating full system permission scan...");
+
+            if (target) {
+                window.parent.postMessage({event:'requestPermissionsDetails', payload: {target: target}}, '*');
+            } else {
+                window.parent.postMessage({event:'requestPermissionsStatus'}, '*');
+            }
+
+            // Spin for 1 second to provide visual feedback
+            setTimeout(() => {
+                if (btn) btn.classList.remove('spinning');
+            }, 1000);
+        }
         window.addEventListener('message', (event) => {
             const data = event.data;
+            if (!data) return;
+
+            let p = null;
             if (data.event === "updatePermissionsUI") {
-                const p = data.payload;
-                document.getElementById('stat-uinput-mod').innerText = p.uinput_module ? "✅" : "❌";
-                document.getElementById('stat-input-group').innerText = p.input_group ? "✅" : "❌";
-                document.getElementById('stat-udev-rules').innerText = p.udev_rules ? "✅" : "❌";
-                document.getElementById('stat-executable').innerText = p.executable ? "✅" : "❌";
+                p = data.payload;
+                window.sessionStorage.setItem('cachedPermissionsStatus', JSON.stringify(p));
+
+                const logs = data.payload.logs || [];
+                if (logs.length > 0) {
+                    const ml = document.getElementById('mini-log');
+                    ml.innerHTML = "";
+                    logs.forEach(log => {
+                        addMiniLog(log.text, true);
+                    });
+                    window.sessionStorage.setItem('cachedPermissionsLogs', ml.innerHTML);
+                }
+            } else if (data.event === "updateSettings" && data.payload && data.payload.scan_results) {
+                p = data.payload.scan_results.permissions;
+                window.sessionStorage.setItem('cachedPermissionsStatus', JSON.stringify(p));
+            } else if (data.event === "permissionsDetailsResult") {
+                if (data.payload && data.payload.output) {
+                    addMiniLog("[PERM] Check " + data.payload.target + ":\n" + data.payload.output, true);
+                    addMiniLog("[PERM] " + data.payload.explanation, true);
+                }
+                if (data.payload && data.payload.target) {
+                    const target = data.payload.target;
+                    const found = data.payload.found;
+                    if (target === 'uinput_mod') document.getElementById('stat-uinput-mod').innerText = found ? "✅" : "❌";
+                    if (target === 'input_group') document.getElementById('stat-input-group').innerText = found ? "✅" : "❌";
+                    if (target === 'udev_rules') document.getElementById('stat-udev-rules').innerText = found ? "✅" : "❌";
+                    if (target === 'executable') document.getElementById('stat-executable').innerText = found ? "✅" : "❌";
+                    showToast(found ? "Permission Valid!" : "Permission Missing.", found);
+                    isManualScan = false;
+                }
+            } else if (data.event === "updateGlobalSettings" && data.payload && data.payload.scan_results) {
+                p = data.payload.scan_results.permissions;
+                window.sessionStorage.setItem('cachedPermissionsStatus', JSON.stringify(p));
+            }
+
+            if (p) {
+                applyPermissionsStatus(p);
             }
         });
 
-        function copyToClipboard(id) {
+        function applyPermissionsStatus(p, isRestoring = false) {
+            window.sessionStorage.setItem('cachedPermissionsStatus', JSON.stringify(p));
+            const allGood = p.uinput_module && p.input_group && p.udev_rules && p.executable;
+            
+            document.getElementById('stat-uinput-mod').innerText = p.uinput_module ? "✅" : "❌";
+            document.getElementById('stat-input-group').innerText = p.input_group ? "✅" : "❌";
+            document.getElementById('stat-udev-rules').innerText = p.udev_rules ? "✅" : "❌";
+            document.getElementById('stat-executable').innerText = p.executable ? "✅" : "❌";
+            
+            if (!isRestoring) {
+                if (isManualScan || (allGood && lastKnownValid !== true) || (!allGood && lastKnownValid !== false)) {
+                    if (allGood) {
+                        showToast("Permissions Valid! All Good.", true);
+                    } else {
+                        showToast("Missing Permissions.", false);
+                    }
+                }
+                lastKnownValid = allGood;
+
+                if (isManualScan) {
+                    addMiniLog("Scan completed.");
+                    isManualScan = false;
+                }
+            }
+        }
+
+        function copyToClipboard(id, event) {
             const text = document.getElementById(id).innerText;
             navigator.clipboard.writeText(text);
             const btn = event.target;
             const oldText = btn.innerText;
-            btn.innerText = "COPIED!";
-            setTimeout(() => btn.innerText = oldText, 1500);
+            btn.innerText = "COPIED";
+            btn.style.background = "#00ff9d";
+            btn.style.color = "#00111a";
+            setTimeout(() => { 
+                btn.innerText = oldText; 
+                btn.style.background = ""; 
+                btn.style.color = "";
+            }, 1500);
         }
 
-        window.parent.postMessage({event:'requestPermissionsStatus'}, '*');
+        logMsg("Firing iframeReady");
+        window.parent.postMessage({event:'iframeReady'}, '*');
+        
+        // Restore logs from cache
+        const cached = window.sessionStorage.getItem('cachedPermissionsLogs');
+        const cachedStatus = window.sessionStorage.getItem('cachedPermissionsStatus');
+        
+        const ml = document.getElementById('mini-log');
+        if (cached && ml.innerText.includes("Ready for permissions scan")) {
+            ml.innerHTML = cached;
+        }
+
+        if (cachedStatus) {
+            applyPermissionsStatus(JSON.parse(cachedStatus), true);
+        }
+        
+        // Force scan on startup
+        setTimeout(() => {
+            triggerScan(null, null);
+        }, 1200);
     </script>
 </body>
 </html>

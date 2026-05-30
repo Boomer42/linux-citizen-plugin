@@ -1,40 +1,74 @@
+<!-- 
+    About Tab - Displays plugin metadata, versioning, and environment details.
+    This tab is the source of truth for the user to verify the currently loaded version.
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="tab-style.css?v=1.0">
+    <link rel="stylesheet" href="tab-style.css">
+    <style>
+        body { padding: 4px 6px; box-sizing: border-box; height: 100%; display: flex; flex-direction: column; overflow: hidden; margin: 0; }
+        .settings-list { flex-grow: 1; display: flex; flex-direction: column; min-height: 0; padding-bottom: 0px; gap: 0px; }
+        
+        .log-controls-row { 
+            display: flex; gap: 4px; margin-bottom: 4px; flex-shrink: 0; align-items: center; 
+            padding: 0 !important; flex-wrap: nowrap; background: transparent !important; border: none !important;
+        }
+        
+        .about-title {
+            color: var(--od-text); font-size: 11px; font-weight: bold; padding: 2px 4px;
+        }
+
+        #log-viewer {
+            flex-grow: 1;
+            background: #000a10; border: 1px solid var(--od-border); 
+            color: #e0faff; font-family: 'Consolas', monospace; font-size: 9px; 
+            padding: 8px; overflow-y: auto; border-radius: 4px;
+            display: flex; flex-direction: column; gap: 6px;
+            min-height: 0;
+            max-height: calc(100vh - 60px);
+            box-sizing: border-box;
+        }
+
+        #log-viewer::-webkit-scrollbar { width: 8px; display: block !important; }
+        #log-viewer::-webkit-scrollbar-thumb { background: var(--od-border); border-radius: 4px; border: 2px solid #000a10; }
+        #log-viewer::-webkit-scrollbar-track { background: #000a10; }
+
+        .log-line { 
+            border-bottom: 1px solid rgba(255,255,255,0.03); 
+            padding: 2px 0; display: flex; gap: 10px; align-items: flex-start; 
+        }
+        .log-tag { 
+            font-weight: bold; width: 130px; text-align: left; border-radius: 2px; 
+            font-size: 9px; padding: 0; color: var(--od-blue); background: transparent; border: none; flex-shrink: 0;
+        }
+        .log-msg { flex-grow: 1; line-height: 1.2; color: var(--od-text-muted); }
+    </style>
 </head>
 <body>
     <div class="settings-list">
-        <div class="setting-item">
-            <div class="setting-info">
-                <label>Version</label>
-            </div>
-            <div class="od-read-only-box">1.0</div>
+        <div class="log-controls-row">
+            <span class="about-title">Plugin Information</span>
         </div>
-        <div class="setting-item">
-            <div class="setting-info">
-                <label>Author</label>
+        
+        <div id="log-viewer">
+            <div class="log-line">
+                <span class="log-tag">[VERSION]</span>
+                <span class="log-msg" style="color: var(--od-green); font-weight: bold;">1.1 (Stable Release)</span>
             </div>
-            <div class="od-read-only-box">Boomer42</div>
-        </div>
-        <div class="setting-item">
-            <div class="setting-info">
-                <label>Build Date</label>
+            <div class="log-line">
+                <span class="log-tag">[AUTHOR]</span>
+                <span class="log-msg">Boomer42 & Gemini AI</span>
             </div>
-            <div class="od-read-only-box">April 10, 2026</div>
-        </div>
-        <div class="setting-item">
-            <div class="setting-info">
-                <label>System OS</label>
+            <div class="log-line">
+                <span class="log-tag">[RELEASE_DATE]</span>
+                <span class="log-msg">May 30, 2026</span>
             </div>
-            <div class="od-read-only-box">CachyOS (Linux)</div>
-        </div>
-        <div class="setting-item">
-            <div class="setting-info">
-                <label>Compatibility</label>
+            <div class="log-line">
+                <span class="log-tag">[OS_ENVIRONMENT]</span>
+                <span class="log-msg">CachyOS / KDE Plasma (Wayland/X11)</span>
             </div>
-            <div class="od-read-only-box">SC 3.23 / 3.24 / 4.0</div>
         </div>
     </div>
 </body>

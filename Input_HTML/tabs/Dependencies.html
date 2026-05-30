@@ -2,86 +2,279 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="tab-style.css?v=1.0">
+    <link rel="stylesheet" href="tab-style.css">
+    <style>
+        body { padding: 4px 6px; box-sizing: border-box; height: 100%; display: flex; flex-direction: column; overflow: hidden; margin: 0; position: relative; }
+        
+        #mini-log {
+            background: #000a10; border: 1px solid var(--od-border); border-radius: 4px;
+            height: 32px; flex-shrink: 0; margin-bottom: 4px; padding: 2px 4px;
+            font-family: 'Consolas', monospace; font-size: 8px; color: var(--od-green);
+            overflow-y: auto; display: flex; flex-direction: column;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
+        }
+        .mini-log-line { white-space: nowrap; }
+        
+        .perm-checklist { display: flex; flex-direction: column; gap: 4px; flex-grow: 1; min-height: 0; }
+        
+        .perm-step-row { 
+            display: flex; align-items: center; gap: 6px; 
+            background: rgba(0, 45, 71, 0.2); border: 1px solid var(--od-border); 
+            border-radius: 4px; padding: 4px 6px; height: 28px;
+        }
+        
+        .dep-status-icon { font-size: 11px; width: 14px; text-align: center; flex-shrink: 0; }
+        
+        .perm-info { display: flex; flex-direction: column; width: 85px; flex-shrink: 0; justify-content: center; }
+        .perm-title { font-size: 10px; font-weight: bold; color: var(--od-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; text-align: left; }
+        .perm-why { font-size: 7px; color: var(--od-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; text-align: left; }
+        
+        .perm-cmd-box { 
+            display: flex; align-items: center; background: rgba(0, 0, 0, 0.4); 
+            border: 1px solid rgba(0, 240, 255, 0.1); border-radius: 3px; 
+            padding: 0 4px; height: 18px; flex-grow: 1; min-width: 0;
+        }
+        
+        .perm-cmd { font-family: monospace; font-size: 9px; color: var(--od-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-grow: 1; }
+        
+        .run-cmd-btn { background: rgba(0, 240, 255, 0.1); color: var(--od-blue); border: 1px solid var(--od-border); border-radius: 3px; padding: 0 6px; font-size: 9px; font-weight: bold; cursor: pointer; height: 18px; line-height: 16px; flex-shrink: 0; }
+        .run-cmd-btn:hover { background: var(--od-blue); color: #00111a; }
+        
+        .refresh-btn { background: none; border: none; color: var(--od-text-muted); cursor: pointer; font-size: 12px; padding: 0; height: 18px; width: 18px; line-height: 18px; text-align: center; flex-shrink: 0; display: inline-block; }
+        .refresh-btn:hover { color: var(--od-blue); }
+        
+        /* Toast Notification */
+        #toast {
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #001a2c;
+            border: 1px solid var(--od-blue);
+            color: var(--od-text);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            transition: bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+            opacity: 0;
+            pointer-events: none;
+            white-space: nowrap;
+            z-index: 100;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.8);
+        }
+        #toast.show {
+            bottom: 6px;
+            opacity: 1;
+        }
+        .toast-success { border-color: var(--od-green) !important; color: var(--od-green) !important; background: #001a2c !important; text-shadow: 0 0 5px rgba(0, 255, 157, 0.4); }
+        .toast-error { border-color: #ffcc00 !important; color: #ffcc00 !important; background: #001a2c !important; text-shadow: 0 0 5px rgba(255, 204, 0, 0.4); }
+    </style>
 </head>
 <body>
+    <div id="mini-log">
+        <span class="mini-log-line" style="color:var(--od-text-muted)">Ready for system scan...</span>
+    </div>
+
     <div class="perm-checklist">
-        <!-- kdialog -->
-        <div class="perm-step">
-            <div class="perm-status-col">
-                <div id="stat-kdialog" class="dep-status-icon">❓</div>
-                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestDependencyStatus'}, '*')">↻</button>
+        <!-- Dependency 1 -->
+        <div class="perm-step-row">
+            <div id="stat-kdialog" class="dep-status-icon">❓</div>
+            <div class="perm-info">
+                <span class="perm-title">File Selector</span>
+                <span class="perm-why" title="kdialog or zenity">Lets you pick files.</span>
             </div>
-            <div class="perm-content">
-                <div class="perm-header">
-                    <span class="perm-title">kdialog / zenity</span>
-                    <span class="perm-why">These are standard Linux "File Pickers". The plugin uses them so you can easily browse and select your Star Citizen 'actionmaps.xml' file.</span>
-                </div>
-                <div class="perm-cmd-box">
-                    <span class="perm-cmd" id="cmd-dep-kdialog">sudo pacman -S kdialog</span>
-                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-dep-kdialog')">COPY</button>
-                </div>
+            <div class="perm-cmd-box">
+                <span class="perm-cmd" id="cmd-dep-kdialog">sudo pacman -S kdialog zenity</span>
             </div>
+            <button class="run-cmd-btn" onclick="copyToClipboard('cmd-dep-kdialog', event)">COPY</button>
+            <button class="refresh-btn refresh-btn-class" onclick="triggerScan(this, 'kdialog')">↻</button>
         </div>
 
-        <!-- ImageMagick -->
-        <div class="perm-step">
-            <div class="perm-status-col">
-                <div id="stat-imagemagick" class="dep-status-icon">❓</div>
-                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestDependencyStatus'}, '*')">↻</button>
+        <!-- Dependency 2 -->
+        <div class="perm-step-row">
+            <div id="stat-imagemagick" class="dep-status-icon">❓</div>
+            <div class="perm-info">
+                <span class="perm-title">Icon Tools</span>
+                <span class="perm-why" title="imagemagick">Prepares game icons.</span>
             </div>
-            <div class="perm-content">
-                <div class="perm-header">
-                    <span class="perm-title">ImageMagick</span>
-                    <span class="perm-why">This power tool allows the plugin to generate high-resolution, theme-accurate icons for your OpenDeck buttons on the fly.</span>
-                </div>
-                <div class="perm-cmd-box">
-                    <span class="perm-cmd" id="cmd-dep-magick">sudo pacman -S imagemagick</span>
-                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-dep-magick')">COPY</button>
-                </div>
+            <div class="perm-cmd-box">
+                <span class="perm-cmd" id="cmd-dep-magick">sudo pacman -S imagemagick</span>
             </div>
+            <button class="run-cmd-btn" onclick="copyToClipboard('cmd-dep-magick', event)">COPY</button>
+            <button class="refresh-btn refresh-btn-class" onclick="triggerScan(this, 'imagemagick')">↻</button>
         </div>
 
-        <!-- uinput -->
-        <div class="perm-step">
-            <div class="perm-status-col">
-                <div id="stat-uinput" class="dep-status-icon">❓</div>
-                <button class="refresh-btn" onclick="window.parent.postMessage({event:'requestDependencyStatus'}, '*')">↻</button>
+        <!-- Dependency 3 -->
+        <div class="perm-step-row">
+            <div id="stat-uinput" class="dep-status-icon">❓</div>
+            <div class="perm-info">
+                <span class="perm-title">System Link</span>
+                <span class="perm-why" title="uinput access">Keyboard driver link.</span>
             </div>
-            <div class="perm-content">
-                <div class="perm-header">
-                    <span class="perm-title">Uinput Device Node</span>
-                    <span class="perm-why">This verifies that the keyboard driver is physically present in your Linux system (/dev/uinput).</span>
-                </div>
-                <div class="perm-cmd-box">
-                    <span class="perm-cmd" id="cmd-dep-uinput">ls /dev/uinput</span>
-                    <button class="run-cmd-btn" style="margin-left: 10px;" onclick="copyToClipboard('cmd-dep-uinput')">COPY</button>
-                </div>
+            <div class="perm-cmd-box">
+                <span class="perm-cmd" id="cmd-dep-uinput">ls /dev/uinput</span>
             </div>
+            <button class="run-cmd-btn" onclick="copyToClipboard('cmd-dep-uinput', event)">COPY</button>
+            <button class="refresh-btn refresh-btn-class" onclick="triggerScan(this, 'uinput')">↻</button>
         </div>
     </div>
 
+    <!-- Toast Container -->
+    <div id="toast">Scan Complete</div>
+
     <script>
+        let isManualScan = false;
+        let lastKnownValid = null;
+        let toastTimeout = null;
+
+        function logMsg(msg) {
+            window.parent.postMessage({ event: "logMessage", payload: { message: "[Dependencies.html] " + msg } }, "*");
+        }
+
+        function addMiniLog(text, isCached = false) {
+            const ml = document.getElementById('mini-log');
+            const now = new Date();
+            const timeStr = now.toISOString().replace('T', ' ').substring(0, 19);
+            
+            const line = document.createElement('div');
+            line.className = 'log-line';
+            line.style.display = 'flex';
+            line.style.gap = '6px';
+            line.style.marginBottom = '2px';
+            line.style.borderBottom = '1px solid rgba(255,255,255,0.03)';
+            
+            line.innerHTML = `
+                <span style="color:var(--od-text-muted); font-size:7px; white-space:nowrap;">[${timeStr}]</span>
+                <span style="color:var(--od-blue); font-weight:bold; font-size:7px; white-space:nowrap;">[SCAN]</span>
+                <span style="color:var(--od-text); font-size:8px; line-height:1.2;">${text}</span>
+            `;
+            
+            ml.appendChild(line);
+            ml.scrollTop = ml.scrollHeight;
+            if (!isCached) window.sessionStorage.setItem('cachedDependenciesLogs', ml.innerHTML);
+        }
+
+        function showToast(msg, isSuccess) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.className = isSuccess ? 'toast-success show' : 'toast-error show';
+            
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { toast.classList.remove('show'); }, 2500);
+        }
+
+        function triggerScan(btn, target) {
+            isManualScan = true;
+            if (btn) btn.classList.add('spinning');
+            
+            if (target === 'kdialog') addMiniLog("Executing: which kdialog...");
+            else if (target === 'imagemagick') addMiniLog("Executing: which convert...");
+            else if (target === 'uinput') addMiniLog("Executing: ls -l /dev/uinput...");
+            else addMiniLog("Initiating full system scan...");
+
+            if (target) {
+                window.parent.postMessage({event:'requestDependencyDetails', payload: {target: target}}, '*');
+            } else {
+                window.parent.postMessage({event:'requestDependencyStatus'}, '*');
+            }
+            
+            // Spin for 1 second to provide visual feedback
+            setTimeout(() => {
+                if (btn) btn.classList.remove('spinning');
+            }, 1000);
+        }
+
         window.addEventListener('message', (event) => {
             const data = event.data;
+            if (!data) return;
+
+            let p = null;
             if (data.event === "updateDependencyStatus") {
-                const p = data.payload;
+                p = data.payload;
+                // Debug log
+                window.parent.postMessage({ event: "logMessage", payload: { message: "[Dependencies.html] Received Data: " + JSON.stringify(data.payload) } }, "*");
+
+                // Also trigger log update for dependencies
+                const logs = data.payload.logs || [];
+                if (logs.length > 0) {
+                    const ml = document.getElementById('mini-log');
+                    ml.innerHTML = "";
+                    logs.forEach(log => {
+                        addMiniLog(log.text, true);
+                    });
+                    window.sessionStorage.setItem('cachedDependenciesLogs', ml.innerHTML);
+                }
+            } else if (data.event === "dependencyDetailsResult") {
+                if (data.payload && data.payload.output) {
+                    addMiniLog("[DEP] Check " + data.payload.target + ":\n" + data.payload.output, true);
+                    addMiniLog("[DEP] " + data.payload.explanation, true);
+                }
+                if (data.payload && data.payload.target) {
+                    const target = data.payload.target;
+                    const found = data.payload.found;
+                    if (target === 'imagemagick') document.getElementById('stat-imagemagick').innerText = found ? "✅" : "❌";
+                    if (target === 'uinput') document.getElementById('stat-uinput').innerText = found ? "✅" : "❌";
+                    if (target === 'kdialog') document.getElementById('stat-kdialog').innerText = found ? "✅" : "❌";
+                    showToast(found ? "Dependency Found!" : "Dependency Missing.", found);
+                    isManualScan = false;
+                }
+            } else if (data.event === "updateGlobalSettings" && data.payload && data.payload.scan_results) {
+                p = data.payload.scan_results.dependencies;
+            }
+
+            if (p) {
+                const allGood = p.kdialog && p.imagemagick && p.uinput;
+                
                 document.getElementById('stat-kdialog').innerText = p.kdialog ? "✅" : "❌";
                 document.getElementById('stat-imagemagick').innerText = p.imagemagick ? "✅" : "❌";
                 document.getElementById('stat-uinput').innerText = p.uinput ? "✅" : "❌";
+
+                if (isManualScan || (allGood && lastKnownValid !== true) || (!allGood && lastKnownValid !== false)) {
+                    if (allGood) {
+                        showToast("Scan Successful! All Found.", true);
+                    } else {
+                        showToast("Missing Dependencies.", false);
+                    }
+                }
+                lastKnownValid = allGood;
+
+                if (isManualScan) {
+                    addMiniLog("Scan completed.");
+                    isManualScan = false;
+                }
             }
         });
 
-        function copyToClipboard(id) {
+        function copyToClipboard(id, event) {
             const text = document.getElementById(id).innerText;
             navigator.clipboard.writeText(text);
             const btn = event.target;
             const oldText = btn.innerText;
-            btn.innerText = "COPIED!";
-            setTimeout(() => btn.innerText = oldText, 1500);
+            btn.innerText = "COPIED";
+            btn.style.background = "#00ff9d";
+            btn.style.color = "#00111a";
+            setTimeout(() => { 
+                btn.innerText = oldText; 
+                btn.style.background = ""; 
+                btn.style.color = "";
+            }, 1500);
         }
 
-        window.parent.postMessage({event:'requestDependencyStatus'}, '*');
+        logMsg("Firing iframeReady");
+        window.parent.postMessage({event:'iframeReady'}, '*');
+
+        // Restore logs from cache
+        const cached = window.sessionStorage.getItem('cachedDependenciesLogs');
+        if (cached) {
+            const ml = document.getElementById('mini-log');
+            ml.innerHTML = cached;
+        }
+
+        // Force scan on startup
+        setTimeout(() => {
+            triggerScan(null, null);
+        }, 1200);
     </script>
 </body>
 </html>

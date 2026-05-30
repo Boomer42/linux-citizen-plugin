@@ -2,78 +2,125 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="Custom_Key.css?v=1.0">
-    <link rel="stylesheet" href="Settings_Manager.css?v=1.0">
+    <link rel="stylesheet" href="Custom_Key.css?v=1778398048">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1778398048">
     <style>
-        .hud-container {
-            background: radial-gradient(circle at center, #002d47 0%, #00111a 100%) !important;
-            padding: 4px 6px !important;
-        }
-
-        .pro-header-row {
-            display: flex; align-items: center; gap: 10px; background: rgba(0, 0, 0, 0.5);
-            border: 1px solid var(--od-border); border-radius: 6px;
-            padding: 0 10px; margin-right: 38px; flex-shrink: 0; height: 28px; margin-bottom: 4px;
-        }
-        .title-group span { font-weight: bold; color: var(--od-blue); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
-        
-        .active-info-group { display: flex; flex-grow: 1; align-items: center; gap: 10px; justify-content: flex-end; min-width: 0; }
-        .info-tag { font-size: 9px; color: var(--od-text-muted); white-space: nowrap; display: flex; align-items: center; gap: 4px; }
-        .info-tag b { color: var(--od-blue); font-family: 'Consolas', monospace; font-size: 10px; }
-
         .banner-row {
-            display: flex;
-            align-items: center;
-            gap: 6px;
             background: rgba(0, 240, 255, 0.05);
             border: 1px solid rgba(0, 240, 255, 0.1);
             border-radius: 4px;
-            padding: 4px 8px;
-            margin-bottom: 4px;
-            font-size: 9px;
+            font-size: 10px;
+            font-weight: bold;
             color: var(--od-blue);
             text-transform: uppercase;
+            padding: 0 8px;
         }
         .banner-row b { color: var(--od-text); }
         .banner-spacer { flex-grow: 1; }
-        .banner-select { width: 100px; height: 22px !important; font-size: 9px !important; }
+        
+        .banner-select { 
+            width: 140px; 
+            height: 22px !important; 
+            font-size: 11px !important; 
+            font-weight: bold;
+            background: rgba(0, 17, 26, 0.8) !important;
+            border: 1px solid var(--od-blue) !important;
+            color: var(--od-text) !important;
+            border-radius: 2px !important;
+            cursor: pointer;
+            text-align: center;
+        }
+        .banner-select:hover {
+            background: rgba(0, 240, 255, 0.1) !important;
+        }
 
         .stats-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4px;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            grid-auto-flow: dense;
+            gap: 6px;
             flex-grow: 1;
             padding: 0 2px;
+            overflow: hidden;
+            min-height: 0;
+            height: 100%;
         }
 
         .stat-card {
             background: rgba(0, 0, 0, 0.35);
             border: 1px solid var(--od-border);
-            border-radius: 4px;
-            padding: 6px;
+            border-left: 2px solid var(--od-blue);
+            border-radius: 3px;
+            padding: 4px;
             display: flex;
             flex-direction: column;
-            gap: 1px;
-            align-items: center;
+            gap: 0px;
+            align-items: stretch;
             justify-content: center;
             text-align: center;
-            min-height: 42px;
+            min-height: 0;
+            position: relative;
+            transition: all 0.2s;
+        }
+        .stat-card:hover {
+            border-left-color: var(--od-text);
+        }
+
+        .stat-card.dragging {
+            border-color: var(--od-blue);
+            background: rgba(0, 240, 255, 0.15);
+            opacity: 0.8 !important;
+            z-index: 100;
+        }
+        
+        .stat-icon {
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            font-size: 10px;
+            opacity: 0.6;
+            pointer-events: none;
         }
 
         .stat-label {
-            font-size: 7.5px;
-            color: var(--od-text-muted);
+            font-size: 10px;
+            font-weight: bold;
+            color: var(--od-text);
+            opacity: 0.9;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+            display: block;
+            width: 100%;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding: 0 4px;
+            box-sizing: border-box;
         }
 
         .stat-value {
-            font-size: 11px;
+            font-size: clamp(10px, 4vw, 16px);
             font-weight: bold;
             color: var(--od-blue);
             font-family: 'Consolas', monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            box-sizing: border-box;
+            line-height: 1;
         }
-        .stat-sub { font-size: 8px; color: var(--od-text-muted); font-weight: normal; margin-top: -2px; }
+        .stat-value span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .stat-sub { font-size: 10px; font-weight: bold; color: var(--od-text-muted); margin-top: -2px; }
 
         .status-online { color: var(--od-green) !important; }
         .status-offline { color: var(--od-red) !important; }
@@ -98,40 +145,90 @@
             <div class="banner-spacer"></div>
             <select id="display_stat" class="banner-select" onchange="saveDisplayStat(this.value)">
                 <option value="None">Show: Icon</option>
-                <option value="FPS">Show: FPS</option>
                 <option value="CPU">Show: CPU %</option>
-                <option value="Memory">Show: RAM</option>
-                <option value="NetDL">Show: NetDL</option>
-                <option value="NetUL">Show: NetUL</option>
+                <option value="AllRAM">Show: RAM</option>
+                <option value="CPUTemp">Show: CPU Temp</option>
+                <option value="GPUTemp">Show: GPU Temp</option>
+                <option value="SysTemp">Show: Sys Temp</option>
+                <option value="GPUVRAM">Show: GPU VRAM</option>
+                <option value="Network">Show: Network</option>
+                <option value="InternetPing">Show: Int Ping</option>
+                <option value="ServerPing">Show: Srv Ping</option>
+                <option value="GameIO">Show: SC IO</option>
+                <option value="SysIO">Show: 2TB IO</option>
                 <option value="Uptime">Show: Uptime</option>
-                <option value="Pilot">Show: Pilot</option>
             </select>
         </div>
 
-        <div class="stats-grid">
-            <div class="stat-card">
-                <span class="stat-label">CPU Load</span>
-                <span class="stat-value" id="stat-cpu">--</span>
-                <span class="stat-sub" id="stat-cpu-sys">--</span>
+        <div class="stats-grid" id="stats-grid">
+            <div class="stat-card" id="card-ram">
+                <span class="stat-icon">💻</span>
+                <span class="stat-label">RAM ( Game / System / Total )</span>
+                <span class="stat-value"><span id="stat-memory">--</span><span style="opacity: 0.5;">/</span><span id="stat-sys-ram">--</span><span style="opacity: 0.5;">/</span><span id="stat-ram-total">--</span></span>
             </div>
 
-            <div class="stat-card">
-                <span class="stat-label">RAM Usage</span>
-                <span class="stat-value" id="stat-memory">--</span>
-                <span class="stat-sub" id="stat-ram-total">/ 32.0 GB</span>
+            <div class="stat-card" id="card-cpu-temp">
+                <span class="stat-icon">💻</span>
+                <span class="stat-label">CPU Temp</span>
+                <span class="stat-value" id="stat-cpu-temp">--</span>
+            </div>
+            
+            <div class="stat-card" id="card-sys-temp">
+                <span class="stat-icon">💻</span>
+                <span class="stat-label">System Temp</span>
+                <span class="stat-value" id="stat-sys-temp">--</span>
             </div>
 
-            <div class="stat-card">
-                <span class="stat-label">Network Down</span>
-                <span class="stat-value" id="stat-net-down">0 B/s</span>
+            <div class="stat-card" id="card-gpu-temp">
+                <span class="stat-icon">💻</span>
+                <span class="stat-label">GPU Temp</span>
+                <span class="stat-value" id="stat-gpu-temp">--</span>
+            </div>
+            
+            <div class="stat-card" id="card-gpu-vram">
+                <span class="stat-icon">💻</span>
+                <span class="stat-label">GPU VRAM ( Used / Total )</span>
+                <span class="stat-value" id="stat-gpu-vram">--</span>
             </div>
 
-            <div class="stat-card">
-                <span class="stat-label">Network Up</span>
-                <span class="stat-value" id="stat-net-up">0 B/s</span>
+            <div class="stat-card" id="card-cpu">
+                <span class="stat-icon">🚀</span>
+                <span class="stat-label">CPU ( Game / System )</span>
+                <span class="stat-value"><span id="stat-cpu">--</span><span style="opacity: 0.5; margin: 0 4px;">/</span><span id="stat-cpu-sys">--</span></span>
             </div>
 
-            <div class="stat-card" style="grid-column: span 2; min-height: 32px;">
+            <div class="stat-card" id="card-network">
+                <span class="stat-icon">💻</span>
+                <span class="stat-label">Network ( Down / Up )</span>
+                <span class="stat-value"><span id="stat-net-down">0 B/s</span><span style="opacity: 0.5; margin: 0 4px;">/</span><span id="stat-net-up">0 B/s</span></span>
+            </div>
+            
+            <div class="stat-card" id="card-internet-ping">
+                <span class="stat-icon">💻</span>
+                <span class="stat-label">Internet Ping</span>
+                <span class="stat-value" id="stat-internet-ping">--</span>
+            </div>
+            
+            <div class="stat-card" id="card-server-ping">
+                <span class="stat-icon">🚀</span>
+                <span class="stat-label">Server Ping</span>
+                <span class="stat-value" id="stat-server-ping">--</span>
+            </div>
+            
+            <div class="stat-card" id="card-game-io">
+                <span class="stat-icon">🚀</span>
+                <span class="stat-label">SC Process IO</span>
+                <span class="stat-value" id="stat-game-io">-- / --</span>
+            </div>
+            
+            <div class="stat-card" id="card-sys-io">
+                <span class="stat-icon">💻</span>
+                <span class="stat-label">2TB Drive IO</span>
+                <span class="stat-value" id="stat-sys-io">-- / --</span>
+            </div>
+
+            <div class="stat-card" id="card-uptime">
+                <span class="stat-icon">🚀</span>
                 <span class="stat-label">Session Uptime</span>
                 <span class="stat-value" id="stat-uptime">--</span>
             </div>
@@ -140,7 +237,7 @@
         <div id="settings-container"></div>
     </div>
 
-    <script src="Settings_Manager.js?v=1.0"></script>
-    <script src="Statistics.js?v=1.0"></script>
+    <script src="Settings_Manager.js?v=1778398048"></script>
+    <script src="Statistics.js?v=1778398048"></script>
 </body>
 </html>

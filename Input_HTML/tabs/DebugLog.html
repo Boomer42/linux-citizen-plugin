@@ -2,124 +2,297 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="tab-style.css?v=1.0">
+    <link rel="stylesheet" href="tab-style.css">
     <style>
-        #log-viewer {
-            background: #000a10; border: 1px solid var(--od-border); border-radius: 6px;
-            padding: 8px; font-family: 'Consolas', monospace; font-size: 9px;
-            height: 240px; overflow-y: auto; white-space: pre-wrap;
-            display: flex; flex-direction: column; gap: 2px;
+        html { height: 100%; box-sizing: border-box; overflow: hidden; }
+        body { padding: 4px 6px 12px 6px; box-sizing: border-box; height: 100%; margin: 0; display: flex; flex-direction: column; overflow: hidden; }
+        .settings-list { flex-grow: 1; display: flex; flex-direction: column; min-height: 0; padding-bottom: 0px; gap: 0px; height: 100%; }
+        
+        .log-controls-row { 
+            display: flex; gap: 4px; margin-bottom: 4px; flex-shrink: 0; align-items: center; 
+            padding: 0 !important; flex-wrap: nowrap; background: transparent !important; border: none !important;
         }
-        .log-line { border-bottom: 1px solid rgba(255,255,255,0.03); padding: 1px 0; }
-        .log-INFO { color: #00f0ff; }
-        .log-WARN { color: #ffea00; font-weight: bold; }
-        .log-ERROR { color: #ff3c3c; font-weight: bold; text-shadow: 0 0 5px rgba(255,60,60,0.3); }
-        .log-JS { color: #ff00ff; }
-        .log-time { color: var(--od-text-muted); margin-right: 6px; font-size: 8px; }
+        
+        .log-input-small {
+            height: 22px !important; 
+            font-size: 8px !important; 
+            line-height: 20px !important;
+            padding: 0 3px !important;
+            box-sizing: border-box;
+        }
+
+        #log-viewer {
+            flex-grow: 1;
+            background: #000a10; border: 1px solid var(--od-border); 
+            color: #e0faff; font-family: 'Consolas', monospace; font-size: 9px; 
+            padding: 4px; overflow-y: scroll; border-radius: 4px;
+            white-space: pre-wrap; word-break: break-all;
+            display: flex; flex-direction: column; gap: 2px;
+            min-height: 0;
+            max-height: none;
+        }
+
+        #log-viewer::-webkit-scrollbar { width: 8px; display: block !important; }
+        #log-viewer::-webkit-scrollbar-thumb { background: var(--od-border); border-radius: 4px; border: 2px solid #000a10; }
+        #log-viewer::-webkit-scrollbar-track { background: #000a10; }
+
+        .log-line { border-bottom: 1px solid rgba(255,255,255,0.03); padding: 1px 0; display: flex; gap: 6px; align-items: flex-start; }
+        .log-time { color: var(--od-text-muted); font-size: 8px; white-space: nowrap; padding-top: 1px; }
+        .log-tag { font-weight: bold; min-width: 40px; text-align: center; border-radius: 2px; font-size: 8px; padding: 0 3px; height: 14px; line-height: 13px; }
+        .log-msg { flex-grow: 1; line-height: 1.2; }
+        
+        .tag-info { background: rgba(0, 255, 157, 0.1); color: var(--od-green); border: 1px solid rgba(0, 255, 157, 0.2); }
+        .tag-warn { background: rgba(255, 204, 0, 0.1); color: #ffcc00; border: 1px solid rgba(255, 204, 0, 0.2); }
+        .tag-error { background: rgba(255, 60, 60, 0.1); color: var(--od-red); border: 1px solid rgba(255, 60, 60, 0.2); }
+        .tag-cat { background: rgba(0, 240, 255, 0.1); color: var(--od-blue); border: 1px solid rgba(0, 240, 255, 0.2); }
+
+        .icon-btn {
+            width: 22px; height: 22px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--od-panel); border: 1px solid var(--od-border);
+            color: var(--od-blue); border-radius: 4px; cursor: pointer; font-size: 11px;
+            padding: 0;
+        }
+        .icon-btn:hover { background: rgba(0, 240, 255, 0.1); border-color: var(--od-blue); }
+        .icon-btn:active { background: var(--od-blue); color: #00111a; }
+
+        .live-btn {
+            width: 45px; height: 22px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center; gap: 4px;
+            background: rgba(0, 45, 71, 0.3); border: 1px solid var(--od-border); border-radius: 4px;
+            color: var(--od-text-muted); cursor: pointer; font-size: 8px; font-weight: bold;
+        }
+        .live-btn:hover { border-color: var(--od-blue); background: rgba(0, 240, 255, 0.05); }
+        .live-indicator { width: 6px; height: 6px; background: var(--od-red); border-radius: 50%; }
+        .live-active { color: var(--od-text); border-color: var(--od-green); background: rgba(0, 255, 157, 0.05); }
+        .live-active .live-indicator { background: var(--od-green); box-shadow: 0 0 5px var(--od-green); animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
     </style>
 </head>
 <body>
-    <div class="log-controls-row">
-        <select id="log-filter-type" onchange="refreshView()">
-            <option value="ALL">All Severities</option>
-            <option value="INFO">INFO</option>
-            <option value="WARN">WARNING</option>
-            <option value="ERROR">ERROR</option>
-            <option value="JS">JS LOGS</option>
-        </select>
-        <select id="log-filter-time" onchange="refreshView()">
-            <option value="0">All Time</option>
-            <option value="15">Last 15m</option>
-            <option value="60">Last 1h</option>
-            <option value="1440">Last 24h</option>
-        </select>
-        <select id="log-filter-limit" onchange="refreshView()">
-            <option value="50">Limit 50</option>
-            <option value="100" selected>Limit 100</option>
-            <option value="500">Limit 500</option>
-        </select>
-        <button class="log-btn-small" onclick="window.parent.postMessage({event:'requestLogs'}, '*')" title="Refresh">↻</button>
-        <button class="log-btn-small" onclick="clearLogs()" title="Clear">🗑</button>
-    </div>
+    <div class="settings-list">
+        <div class="log-controls-row">
+            <input type="text" id="log-search" class="od-input log-input-small" style="flex: 1; min-width: 40px;" placeholder="Search...">
+            
+            <select id="time-filter" class="od-input log-input-small" style="flex: 1; min-width: 45px;" onchange="filterLogs()">
+                <option value="ALL">All Time</option>
+                <option value="1M">1 Month</option>
+                <option value="1W">1 Week</option>
+                <option value="1D">1 Day</option>
+                <option value="1H">1 Hour</option>
+                <option value="15M">15 Min</option>
+            </select>
 
-    <div id="log-viewer">Loading logs...</div>
+            <select id="category-filter" class="od-input log-input-small" style="flex: 1; min-width: 45px;" onchange="filterLogs()">
+                <option value="ALL">All Categories</option>
+                <option value="[KEY]">[KEY]</option>
+                <option value="[SIM]">[SIM]</option>
+                <option value="[FILE]">[FILE]</option>
+                <option value="[NET]">[NET]</option>
+                <option value="[SCAN]">[SCAN]</option>
+            </select>
+
+            <select id="level-filter" class="od-input log-input-small" style="flex: 1; min-width: 45px;" onchange="filterLogs()">
+                <option value="ALL">All Levels</option>
+                <option value="INFO">INFO</option>
+                <option value="WARN">WARN</option>
+                <option value="ERROR">ERROR</option>
+            </select>
+
+            <button class="icon-btn" title="Copy Current View" onclick="copyLogs()">📋</button>
+            <button class="icon-btn refresh-btn" title="Refresh Logs" onclick="refreshLogs(this)">↻</button>
+
+            <button id="live-toggle" class="live-btn" onclick="toggleLive()">
+                <div id="live-dot" class="live-indicator"></div>
+                LIVE
+            </button>
+        </div>
+        
+        <div id="log-viewer">Requesting telemetry...</div>
+
+        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 4px; padding-right: 4px; padding-bottom: 4px; flex-shrink: 0; min-height: 24px;">
+            <div id="log-size" style="font-size: 9px; color: var(--od-text-muted); font-weight: bold; white-space: nowrap; transition: color 0.3s;">0.00 MB</div>
+            <button class="icon-btn" title="Delete Log File" onclick="deleteLog()" style="color: var(--od-red);">🗑</button>
+        </div>
+    </div>
 
     <script>
         let rawLogs = "";
+        let liveInterval = null;
+
+        function logMsg(msg) {
+            window.parent.postMessage({ event: "logMessage", payload: { message: "[DebugLog.html] " + msg } }, "*");
+        }
+
+        let hasWarned1GB = false;
 
         window.addEventListener('message', (event) => {
             const data = event.data;
             if (data.event === "sendLogsToUI") {
-                rawLogs = data.payload.logs;
-                refreshView();
+                rawLogs = data.payload.logs || "";
+                if (data.payload.size) {
+                    const sizeDiv = document.getElementById('log-size');
+                    const sizeStr = data.payload.size;
+                    logMsg("Parsed sizeStr: " + sizeStr);
+                    let sizeMB = 0;
+                    
+                    if (sizeStr.includes("GB")) {
+                        sizeMB = parseFloat(sizeStr) * 1024;
+                    } else if (sizeStr.includes("MB")) {
+                        sizeMB = parseFloat(sizeStr);
+                    } else if (sizeStr.includes("KB")) {
+                        sizeMB = parseFloat(sizeStr) / 1024;
+                    } else if (sizeStr.includes("B")) {
+                        sizeMB = parseFloat(sizeStr) / 1048576;
+                    }
+                    
+                    if (sizeMB >= 1024.0) {
+                        sizeDiv.innerText = `${(sizeMB / 1024.0).toFixed(2)} GB ⚠️`;
+                        sizeDiv.style.color = 'var(--od-red)';
+                        sizeDiv.style.animation = 'pulse 1s infinite';
+                        if (!hasWarned1GB) {
+                            alert("Warning: Plugin log size has exceeded 1GB! It is highly recommended to delete it to maintain UI performance.");
+                            hasWarned1GB = true;
+                        }
+                    } else {
+                        sizeDiv.innerText = sizeStr;
+                        sizeDiv.style.color = 'var(--od-text-muted)';
+                        sizeDiv.style.animation = '';
+                    }
+                }
+                logMsg("Received logs payload! Length: " + rawLogs.length);
+                filterLogs();
             }
         });
 
-        function refreshView() {
-            const filterType = document.getElementById('log-filter-type').value;
-            const filterTime = parseInt(document.getElementById('log-filter-time').value);
-            const filterLimit = parseInt(document.getElementById('log-filter-limit').value);
+        document.getElementById('log-search').addEventListener('input', filterLogs);
+
+        function deleteLog() {
+            if (confirm("Are you sure you want to permanently clear the plugin log?")) {
+                window.parent.postMessage({event:'deleteLog'}, '*');
+                rawLogs = "";
+                filterLogs();
+            }
+        }
+
+        function refreshLogs(btn) {
+            if (btn) btn.classList.add('spinning');
+            window.parent.postMessage({event:'requestLogs'}, '*');
+
+            // Spin for 1 second to provide visual feedback
+            setTimeout(() => {
+                document.querySelectorAll('.refresh-btn').forEach(b => b.classList.remove('spinning'));
+            }, 1000);
+        }
+        function copyLogs() {
             const viewer = document.getElementById('log-viewer');
+            const text = viewer.innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.currentTarget;
+                const oldText = btn.innerHTML;
+                btn.innerText = "✅";
+                setTimeout(() => btn.innerHTML = oldText, 1500);
+            });
+        }
+
+        function toggleLive() {
+            const btn = document.getElementById('live-toggle');
+            const isLive = btn.classList.toggle('live-active');
             
-            if (!rawLogs) { viewer.innerText = "No logs found."; return; }
+            if (liveInterval) { clearInterval(liveInterval); liveInterval = null; }
 
-            let lines = rawLogs.split('\n').filter(l => l.trim().length > 0);
-            
-            // Filter Time
-            if (filterTime > 0) {
-                const now = new Date();
-                lines = lines.filter(l => {
-                    const match = l.match(/\[(.*?)\]/);
-                    if (match) {
-                        try {
-                            const logTime = new Date(match[1]);
-                            return (now - logTime) / 60000 <= filterTime;
-                        } catch(e) { return true; }
-                    }
-                    return true;
-                });
+            if (isLive) {
+                liveInterval = setInterval(refreshLogs, 2000);
+                refreshLogs();
             }
+        }
 
-            // Filter Type & Limit
-            if (filterType !== "ALL") {
-                lines = lines.filter(l => l.includes(`[${filterType}]`));
-            }
-            lines = lines.slice(-filterLimit);
+        function parseLogDate(line) {
+            const match = line.match(/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]/);
+            if (!match) return null;
+            return new Date(match[1].replace(' ', 'T'));
+        }
 
-            viewer.innerHTML = "";
-            lines.forEach(line => {
-                const div = document.createElement('div');
-                div.className = "log-line";
+        function filterLogs() {
+            try {
+                const search = document.getElementById('log-search').value.toLowerCase();
+                const level = document.getElementById('level-filter').value;
+                const category = document.getElementById('category-filter').value;
+                const timeFilter = document.getElementById('time-filter').value;
+                const viewer = document.getElementById('log-viewer');
                 
-                let type = "INFO";
-                if (line.includes("[WARN]")) type = "WARN";
-                else if (line.includes("[ERROR]")) type = "ERROR";
-                else if (line.includes("[JS]")) type = "JS";
-                
-                div.classList.add(`log-${type}`);
-                
-                // Colorize components
-                const parts = line.split(' ');
-                if (parts.length > 1 && parts[0].startsWith('[')) {
-                    const time = parts[0];
-                    const rest = parts.slice(1).join(' ');
-                    div.innerHTML = `<span class="log-time">${time}</span> ${rest}`;
-                } else {
-                    div.innerText = line;
+                if (!rawLogs) {
+                    logMsg("filterLogs early exit: no rawLogs");
+                    return;
                 }
                 
-                viewer.appendChild(div);
-            });
-            
-            if (lines.length === 0) viewer.innerText = "No matching logs.";
-            viewer.scrollTop = viewer.scrollHeight;
+                const lines = rawLogs.split('\n');
+                let filteredHtml = "";
+
+                const now = new Date();
+                let cutoff = new Date(0);
+                if (timeFilter !== "ALL") {
+                    if (timeFilter === "1M") cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+                    else if (timeFilter === "1W") cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                    else if (timeFilter === "1D") cutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+                    else if (timeFilter === "1H") cutoff = new Date(now.getTime() - 60 * 60 * 1000);
+                    else if (timeFilter === "15M") cutoff = new Date(now.getTime() - 15 * 60 * 1000);
+                }
+
+                lines.forEach(line => {
+                    if (!line.trim()) return;
+
+                    // 1. Time Filter
+                    if (timeFilter !== "ALL") {
+                        const logDate = parseLogDate(line);
+                        if (logDate && logDate < cutoff) return;
+                    }
+
+                    // 2. Level Filter
+                    if (level !== "ALL" && !line.includes(`[${level}]`)) return;
+
+                    // 3. Category Filter
+                    if (category !== "ALL" && !line.includes(category)) return;
+
+                    // 4. Search Filter
+                    if (search && !line.toLowerCase().includes(search)) return;
+
+                    const dateMatch = line.match(/^\[(.*?)\]/);
+                    const timeStr = dateMatch ? dateMatch[1] : "";
+                    let remaining = line.replace(`[${timeStr}]`, "").trim();
+                    const levelMatch = remaining.match(/^\[(INFO|WARN|ERROR)\]/);
+                    const levelStr = levelMatch ? levelMatch[1] : "MSG";
+                    let message = remaining.replace(`[${levelStr}]`, "").trim();
+                    let catTag = "";
+                    const catMatch = message.match(/^\[(.*?)\]/);
+                    if (catMatch) {
+                        catTag = catMatch[1];
+                        message = message.replace(`[${catTag}]`, "").trim();
+                    }
+
+                    let tagClass = "tag-info";
+                    if (levelStr === "WARN") tagClass = "tag-warn";
+                    if (levelStr === "ERROR") tagClass = "tag-error";
+                    if (catTag && levelStr === "INFO") tagClass = "tag-cat";
+
+                    filteredHtml += `
+                        <div class="log-line">
+                            <span class="log-time" title="${timeStr}">${timeStr}</span>
+                            <span class="log-tag ${tagClass}">${catTag || levelStr}</span>
+                            <span class="log-msg">${message}</span>
+                        </div>`;
+                });
+
+                viewer.innerHTML = filteredHtml || '<div style="text-align:center; padding: 20px; opacity:0.5;">No matches.</div>';
+                viewer.scrollTop = viewer.scrollHeight;
+                logMsg("filterLogs finished successfully. Added " + lines.length + " lines.");
+            } catch (e) {
+                logMsg("filterLogs ERROR: " + e.message);
+            }
         }
 
-        function clearLogs() {
-            document.getElementById('log-viewer').innerHTML = "Viewer cleared.";
-        }
-
-        window.parent.postMessage({event:'requestLogs'}, '*');
+        refreshLogs();
+        window.parent.postMessage({ event: "iframeReady" }, "*");
     </script>
 </body>
 </html>

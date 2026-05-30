@@ -1,15 +1,7 @@
 [package]
 name = "linux_citizen_plugin"
 version = "1.0.0"
-edition = "2024"
- # Or your edition
-
-# This is where you might specify authors, etc.
-# authors = ["Boomer42 <your.email@example.com>"]
-
-[[bin]]
-name = "test_enigo_raw"
-path = "test_enigo_raw.rs"
+edition = "2021"
 
 [dependencies]
 # Core framework for communicating with OpenDeck/Stream Deck

@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="Custom_Key.css?v=1.0">
-    <link rel="stylesheet" href="Custom_Group.css?v=1.0">
-    <link rel="stylesheet" href="Settings_Manager.css?v=1.0">
+    <link rel="stylesheet" href="Custom_Key.css?v=1778398048">
+    <link rel="stylesheet" href="Custom_Group.css?v=1778398048">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1778398048">
     <style>
         /* Extra styling for Group HUD specific elements */
         .hud-container {
@@ -12,22 +12,13 @@
             padding: 4px 6px !important;
         }
 
-        .pro-header-row {
-            display: flex; align-items: center; gap: 10px; background: rgba(0, 0, 0, 0.5);
-            border: 1px solid var(--od-border); border-radius: 6px;
-            padding: 0 10px; margin-right: 38px; flex-shrink: 0; height: 28px; margin-bottom: 4px;
-        }
-        .title-group span { font-weight: bold; color: var(--od-blue); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
-        
-        .active-info-group { display: flex; flex-grow: 1; align-items: center; gap: 10px; justify-content: flex-end; min-width: 0; }
-        .info-tag { font-size: 9px; color: var(--od-text-muted); white-space: nowrap; display: flex; align-items: center; gap: 4px; }
-        .info-tag b { color: var(--od-blue); font-family: 'Consolas', monospace; font-size: 10px; }
-
-        .res-key-highlight { 
-            color: #00ff9d !important; text-shadow: 0 0 8px rgba(0, 255, 157, 0.6); 
-            font-size: 11px !important; font-weight: 900 !important;
-            background: rgba(0, 255, 157, 0.1); border: 1px solid rgba(0, 255, 157, 0.3);
-            padding: 1px 6px; border-radius: 4px; letter-spacing: 0.5px;
+        .macro-wrap {
+            white-space: normal !important; 
+            word-break: break-word;
+            display: inline-block;
+            line-height: 1.3;
+            text-align: right;
+            max-width: 100%;
         }
 
         .btn-add-mini {
@@ -44,12 +35,55 @@
         .modal-body-wrapper { flex-grow: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
         .modal-controls-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
         .modal-search-box { flex-grow: 1; height: 28px; font-size: 10px; }
-        .modal-cat-select { width: 110px; height: 28px !important; font-size: 9px !important; }
+        .modal-cat-select { width: 130px; height: 28px !important; font-size: 9px !important; }
 
         .key-display-box {
             min-height: 32px; background: rgba(0,0,0,0.4); border: 1px solid var(--od-border); border-radius: 6px; 
             display: flex; align-items: center; justify-content: flex-end; padding: 0 10px;
         }
+
+        /* Mouse Diagram CSS */
+        .mouse-diagram {
+            display: grid;
+            grid-template-columns: 14px 2px 22px 14px 22px 2px 14px;
+            grid-template-rows: 14px 2px 16px 8px 16px 40px 2px 14px;
+            gap: 2px;
+            background: transparent;
+            width: fit-content;
+            height: fit-content;
+            margin-left: 0;
+            align-self: center;
+        }
+
+        .mouse-diagram .key {
+            margin: 0;
+            border-radius: 3px;
+            font-size: 7px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Mouse shapes */
+        .m-lmb { grid-column: 3; grid-row: 3 / 6; border-radius: 10px 0 0 2px !important; }
+        .m-rmb { grid-column: 5; grid-row: 3 / 6; border-radius: 0 10px 2px 0 !important; }
+        .m-scru { grid-column: 4; grid-row: 3; background: rgba(0, 0, 0, 0.4); border-radius: 2px 2px 0 0 !important; }
+        .m-mmb { grid-column: 4; grid-row: 4; background: rgba(0, 0, 0, 0.6); border-radius: 0 !important; }
+        .m-scrd { grid-column: 4; grid-row: 5; background: rgba(0, 0, 0, 0.4); border-radius: 0 0 2px 2px !important; }
+        
+        .m-body { 
+            grid-column: 3 / 6; grid-row: 6; 
+            border: 1px solid var(--od-border);
+            background: rgba(0,0,0,0.5);
+            border-radius: 2px 2px 25px 25px;
+            pointer-events: none;
+        }
+
+        /* Axes outside */
+        .m-axis-x-minus { grid-column: 1; grid-row: 3 / 7; background: rgba(255,255,255,0.05); writing-mode: vertical-rl; transform: rotate(180deg); }
+        .m-axis-x-plus  { grid-column: 7; grid-row: 3 / 7; background: rgba(255,255,255,0.05); writing-mode: vertical-rl; transform: rotate(180deg); }
+        .m-axis-y-minus { grid-column: 3 / 6; grid-row: 8; background: rgba(255,255,255,0.05); }
+        .m-axis-y-plus  { grid-column: 3 / 6; grid-row: 1; background: rgba(255,255,255,0.05); }
     </style>
 </head>
 <body>
@@ -60,13 +94,32 @@
         <!-- Compact Pro Header -->
         <div class="pro-header-row">
             <div class="title-group">
-                <span>Group Bind Manager</span>
+                <div style="display: flex; gap: 4px; margin-right: 6px;">
+                    <button class="icon-picker-btn" title="Set Default Icon" onclick="triggerIconPick('img_default')">🖼️</button>
+                    <button class="icon-picker-btn" title="Set Pressed Icon" onclick="triggerIconPick('img_pressed')">🔽</button>
+                    <button class="icon-picker-btn" title="Set Toggle Icon" onclick="triggerIconPick('img_toggle')">🔄</button>
+                </div>
+
+                <span>Custom Group Bind</span>
+                <span id="title-warning-icon" style="color: var(--od-red); display: none; font-size: 10px;">⚠️</span>
             </div>
             <div class="active-info-group">
                 <div class="info-tag">ID: <b id="action-id-display">--</b></div>
-                <div class="info-tag">MACRO: <b id="header-key-display" class="res-key-highlight">--</b></div>
-                <button class="btn-add-mini" onclick="addEntry()">+ Step</button>
+                <div class="info-tag">MACRO: <b id="header-key-display" class="res-key-highlight macro-wrap">--</b></div>
             </div>
+        </div>
+
+        <div class="controls-row">
+            <button id="add-step-btn" class="btn-compact" onclick="addEntry()">+ Step</button>
+            <div style="flex-grow: 1;"></div>
+            <button id="edit-macro-btn" class="btn-compact" onclick="editMacro()">Edit</button>
+            <button id="set-macro-btn" class="btn-compact btn-set" onclick="applyMacro()" disabled>Set Keybind</button>
+            <button id="clear-macro-btn" class="btn-compact btn-clear" onclick="clearMacro()">Clear</button>
+        </div>
+
+        <div id="path-warning" style="display: none; background: rgba(255, 60, 60, 0.15); border: 1px solid var(--od-red); border-radius: 4px; padding: 4px 8px; margin-bottom: 2px; align-items: center; gap: 8px;">
+            <div style="font-size: 14px; color: var(--od-red); font-weight: bold;">!</div>
+            <div style="font-size: 9px; color: var(--od-text); line-height: 1.1; flex-grow: 1;"><b>ActionMaps.xml missing!</b> Fix in ⚙️ -> <b>Global</b>.<br><span style="opacity:0.8; font-style:italic;">Default: .../StarCitizen/LIVE/user/client/0/Profiles/default/actionmaps.xml</span></div>
         </div>
 
         <div id="group-list">
@@ -81,7 +134,7 @@
             </div>
             <div class="modal-body-wrapper">
                 <div id="keyboard-view" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
-                    <div class="keyboard-wrapper" style="gap: 12px;">
+                    <div class="keyboard-wrapper" style="gap: 4px; justify-content: flex-start;">
                         <div id="main-block" class="grid-block main-grid"></div>
                         <div id="nav-block" class="grid-block nav-grid"></div>
                         <div id="numpad-block" class="grid-block num-grid"></div>
@@ -124,8 +177,8 @@
         <div id="settings-container"></div>
     </div>
 
-    <script src="SC_Actions_Data.js?v=1.0"></script>
-    <script src="Settings_Manager.js?v=1.0"></script>
-    <script src="Custom_Group.js?v=1.0"></script>
+    <script src="SC_Actions_Data.js?v=1778398048"></script>
+    <script src="Settings_Manager.js?v=1778398048"></script>
+    <script src="Custom_Group.js?v=1778398048"></script>
 </body>
 </html>

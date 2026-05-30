@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="Custom_Key.css">
+    <link rel="stylesheet" href="Settings_Manager.css">
+    <style>
+        .hud-container {
+            background: radial-gradient(circle at center, #002d47 0%, #00111a 100%) !important;
+            padding: 4px 6px !important;
+        }
+
+        .vol-status-container {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--od-border);
+            border-radius: 6px;
+            padding: 16px;
+            flex-grow: 1;
+            position: relative;
+        }
+        
+        .slider-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 240, 255, 0.1);
+            border-radius: 4px;
+        }
+        
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .slider-label {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--od-blue);
+            text-transform: uppercase;
+        }
+
+        .slider-value {
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--od-green);
+            font-family: 'Consolas', monospace;
+        }
+
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; margin: 0; outline: none; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; background: var(--od-border); border-radius: 3px; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%;
+            background: var(--od-blue); cursor: pointer; margin-top: -6px; box-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <div class="hud-container" id="main-ui">
+        <button id="gear-toggle" class="gear-btn" title="Toggle Plugin Settings">⚙️</button>
+
+        <div class="pro-header-row">
+            <div class="title-group">
+                <div style="display: flex; gap: 4px; margin-right: 6px;">
+                    <button class="icon-picker-btn" title="Set Default Icon" onclick="triggerIconPick('img_default')">🖼️</button>
+                    <button class="icon-picker-btn" title="Set Pressed Icon" onclick="triggerIconPick('img_pressed')">🔽</button>
+                    <button class="icon-picker-btn" title="Set Toggle Icon" onclick="triggerIconPick('img_toggle')">🔄</button>
+                </div>
+
+                <span>Scroll Wheel Dial</span>
+            </div>
+            <div class="active-info-group">
+                <div class="info-tag">ID: <b id="action-id-display">--</b></div>
+            </div>
+        </div>
+
+        <div class="vol-status-container">
+            <div style="text-align: center; font-size: 12px; color: var(--od-text-muted); line-height: 1.4;">
+                Map this to an Encoder dial.<br>
+                Rotating the dial injects low-latency scroll wheel inputs into the Linux OS.<br><br>
+                <span style="background: rgba(0, 0, 0, 0.4); padding: 4px 8px; border-radius: 4px; border: 1px solid var(--od-border);">
+                    <b style="color: var(--od-blue);">Right ↻</b> = Scroll Up &nbsp;|&nbsp; <b style="color: var(--od-blue);">Left ↺</b> = Scroll Down
+                </span>
+            </div>
+
+            <div class="slider-row">
+                <div class="slider-header">
+                    <span class="slider-label">Scroll Sensitivity</span>
+                    <span class="slider-value" id="sens-val">1x</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 16px; opacity: 0.5;">🐢</span>
+                    <input type="range" id="sens-slider" min="1" max="10" value="1" oninput="updateUIVal(this.value)" onchange="saveSensitivity(this.value)">
+                    <span style="font-size: 16px; opacity: 0.5;">🐇</span>
+                </div>
+            </div>
+        </div>
+        
+        <div id="settings-container"></div>
+    </div>
+    
+    <script src="Settings_Manager.js"></script>
+    <script>
+        let websocket = null;
+        let pluginUUID = null;
+        let lastSettings = null;
+
+        async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegisterEvent, inInfo, inActionInfo) {
+            pluginUUID = inPropertyInspectorUUID;
+            await SettingsManager.init('settings-container', 'gear-toggle', inPropertyInspectorUUID);
+
+            websocket = new WebSocket("ws://localhost:" + inPort);
+            window.websocket = websocket;
+
+            websocket.onopen = () => {
+                websocket.send(JSON.stringify({ event: inRegisterEvent, uuid: inPropertyInspectorUUID }));
+                websocket.send(JSON.stringify({ event: "getSettings", context: inPropertyInspectorUUID }));
+            };
+
+            websocket.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                if (data.event === "updateActionID") {
+                    document.getElementById('action-id-display').innerText = data.payload.identifier;
+                    return;
+                }
+
+                if (data.event === "didReceiveSettings") {
+                    const s = data.payload.settings;
+                    lastSettings = s;
+                    if (s && s.identifier) document.getElementById('action-id-display').innerText = s.identifier;
+                    
+                    const sens = s && s.sensitivity ? s.sensitivity : 1;
+                    document.getElementById('sens-slider').value = sens;
+                    updateUIVal(sens);
+                    
+                    SettingsManager.updateUI(s);
+                }
+            };
+        }
+
+        function updateUIVal(val) {
+            document.getElementById('sens-val').innerText = val + "x";
+        }
+
+        function saveSensitivity(val) {
+            if (!websocket) return;
+            const newSettings = { 
+                sensitivity: parseInt(val), 
+                identifier: document.getElementById('action-id-display').innerText, 
+                instance_id: lastSettings?.instance_id || "" 
+            };
+            
+            websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
+            lastSettings = { ...lastSettings, ...newSettings };
+            SettingsManager.updateUI(lastSettings);
+        }
+    </script>
+</body>
+</html>
