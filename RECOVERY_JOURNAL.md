@@ -80,3 +80,10 @@
 ## [2026-12-15] v1.1.5 - Distro-Aware Dependencies & Startup Scan Deduplication
 - **Distro-Aware Install Commands:** Added `detect_install_commands()` in `src/main.rs` (`pacman`, `apt`, `dnf`, `zypper`) and included `install_cmds` in `perform_scan()`. `Input_HTML/tabs/Dependencies.html` now dynamically updates its copyable install commands for the host Linux distro and persists them in `sessionStorage`.
 - **Startup Scan Deduplication:** Added a 5-second `cached_scan` (`PluginEngine::get_scan`) in `src/main.rs` and deferred `requestLogs` / `requestDependencyStatus` / `requestPermissionsStatus` in `Settings_Manager.js` until the Settings overlay opens, eliminating duplicate startup scan bursts and redundant iframe rescans in `Dependencies.html` and `Permissions.html`.
+
+## [2026-12-15] v1.1.6 - Modular Rust Backend Refactor
+- **Architecture Split:** Split the ~2,100-line `src/main.rs` monolith into focused modules with zero behavior changes: `models.rs` (settings & job types), `paths.rs` (dynamic paths, logging, distro/package-manager & Wine discovery), `keybinds.rs` (`actionmaps.xml`, default markdown loader, `n+`-safe token parsing), `input.rs` (`/dev/uinput` worker & scancode map), `stats.rs` (telemetry & SVG button rendering), `engine.rs` (`PluginEngine`, scan cache, `common_events`, shared icon helpers), `actions.rs` (all 8 actions + `GlobalHandler`), and a 53-line `main.rs`.
+- **Boilerplate Deduplication:** Extracted `apply_action_icon()` and `handle_toggle_release()` in `src/engine.rs`, removing 6× copy-pasted icon/toggle blocks across actions.
+
+## [2026-12-16] v1.1.7 - Plain-English Human & Future-AI Code Documentation
+- **Comprehensive Comments:** Added structured `FOR HUMANS (NO CODING REQUIRED)` and `FOR FUTURE AIs` file headers and function doc comments across all 9 Rust modules (`main.rs`, `models.rs`, `paths.rs`, `keybinds.rs`, `input.rs`, `stats.rs`, `engine.rs`, `actions.rs`, `audio_control.rs`), capturing key invariants (`n+` splitting, modifier ordering, `KEY_KP*` scancodes, OpenDeck `set_image(None)` workaround, dynamic paths, and scan caching).
