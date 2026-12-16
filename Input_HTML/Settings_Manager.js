@@ -33,13 +33,11 @@ const SettingsManager = {
             }
         } catch (e) { console.error("Settings Init Error:", e); }
 
-        // Request initial binds, logs, and initial scan
+        // Request initial binds immediately; defer logs & system scans until settings overlay opens
         const requestInitialData = () => {
             if (window.websocket && window.websocket.readyState === 1) {
                 this.logToPlugin("WebSocket successfully connected", "WebSocket");
                 this.sendMessageToPlugin("requestAllResolvedBinds");
-                this.sendMessageToPlugin("requestLogs");
-                this.sendMessageToPlugin("requestDependencyStatus");
             } else {
                 setTimeout(requestInitialData, 100);
             }
@@ -71,9 +69,9 @@ const SettingsManager = {
             if (data.event === "requestReloadBinds") this.sendMessageToPlugin("requestReloadBinds");
             if (data.event === "requestGlobalActivity") this.sendMessageToPlugin("requestGlobalActivity");
             if (data.event === "requestPathStatus") this.sendMessageToPlugin("requestPathStatus");
-            if (data.event === "requestPermissionsStatus") this.sendMessageToPlugin("requestPermissionsStatus");
+            if (data.event === "requestPermissionsStatus") this.sendMessageToPlugin("requestPermissionsStatus", data.payload || {});
             if (data.event === "requestPermissionsDetails") this.sendMessageToPlugin("requestPermissionsDetails", data.payload);
-            if (data.event === "requestDependencyStatus") this.sendMessageToPlugin("requestDependencyStatus");
+            if (data.event === "requestDependencyStatus") this.sendMessageToPlugin("requestDependencyStatus", data.payload || {});
             if (data.event === "requestDependencyDetails") this.sendMessageToPlugin("requestDependencyDetails", data.payload);
             if (data.event === "requestGlobalSettings") {
                 if (this.globalSettings) {
@@ -126,6 +124,12 @@ const SettingsManager = {
             if (container) container.classList.add('active');
             if (gear) gear.classList.add('settings-active');
             if (window.onSettingsOpened) window.onSettingsOpened();
+            if (!this._settingsDataRequested) {
+                this._settingsDataRequested = true;
+                this.sendMessageToPlugin("requestLogs");
+                this.sendMessageToPlugin("requestDependencyStatus");
+                this.sendMessageToPlugin("requestPermissionsStatus");
+            }
             this.propagateSettings();
         } else {
             if (container) container.classList.remove('active');
@@ -280,7 +284,7 @@ const SettingsManager = {
                         ctxMenu.style.top = e.clientY + 'px';
                         
                         document.getElementById('ctx-clear-btn').onclick = () => {
-                            const newSettings = { ...settings };
+                            const newSettings = { ...(this.lastSettings || {}) };
                             newSettings[type] = "";
                             
                             let state = 0;
@@ -300,7 +304,6 @@ const SettingsManager = {
                                 if (typeof window.lastSettings !== 'undefined') window.lastSettings = newSettings;
                                 this.lastSettings = newSettings;
                                 this.propagateSettings();
-                                window.websocket.send(JSON.stringify({ event: "sendToPlugin", context: this.pluginUUID, payload: { event: "syncDial" } }));
                             }
                             ctxMenu.style.display = 'none';
                         };
@@ -405,8 +408,6 @@ const SettingsManager = {
 
                         this.lastSettings = newSettings;
                         this.propagateSettings();
-
-                        window.websocket.send(JSON.stringify({ event: "sendToPlugin", context: this.pluginUUID, payload: { event: "syncDial" } }));
                     }
                 };
                 img.src = ev.target.result;

@@ -139,6 +139,7 @@
         let isManualScan = false;
         let lastKnownValid = null;
         let toastTimeout = null;
+        let receivedLiveStatus = false;
 
         function logMsg(msg) {
             window.parent.postMessage({ event: "logMessage", payload: { message: "[Permissions.html] " + msg } }, "*");
@@ -204,6 +205,7 @@
             let p = null;
             if (data.event === "updatePermissionsUI") {
                 p = data.payload;
+                if (p && Object.keys(p).length > 0) receivedLiveStatus = true;
                 window.sessionStorage.setItem('cachedPermissionsStatus', JSON.stringify(p));
 
                 const logs = data.payload.logs || [];
@@ -300,10 +302,10 @@
             applyPermissionsStatus(JSON.parse(cachedStatus), true);
         }
         
-        // Force scan on startup
+        // Only trigger a fallback scan if SettingsManager hasn't already pushed fresh status
         setTimeout(() => {
-            triggerScan(null, null);
-        }, 1200);
+            if (!receivedLiveStatus) triggerScan(null, null);
+        }, 800);
     </script>
 </body>
 </html>

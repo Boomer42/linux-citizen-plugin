@@ -185,15 +185,18 @@ function applySelection() {
         SettingsManager.logToPlugin("Save failed: No action selected or no websocket.", "CitizenKey");
         return;
     }
-    
+
+    const newSettings = {
+        ...(SettingsManager.lastSettings || {}),
+        action_id: selectedAction,
+        instance_id: SettingsManager.lastSettings?.instance_id || "",
+        identifier: SettingsManager.lastSettings?.identifier || ""
+    };
+
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
-        payload: { 
-            action_id: selectedAction,
-            instance_id: SettingsManager.lastSettings?.instance_id || "",
-            identifier: SettingsManager.lastSettings?.identifier || ""
-        }
+        payload: newSettings
     }));
     SettingsManager.logToPlugin("Settings payload sent to websocket: " + selectedAction, "CitizenKey");
 
@@ -201,11 +204,7 @@ function applySelection() {
     SettingsManager.logToPlugin("Updating UI Headers for Action: " + savedAction, "CitizenKey");
     updateUIHeaders();
     lockUI();
-    SettingsManager.updateUI({ 
-        action_id: selectedAction,
-        instance_id: SettingsManager.lastSettings?.instance_id || "",
-        identifier: SettingsManager.lastSettings?.identifier || ""
-    });
+    SettingsManager.updateUI(newSettings);
 }
 
 /**
@@ -216,19 +215,23 @@ function clearSelection() {
     selectedAction = "";
     savedAction = "";
     unlockUI();
+
+    const newSettings = {
+        ...(SettingsManager.lastSettings || {}),
+        action_id: "",
+        instance_id: SettingsManager.lastSettings?.instance_id || "",
+        identifier: SettingsManager.lastSettings?.identifier || ""
+    };
+
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
-        payload: { action_id: "", identifier: SettingsManager.lastSettings?.identifier || "" }
+        payload: newSettings
     }));
     SettingsManager.logToPlugin("Settings cleared, updating UI Headers.", "CitizenKey");
     updateUIHeaders();
     renderList();
-    SettingsManager.updateUI({ 
-        action_id: "",
-        instance_id: SettingsManager.lastSettings?.instance_id || "",
-        identifier: SettingsManager.lastSettings?.identifier || ""
-    });
+    SettingsManager.updateUI(newSettings);
 }
 
 function lockUI() {

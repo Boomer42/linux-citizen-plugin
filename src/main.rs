@@ -166,25 +166,47 @@ enum WorkJob {
 // UTILS
 // -----------------------------------------------------------------------------------------
 
+/// Resolves the directory containing the running plugin binary so all bundled assets
+/// (icons, default keybinds markdown, plugin.log) work regardless of install location or CWD.
+fn get_plugin_dir() -> PathBuf {
+    if let Ok(mut exe) = std::env::current_exe() {
+        exe.pop();
+        return exe;
+    }
+    dirs::config_dir()
+        .map(|p| p.join("opendeck").join("plugins").join("com.linuxcitizen.starcitizen.sdPlugin"))
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// Resolves the plugin's log file path dynamically inside the active plugin directory.
+fn get_log_path() -> PathBuf {
+    get_plugin_dir().join("plugin.log")
+}
+
+/// Resolves the OpenDeck user config directory respecting XDG_CONFIG_HOME.
+fn get_opendeck_config_dir() -> PathBuf {
+    let dir = dirs::config_dir()
+        .map(|p| p.join("opendeck"))
+        .unwrap_or_else(get_plugin_dir);
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
 fn log_to_file(msg: &str, level: &str) {
     let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
     let formatted = format!("[{}] [{}] {}", now, level, msg);
-    let log_path = std::path::PathBuf::from("/home/rainier/.config/opendeck/plugins/com.linuxcitizen.starcitizen.sdPlugin/plugin.log");
+    let log_path = get_log_path();
     if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(&log_path) {
         let _ = writeln!(file, "{}", formatted);
     }
 }
 
 fn get_cache_path() -> PathBuf {
-    let mut p = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/home/rainier"));
-    p.push(".config"); p.push("opendeck"); p.push("linux_citizen_path.txt");
-    p
+    get_opendeck_config_dir().join("linux_citizen_path.txt")
 }
 
 fn get_root_cache_path() -> PathBuf {
-    let mut p = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/home/rainier"));
-    p.push(".config"); p.push("opendeck"); p.push("linux_citizen_root.txt");
-    p
+    get_opendeck_config_dir().join("linux_citizen_root.txt")
 }
 
 fn save_path_to_cache(path: &str) {
@@ -213,33 +235,52 @@ fn format_bytes(bytes_per_sec: f64) -> String {
     else { format!("{:.0} B/s", bytes_per_sec) }
 }
 
+/// Detects the running Linux distribution from /etc/os-release (PRETTY_NAME).
 fn detect_linux_distro() -> String {
     if let Ok(content) = std::fs::read_to_string("/etc/os-release") {
-        if content.contains("CachyOS") { return "CachyOS".into(); }
-        if content.contains("Arch Linux") { return "Arch Linux".into(); }
-        if content.contains("SteamOS") { return "SteamOS".into(); }
+        for line in content.lines() {
+            if let Some(val) = line.strip_prefix("PRETTY_NAME=") {
+                let clean = val.trim().trim_matches('"').to_string();
+                if !clean.is_empty() {
+                    return clean;
+                }
+            }
+        }
     }
     "Linux".into()
 }
 
-fn is_process_running(name: &str) -> bool {
-    let out = std::process::Command::new("pgrep").arg("-f").arg(name).output();
-    if let Ok(o) = out { !o.stdout.is_empty() } else { false }
-}
-
+/// Searches for a Wine runner binary inside `<root>/runners` or `<parent_of_root>/runners`.
 fn find_wine_in_runners(root: &str) -> Option<String> {
-    let runners_dir = format!("{}/runners", root);
-    if let Ok(entries) = std::fs::read_dir(runners_dir) {
-        for entry in entries.flatten() {
-            if entry.path().is_dir() {
-                let wine_path = entry.path().join("bin/wine");
-                if wine_path.exists() {
-                    return Some(wine_path.to_string_lossy().to_string());
+    let root_path = PathBuf::from(root);
+    let mut candidate_dirs = vec![root_path.join("runners")];
+    if let Some(parent) = root_path.parent() {
+        candidate_dirs.push(parent.join("runners"));
+    }
+
+    for runners_dir in candidate_dirs {
+        if let Ok(entries) = std::fs::read_dir(&runners_dir) {
+            for entry in entries.flatten() {
+                if entry.path().is_dir() {
+                    let wine_path = entry.path().join("bin/wine");
+                    if wine_path.exists() {
+                        return Some(wine_path.to_string_lossy().to_string());
+                    }
                 }
             }
         }
     }
     None
+}
+
+/// Resolves the best available Wine executable for the given SC root, falling back to `wine` in PATH.
+fn resolve_wine_command(root: &str) -> String {
+    if !root.is_empty() {
+        if let Some(runner_wine) = find_wine_in_runners(root) {
+            return runner_wine;
+        }
+    }
+    "wine".to_string()
 }
 
 fn find_true_root(start_path: &str) -> Option<String> {
@@ -277,24 +318,103 @@ fn find_true_root(start_path: &str) -> Option<String> {
     None
 }
 
+/// Splits a `+`-delimited key sequence while preserving `n+` and `num+` (Numpad Plus) intact.
+fn split_key_sequence(seq: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let chars: Vec<char> = seq.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '+' {
+            let lower = cur.trim().to_lowercase();
+            if (lower == "n" || lower == "num") && (i + 1 == chars.len() || chars[i + 1] == '+') {
+                cur.push('+');
+                out.push(cur.trim().to_string());
+                cur.clear();
+                if i + 1 < chars.len() && chars[i + 1] == '+' {
+                    i += 1;
+                }
+            } else {
+                let tok = cur.trim().to_string();
+                if !tok.is_empty() { out.push(tok); }
+                cur.clear();
+            }
+        } else {
+            cur.push(chars[i]);
+        }
+        i += 1;
+    }
+    let tok = cur.trim().to_string();
+    if !tok.is_empty() { out.push(tok); }
+    out
+}
+
+/// Translates Star Citizen XML keyboard/mouse input tokens (e.g. `lalt+np_5`, `f6+lalt`, `mwheel_up`)
+/// into the normalized labels expected by both `map_label_to_info()` and `KeyMap.html`.
+/// Modifiers are always ordered before primary keys so `simulate_sequence()` presses modifiers first.
 fn convert_sc_input(input: &str) -> String {
-    let mut parts = Vec::new();
-    for p in input.split('+') {
+    let mut modifiers = Vec::new();
+    let mut keys = Vec::new();
+    for p in split_key_sequence(input) {
         let clean = p.trim().to_lowercase();
+        if clean.is_empty() || clean == "none" { continue; }
         let mapped = match clean.as_str() {
-            "lalt" => "LAlt".to_string(), "ralt" => "RAlt".to_string(), "lctrl" => "LCtrl".to_string(), "rctrl" => "RCtrl".to_string(),
-            "lshift" => "LShift".to_string(), "rshift" => "RShift".to_string(), "space" => "Space".to_string(), "enter" => "Enter".to_string(),
-            "escape" => "Esc".to_string(), "backspace" => "Bksp".to_string(), "tab" => "Tab".to_string(), "comma" => ",".to_string(),
-            "dot" => ".".to_string(), "slash" => "/".to_string(), "minus" => "-".to_string(), "equal" => "=".to_string(), 
-            "semicolon" => ";".to_string(), "apostrophe" => "'".to_string(), "bracket_left" => "[".to_string(), 
-            "bracket_right" => "]".to_string(), "backslash" => "\\".to_string(), "grave" => "`".to_string(),
+            "lalt" => { modifiers.push("LAlt".to_string()); continue; }
+            "ralt" => { modifiers.push("RAlt".to_string()); continue; }
+            "lctrl" => { modifiers.push("LCtrl".to_string()); continue; }
+            "rctrl" => { modifiers.push("RCtrl".to_string()); continue; }
+            "lshift" => { modifiers.push("LShift".to_string()); continue; }
+            "rshift" => { modifiers.push("RShift".to_string()); continue; }
+            "space" => "Space".to_string(),
+            "enter" | "return" => "Enter".to_string(),
+            "escape" | "esc" => "Esc".to_string(),
+            "backspace" | "bksp" => "Bksp".to_string(),
+            "tab" => "Tab".to_string(),
+            "comma" => ",".to_string(),
+            "period" | "dot" => ".".to_string(),
+            "slash" => "/".to_string(),
+            "minus" => "-".to_string(),
+            "equals" | "equal" => "=".to_string(),
+            "semicolon" => ";".to_string(),
+            "apostrophe" => "'".to_string(),
+            "lbracket" | "bracket_left" => "[".to_string(),
+            "rbracket" | "bracket_right" => "]".to_string(),
+            "backslash" => "\\".to_string(),
+            "grave" | "~" => "`".to_string(),
+            "up" => "Up".to_string(),
+            "down" => "Down".to_string(),
+            "left" => "Left".to_string(),
+            "right" => "Right".to_string(),
+            "insert" | "ins" => "Ins".to_string(),
+            "home" | "hm" => "Hm".to_string(),
+            "pgup" | "pgu" => "PgU".to_string(),
+            "delete" | "del" => "Del".to_string(),
+            "end" => "End".to_string(),
+            "pgdn" | "pgd" => "PgD".to_string(),
+            "print" | "sysrq" | "prt" => "Prt".to_string(),
+            "scrolllock" | "scr" => "Scr".to_string(),
+            "pause" | "pse" => "Pse".to_string(),
+            "mouse1" => "Mouse1".to_string(),
+            "mouse2" => "Mouse2".to_string(),
+            "mouse3" => "Mouse3".to_string(),
+            "mwheel_up" | "scroll up" => "Scroll Up".to_string(),
+            "mwheel_down" | "scroll down" => "Scroll Down".to_string(),
+            "np_add" | "num+" => "n+".to_string(),
+            "np_subtract" | "num-" => "n-".to_string(),
+            "np_multiply" | "num*" => "n*".to_string(),
+            "np_divide" | "num/" => "n/".to_string(),
+            "np_period" | "num." => "n.".to_string(),
+            "np_enter" | "nent" => "nent".to_string(),
+            s if s.starts_with("np_") && s.len() > 3 => format!("n{}", &s[3..]),
             s if s.starts_with("np") && s.len() > 2 => format!("n{}", &s[2..]),
-            "up" => "↑".to_string(), "down" => "↓".to_string(), "left" => "←".to_string(), "right" => "→".to_string(),
+            s if s.starts_with("num") && s.len() == 4 && s[3..].chars().all(|c| c.is_ascii_digit()) => format!("n{}", &s[3..]),
+            s if s.starts_with('f') && s.len() >= 2 && s[1..].chars().all(|c| c.is_ascii_digit()) => s.to_uppercase(),
             other => other.to_string(),
         };
-        parts.push(mapped);
+        keys.push(mapped);
     }
-    parts.join("+")
+    modifiers.extend(keys);
+    modifiers.join("+")
 }
 
 fn parse_actionmaps(path: &str) -> DashMap<String, String> {
@@ -341,9 +461,7 @@ fn parse_actionmaps(path: &str) -> DashMap<String, String> {
 
 fn get_sc_defaults() -> DashMap<String, String> {
     let m = DashMap::new();
-    let mut md_path = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("."));
-    md_path.pop(); // Remove executable name
-    md_path.push("Star_Citizen_Default_Keybinds.md");
+    let md_path = get_plugin_dir().join("Star_Citizen_Default_Keybinds.md");
 
     if let Ok(content) = std::fs::read_to_string(&md_path) {
         for line in content.lines() {
@@ -351,13 +469,13 @@ fn get_sc_defaults() -> DashMap<String, String> {
             if parts.len() >= 4 {
                 let key = parts[2].trim().replace("`", "");
                 let internal_id = parts[3].trim().replace("`", "");
-                if !internal_id.is_empty() && internal_id != "Internal ID" && !internal_id.starts_with("---") {
-                    // Don't run convert_sc_input here because the MD file contains human readable keys that don't match the convert_sc_input expectations. Wait, actually I should just put the literal expected output in the MD file, OR update convert_sc_input.
-                    // Wait, the original get_sc_defaults inserted literal linux keys like "F1", "Num 1", "LAlt+H".
-                    // The markdown file contains things like `lalt+h`, `num1`, `f1`, `esc`.
-                    // convert_sc_input handles things like `lalt+h` -> `LAlt+H`, so I SHOULD use it.
+                // Skip header and Markdown alignment separator rows (e.g. --- or :---)
+                let is_separator = internal_id.trim_matches(|c| c == '-' || c == ':').is_empty();
+                if !internal_id.is_empty() && internal_id != "Internal ID" && !is_separator {
                     let mapped_key = convert_sc_input(&key);
-                    m.insert(internal_id, mapped_key);
+                    if !mapped_key.is_empty() {
+                        m.insert(internal_id, mapped_key);
+                    }
                 }
             }
         }
@@ -373,6 +491,29 @@ fn check_input_group() -> bool { if let Ok(out) = std::process::Command::new("gr
 fn check_udev_rules() -> bool { std::path::Path::new("/etc/udev/rules.d/99-uinput.rules").exists() }
 fn check_executable_bit() -> bool { if let Ok(exe) = std::env::current_exe() { if let Ok(meta) = std::fs::metadata(exe) { use std::os::unix::fs::PermissionsExt; return meta.permissions().mode() & 0o111 != 0; } } false }
 
+/// Detects the host distro's package manager and returns distro-appropriate install commands
+/// for the Dependencies tab's COPY boxes (kdialog/zenity and ImageMagick).
+fn detect_install_commands() -> (&'static str, &'static str, &'static str) {
+    let has_bin = |name: &str| {
+        std::process::Command::new("which")
+            .arg(name)
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    };
+    if has_bin("pacman") {
+        ("pacman", "sudo pacman -S kdialog zenity", "sudo pacman -S imagemagick")
+    } else if has_bin("apt-get") {
+        ("apt", "sudo apt install kdialog zenity", "sudo apt install imagemagick")
+    } else if has_bin("dnf") {
+        ("dnf", "sudo dnf install kdialog zenity", "sudo dnf install ImageMagick")
+    } else if has_bin("zypper") {
+        ("zypper", "sudo zypper install kdialog zenity", "sudo zypper install ImageMagick")
+    } else {
+        ("unknown", "Install kdialog or zenity via your package manager", "Install imagemagick via your package manager")
+    }
+}
+
 async fn perform_scan() -> serde_json::Value {
     let k_out = Command::new("which").arg("kdialog").output().await;
     let z_out = Command::new("which").arg("zenity").output().await;
@@ -381,6 +522,8 @@ async fn perform_scan() -> serde_json::Value {
     let input_grp = check_input_group();
     let udev_r = check_udev_rules();
     let exec_b = check_executable_bit();
+    let distro = detect_linux_distro();
+    let (pkg_mgr, cmd_kdialog, cmd_magick) = detect_install_commands();
 
     let kdialog = k_out.as_ref().map(|o| o.status.success()).unwrap_or(false);
     let zenity = z_out.as_ref().map(|o| o.status.success()).unwrap_or(false);
@@ -389,6 +532,7 @@ async fn perform_scan() -> serde_json::Value {
     let mut dep_logs = Vec::new();
     
     // Dependencies Logs
+    dep_logs.push(serde_json::json!({"text": format!("[DEP] Detected OS: {} (pkg: {})", distro, pkg_mgr)}));
     dep_logs.push(serde_json::json!({"text": format!("[DEP] Scanning kdialog/zenity... (kdialog: {}, zenity: {})", kdialog, zenity)}));
     if let Ok(o) = &k_out { if o.status.success() { dep_logs.push(serde_json::json!({"text": format!("[DEP] Output: {}", String::from_utf8_lossy(&o.stdout).trim())})); } }
     if let Ok(o) = &z_out { if o.status.success() { dep_logs.push(serde_json::json!({"text": format!("[DEP] Output: {}", String::from_utf8_lossy(&o.stdout).trim())})); } }
@@ -407,7 +551,15 @@ async fn perform_scan() -> serde_json::Value {
 
     serde_json::json!({
         "permissions": { "uinput_module": uinput_mod, "input_group": input_grp, "udev_rules": udev_r, "executable": exec_b, "logs": perm_logs },
-        "dependencies": { "kdialog": kdialog || zenity, "imagemagick": imagemagick, "uinput": uinput_mod, "logs": dep_logs }
+        "dependencies": {
+            "kdialog": kdialog || zenity,
+            "imagemagick": imagemagick,
+            "uinput": uinput_mod,
+            "distro": distro,
+            "pkg_manager": pkg_mgr,
+            "install_cmds": { "kdialog": cmd_kdialog, "imagemagick": cmd_magick },
+            "logs": dep_logs
+        }
     })
 }
 
@@ -426,6 +578,7 @@ pub struct PluginEngine {
     custom_ids: DashMap<String, String>,
     group_ids: DashMap<String, String>,
     task_kill_ids: DashMap<String, String>,
+    start_game_ids: DashMap<String, String>,
     stats_ids: DashMap<String, String>,
     avol_ids: DashMap<String, String>,
     swd_ids: DashMap<String, String>,
@@ -436,9 +589,27 @@ pub struct PluginEngine {
     mapping_active: Arc<std::sync::atomic::AtomicBool>,
     watcher_interval: Arc<std::sync::atomic::AtomicU64>,
     watcher_notify: Arc<tokio::sync::Notify>,
+    cached_scan: tokio::sync::RwLock<Option<(SystemTime, serde_json::Value)>>,
 }
 
 impl PluginEngine {
+    /// Returns a cached system scan if it is less than 5 seconds old (preventing startup scan bursts
+    /// when multiple buttons connect simultaneously), or performs a fresh scan when expired or forced.
+    async fn get_scan(&self, force: bool) -> serde_json::Value {
+        if !force {
+            let guard = self.cached_scan.read().await;
+            if let Some((ts, val)) = guard.as_ref() {
+                if ts.elapsed().unwrap_or(Duration::from_secs(999)) < Duration::from_secs(5) {
+                    return val.clone();
+                }
+            }
+        }
+        self.add_activity("SCAN", "Running system permissions & dependency scan.");
+        let fresh = perform_scan().await;
+        let mut guard = self.cached_scan.write().await;
+        *guard = Some((SystemTime::now(), fresh.clone()));
+        fresh
+    }
     fn add_activity(&self, cat: &str, msg: &str) {
         let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
         let formatted = format!("[{}] [INFO] [{}] {}", now, cat, msg);
@@ -454,13 +625,25 @@ impl PluginEngine {
 
     fn auto_detect_actionmaps(&self) -> Option<String> {
         self.add_activity("SCAN", "Automatic file search initiated.");
-        let home = std::env::var("HOME").unwrap_or_default();
-        let paths = vec![
-            format!("{}/.wine/drive_c/Program Files/Roberts Space Industries/StarCitizen/LIVE/user/client/0/Profiles/default/actionmaps.xml", home),
-            format!("{}/Games/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen/LIVE/user/client/0/Profiles/default/actionmaps.xml", home),
-            "/mnt/mydrive/star-citizen/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen/LIVE/user/client/0/Profiles/default/actionmaps.xml".to_string(),
-            "/mnt/mydrive/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen/LIVE/user/client/0/Profiles/default/actionmaps.xml".to_string(),
-        ];
+        let rel_xml = "drive_c/Program Files/Roberts Space Industries/StarCitizen/LIVE/user/client/0/Profiles/default/actionmaps.xml";
+        let mut paths: Vec<String> = Vec::new();
+
+        // Check configured SC install root first if already set
+        if let Some(root) = self.sc_root.get("root") {
+            let r = root.value();
+            if !r.is_empty() {
+                paths.push(format!("{}/{}", r.trim_end_matches('/'), rel_xml));
+            }
+        }
+
+        // Check common portable Linux Wine / LUG Helper / Lutris install locations
+        if let Some(home) = dirs::home_dir() {
+            let h = home.to_string_lossy();
+            paths.push(format!("{}/.wine/{}", h, rel_xml));
+            paths.push(format!("{}/Games/star-citizen/{}", h, rel_xml));
+            paths.push(format!("{}/Games/star-citizen/star-citizen/{}", h, rel_xml));
+        }
+
         for p in paths {
             self.add_activity("SCAN", &format!("Checking location: {}", p));
             if std::path::Path::new(&p).exists() {
@@ -468,7 +651,7 @@ impl PluginEngine {
                 return Some(p);
             }
         }
-        self.add_activity("SCAN", "Auto-detect found no files. Manual path required.");
+        self.add_activity("SCAN", "Auto-detect found no files. Set Install Root in Global Settings.");
         None
     }
 
@@ -494,6 +677,7 @@ impl PluginEngine {
             custom_ids: DashMap::new(),
             group_ids: DashMap::new(),
             task_kill_ids: DashMap::new(),
+            start_game_ids: DashMap::new(),
             stats_ids: DashMap::new(),
             avol_ids: DashMap::new(),
             swd_ids: DashMap::new(),
@@ -504,6 +688,7 @@ impl PluginEngine {
             mapping_active: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             watcher_interval: Arc::new(std::sync::atomic::AtomicU64::new(30)),
             watcher_notify: Arc::new(tokio::sync::Notify::new()),
+            cached_scan: tokio::sync::RwLock::new(None),
         };
 
         if !cached_root.is_empty() {
@@ -683,7 +868,7 @@ impl PluginEngine {
                 }
             }
             let now = SystemTime::now();
-            if let Some(mut last) = self.last_net_bytes.get_mut("nvme1n1_overall") {
+            if let Some(mut last) = self.last_net_bytes.get_mut("sys_disk_io") {
                 let (l_r, l_w, l_time) = *last;
                 let dur = now.duration_since(l_time).unwrap_or(Duration::from_secs(1)).as_secs_f64();
                 *last = (s_r, s_w, now);
@@ -693,7 +878,7 @@ impl PluginEngine {
                     stats["sys_io"] = serde_json::Value::String(format!("{} / {}", format_bytes(r_spd), format_bytes(w_spd)));
                 }
             } else {
-                self.last_net_bytes.insert("nvme1n1_overall".to_string(), (s_r, s_w, now));
+                self.last_net_bytes.insert("sys_disk_io".to_string(), (s_r, s_w, now));
             }
         }
         
@@ -827,15 +1012,6 @@ impl PluginEngine {
         }
         stats
     }
-    fn auto_detect_and_save(&self) {
-        if self.is_path_valid() { return; }
-        if let Some(detected) = self.auto_detect_actionmaps() {
-            log_to_file(&format!("Auto-detected actionmaps on action add: {}", detected), "INFO");
-            self.actionmaps_path.insert("path".into(), detected.clone());
-            save_path_to_cache(&detected);
-            self.reload_binds(true);
-        }
-    }
 }
 
 // ARCHITECTURE NOTE: JSON Override Mechanism for Buggy set_image(None)
@@ -844,7 +1020,7 @@ impl PluginEngine {
 // default PNG files and load them directly when an image override is cleared.
 fn get_default_icon_for_action(uuid: &str) -> String {
     log_to_file(&format!("Image manually restored/fallback triggered for action UUID: {}", uuid), "INFO");
-    let path = match uuid {
+    let rel_path = match uuid {
         "com.linuxcitizen.starcitizen.StartGame" => "Default_Icons/Penguin_Start_Star_Citizen.png",
         "com.linuxcitizen.starcitizen.CustomKey" => "Default_Icons/Penguin_Custom_Key_Bind.png",
         "com.linuxcitizen.starcitizen.CitizenKey" => "Default_Icons/Penguin_Citizen_Key_Bind.png",
@@ -853,8 +1029,9 @@ fn get_default_icon_for_action(uuid: &str) -> String {
         "com.linuxcitizen.starcitizen.ScrollWheelDial" => "Default_Icons/Penguin_Scroll_Wheel_Dial.png",
         _ => return "".to_string()
     };
-    
-    if let Ok(bytes) = std::fs::read(path) {
+
+    let full_path = get_plugin_dir().join(rel_path);
+    if let Ok(bytes) = std::fs::read(&full_path) {
         use base64::{Engine as _, engine::general_purpose};
         format!("data:image/png;base64,{}", general_purpose::STANDARD.encode(bytes))
     } else {
@@ -918,7 +1095,7 @@ impl InputWorker {
 fn simulate_sequence(device: &mut VirtualDevice, sequence: &str) {
     if sequence.is_empty() { return; }
     let mut pressed_keys = Vec::new(); 
-    let parts: Vec<&str> = sequence.split('+').collect();
+    let parts = split_key_sequence(sequence);
     
     for (i, part) in parts.iter().enumerate() { 
         if let Some(action) = map_label_to_info(part) { 
@@ -979,8 +1156,8 @@ async fn common_events(i: &Instance, p: &serde_json::Value, e: &Arc<PluginEngine
                 let _ = i.send_to_property_inspector(&serde_json::json!({"event":"updateAllResolvedBinds","payload":{"binds":map}})).await; 
             }
             "requestLogs" => {
-                let log_path = "/home/rainier/.config/opendeck/plugins/com.linuxcitizen.starcitizen.sdPlugin/plugin.log";
-                let log_size = if let Ok(meta) = std::fs::metadata(log_path) {
+                let log_path = get_log_path();
+                let log_size = if let Ok(meta) = std::fs::metadata(&log_path) {
                     let b = meta.len() as f64;
                     if b < 1024.0 { format!("{:.2} B", b) }
                     else if b < 1_048_576.0 { format!("{:.2} KB", b / 1024.0) }
@@ -988,7 +1165,7 @@ async fn common_events(i: &Instance, p: &serde_json::Value, e: &Arc<PluginEngine
                 } else {
                     "0.00 B".to_string()
                 };
-                let out = Command::new("tail").arg("-n").arg("2000").arg(log_path).output().await;
+                let out = Command::new("tail").arg("-n").arg("2000").arg(&log_path).output().await;
                 let logs = match out {
                     Ok(o) => {
                         if o.status.success() {
@@ -1002,9 +1179,9 @@ async fn common_events(i: &Instance, p: &serde_json::Value, e: &Arc<PluginEngine
                 let _ = i.send_to_property_inspector(&serde_json::json!({"event":"sendLogsToUI","payload":{"logs":logs,"size":log_size}})).await;
             }
             "deleteLog" => {
-                let log_path = "/home/rainier/.config/opendeck/plugins/com.linuxcitizen.starcitizen.sdPlugin/plugin.log";
-                let _ = std::fs::remove_file(log_path);
-                let _ = std::fs::File::create(log_path);
+                let log_path = get_log_path();
+                let _ = std::fs::remove_file(&log_path);
+                let _ = std::fs::File::create(&log_path);
                 e.add_activity("FILE", "Plugin log cleared and remade by user.");
                 let _ = i.send_to_property_inspector(&serde_json::json!({"event":"sendLogsToUI","payload":{"logs":"","size":"0.00 B"}})).await;
             }
@@ -1017,8 +1194,8 @@ async fn common_events(i: &Instance, p: &serde_json::Value, e: &Arc<PluginEngine
                 let _ = i.send_to_property_inspector(&serde_json::json!({"event":"updateAllResolvedBinds","payload":{"binds":map}})).await;
             }
             "requestPermissionsStatus" => {
-                e.add_activity("SCAN", "UI requested system permission scan.");
-                let s = perform_scan().await;
+                let force = p.get("payload").and_then(|v| v.get("force")).and_then(|v| v.as_bool()).unwrap_or(false);
+                let s = e.get_scan(force).await;
                 let _ = i.send_to_property_inspector(&serde_json::json!({"event":"updatePermissionsUI","payload":s["permissions"]})).await;
             }
             "requestPermissionsDetails" => {
@@ -1080,25 +1257,28 @@ async fn common_events(i: &Instance, p: &serde_json::Value, e: &Arc<PluginEngine
                     }
                 })).await;
             }            "requestDependencyStatus" => {
-                e.add_activity("SCAN", "UI requested dependency scan.");
-                let s = perform_scan().await;
+                let force = p.get("payload").and_then(|v| v.get("force")).and_then(|v| v.as_bool()).unwrap_or(false);
+                let s = e.get_scan(force).await;
                 let _ = i.send_to_property_inspector(&serde_json::json!({"event":"updateDependencyStatus","payload":s["dependencies"]})).await;
             }
             "requestDependencyDetails" => {
                 let target = p.get("payload").and_then(|v| v.get("target")).and_then(|v| v.as_str()).unwrap_or("");
                 let (output, explanation, found) = match target {
                     "kdialog" => {
-                        let out = Command::new("which").arg("kdialog").output().await;
-                        let out_str = out.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+                        let k_out = Command::new("which").arg("kdialog").output().await;
+                        let z_out = Command::new("which").arg("zenity").output().await;
+                        let k_str = k_out.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+                        let z_str = z_out.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+                        let out_str = if !k_str.is_empty() { k_str } else { z_str };
                         let found = !out_str.is_empty();
-                        let exp = if found { "kdialog found. The plugin can open file picker dialogs." } else { "kdialog not found. File picker will not work. Install with pacman -S kdialog." };
+                        let exp = if found { "File dialog tool found. The plugin can open file/folder pickers." } else { "Neither kdialog nor zenity found. Install one via your distro's package manager." };
                         (out_str, exp, found)
                     },
                     "imagemagick" => {
                         let out = Command::new("which").arg("convert").output().await;
                         let out_str = out.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
                         let found = !out_str.is_empty();
-                        let exp = if found { "imagemagick found. Icon resizing and processing is enabled." } else { "imagemagick not found. Install with pacman -S imagemagick." };
+                        let exp = if found { "ImageMagick found. Icon resizing and processing is enabled." } else { "ImageMagick not found. Install 'imagemagick' via your distro's package manager." };
                         (out_str, exp, found)
                     },
                     "uinput" => {
@@ -1132,10 +1312,11 @@ async fn common_events(i: &Instance, p: &serde_json::Value, e: &Arc<PluginEngine
                 let root_valid = e.is_root_valid();
                 let path = e.actionmaps_path.get("path").map(|r| r.value().clone()).unwrap_or_default();
                 let root = e.sc_root.get("root").map(|r| r.value().clone()).unwrap_or_default();
+                let wine_bin = resolve_wine_command(&root);
                 if valid && p.get("payload").and_then(|v| v.get("manual")).and_then(|v| v.as_bool()).unwrap_or(false) {
                     e.add_activity("FILE", &format!("Path validated: {}", path));
                 }
-                let _ = i.send_to_property_inspector(&serde_json::json!({"event":"updatePathStatus","payload":{"valid":valid, "root_valid": root_valid, "path": path, "root": root}})).await;
+                let _ = i.send_to_property_inspector(&serde_json::json!({"event":"updatePathStatus","payload":{"valid":valid, "root_valid": root_valid, "path": path, "root": root, "wine_bin": wine_bin}})).await;
             }
             "openFilePicker" => {
                 e.add_activity("FILE", "Opening system file picker...");
@@ -1163,11 +1344,6 @@ async fn common_events(i: &Instance, p: &serde_json::Value, e: &Arc<PluginEngine
                     if !path.is_empty() { 
                         let _ = i.send_to_property_inspector(&serde_json::json!({"event": "folderPickerResult", "payload": { "path": path }})).await; 
                     } 
-                }
-            }
-            "logMessage" => {
-                if let Some(msg) = p.get("payload").and_then(|v| v.get("message")).and_then(|v| v.as_str()) {
-                    e.add_activity("UI", msg);
                 }
             }
             _ => {}
@@ -1407,7 +1583,7 @@ async fn update_stat_button_ui(i: &Instance, s: &StatisticsSettings, stats: &ser
         return Ok(());
     }
 
-    let mut val = match s.display_stat.as_str() { 
+    let val = match s.display_stat.as_str() { 
         "Uptime" => stats["uptime"].as_str().unwrap_or("--").to_string(), 
         "AllRAM" => format!("{}/{}/{}", stats["memory"].as_str().unwrap_or("--"), stats["sys_ram_gb"].as_str().unwrap_or("--"), stats["total_ram_gb"].as_f64().unwrap_or(32.0)), 
         "CPUTemp" => stats["cpu_temp"].as_str().unwrap_or("--").to_string(), 
@@ -1435,7 +1611,7 @@ async fn update_stat_button_ui(i: &Instance, s: &StatisticsSettings, stats: &ser
         "ServerPing" => "SRV PING",
         "GPUVRAM" => "GPU VRAM",
         "GameIO" => "SC IO (R/W)",
-        "SysIO" => "2TB IO (R/W)",
+        "SysIO" => "SYS IO (R/W)",
         _ => s.display_stat.as_str()
     };
     
@@ -1534,7 +1710,7 @@ impl Action for AppVolumeAction {
                 }
                 return Ok(());
             }
-            if event != "logMessage" && event != "syncDial" { log_to_file(&format!("Received event on AppVolume action: {}", event), "INFO"); }
+            if event != "logMessage" { log_to_file(&format!("Received event on AppVolume action: {}", event), "INFO"); }
         }
         common_events(i, p, &self.engine).await
     }
@@ -1705,6 +1881,9 @@ impl Action for ScrollWheelAction {
         }
         Ok(())
     }
+    async fn send_to_plugin(&self, i: &Instance, _: &Self::Settings, p: &serde_json::Value) -> OpenActionResult<()> {
+        common_events(i, p, &self.engine).await
+    }
 }
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
@@ -1728,7 +1907,7 @@ impl Action for StartGameAction {
     type Settings = StartGameSettings;
 
     async fn will_appear(&self, i: &Instance, s: &Self::Settings) -> OpenActionResult<()> {
-        let assigned = self.engine.assign_id(&i.instance_id, "STR", &self.engine.task_kill_ids);
+        let assigned = self.engine.assign_id(&i.instance_id, "STR", &self.engine.start_game_ids);
         let mut cur = s.clone(); cur.instance_id = i.instance_id.clone();
         if cur.identifier != assigned { cur.identifier = assigned.clone(); let _ = i.set_settings(&cur).await; }
         let _ = i.send_to_property_inspector(&cur).await; if !s.img_default.is_empty() { let _ = i.set_image(Some(s.img_default.clone()), Some(0)).await; } else { let def = get_default_icon_for_action(Self::UUID); if !def.is_empty() { let _ = i.set_image(Some(def), Some(0)).await; } } Ok(())
@@ -1739,7 +1918,7 @@ impl Action for StartGameAction {
         Ok(())
     }
     async fn will_disappear(&self, i: &Instance, _: &Self::Settings) -> OpenActionResult<()> {
-        self.engine.task_kill_ids.remove(&i.instance_id); Ok(())
+        self.engine.start_game_ids.remove(&i.instance_id); Ok(())
     }
     
     async fn key_up(&self, i: &Instance, s: &Self::Settings) -> OpenActionResult<()> {
@@ -1763,35 +1942,32 @@ impl Action for StartGameAction {
             return Ok(()); 
         }
 
-        let root = self.engine.sc_root.get("root").map(|r| r.value().clone()).unwrap_or_else(|| "/mnt/mydrive/star-citizen/star-citizen".to_string());
-        
-        self.engine.add_activity("LAUNCH", "Direct RSI Launcher initialization triggered.");
-        
-        // Find wine binary dynamically in runners directory
-        let wine_bin = match find_wine_in_runners(&root) {
-            Some(p) => p,
-            None => {
-                let fallback = format!("{}/runners/lug-wine-tkg-git-11.5-1/bin/wine", root);
-                log_to_file(&format!("Wine not found via search, falling back to: {}", fallback), "WARN");
-                fallback
-            }
-        };
+        let root = self.engine.sc_root.get("root").map(|r| r.value().clone()).unwrap_or_default();
+        if root.is_empty() {
+            let msg = "Star Citizen Install Root is not configured. Open Settings -> Global to select it.";
+            self.engine.add_activity("LAUNCH", msg);
+            log_to_file(msg, "ERROR");
+            return Ok(());
+        }
 
+        self.engine.add_activity("LAUNCH", "Direct RSI Launcher initialization triggered.");
+
+        // Dynamically resolve Wine from the install's runners directory, falling back to system PATH `wine`
+        let wine_bin = resolve_wine_command(&root);
         let prefix = &root;
         let launcher_exe = "C:\\Program Files\\Roberts Space Industries\\RSI Launcher\\RSI Launcher.exe";
 
-        match std::process::Command::new(wine_bin)
+        match std::process::Command::new(&wine_bin)
             .env("WINEPREFIX", prefix)
             .arg(launcher_exe)
             .spawn() 
         {
             Ok(child) => {
-                let msg = format!("RSI Launcher started directly. PID: {}", child.id());
+                let msg = format!("RSI Launcher started via {}. PID: {}", wine_bin, child.id());
                 self.engine.add_activity("LAUNCH", &msg);
-                log_to_file(&msg, "INFO");
             },
             Err(e) => {
-                let msg = format!("Direct launch failed: {}", e);
+                let msg = format!("Direct launch failed using '{}': {}", wine_bin, e);
                 self.engine.add_activity("LAUNCH", "Critical: Failed to spawn wine process.");
                 log_to_file(&msg, "ERROR");
             }
@@ -1884,7 +2060,6 @@ async fn main() -> OpenActionResult<()> {
                     log_to_file("WATCHER: Resetting timer due to configuration change.", "INFO");
                 }
                 _ = tokio::time::sleep(Duration::from_secs(secs)) => {
-                    loop_engine.add_activity("WATCHER", &format!("Scheduled re-scan (Interval: {}s).", secs));
                     loop_engine.reload_binds(false);
                 }
             }

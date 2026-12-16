@@ -10,7 +10,7 @@
             padding: 4px 6px !important;
         }
 
-        .kill-status-container {
+        .launch-status-container {
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -110,7 +110,7 @@
             </div>
         </div>
 
-        <div class="kill-status-container">
+        <div class="launch-status-container">
             <div id="game-status" class="status-badge">Detecting Game...</div>
             
             <div class="os-info-row">
@@ -124,8 +124,8 @@
             <div class="cmd-block">
                 <span class="cmd-label">Launch Command:</span>
                 <div class="cmd-row">
-                    <div class="cmd-preview" id="kill-cmd">env WINEPREFIX="/mnt/mydrive/star-citizen/star-citizen" wine "RSI Launcher.exe"</div>
-                    <button class="btn-compact" onclick="copyCommand()">COPY</button>
+                    <div class="cmd-preview" id="launch-cmd">Not configured — set Install Root in Settings → Global</div>
+                    <button class="btn-compact" onclick="copyCommand(event)">COPY</button>
                 </div>
             </div>
         </div>

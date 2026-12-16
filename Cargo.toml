@@ -20,18 +20,6 @@ tokio = { version = "1.51.0", features = ["full"] }
 # Primary backend for simulating low-level uinput keyboard events (critical for Star Citizen Numpad codes)
 mouse-keyboard-input = "0.9.1"
 
-# POSIX bindings used for system-level signals or low-level OS operations
-nix = "0.28.0"
-
-# Handling termination signals cleanly
-signal-hook-registry = "1.4.8"
-
-# Utilities for working with asynchronous futures in Rust
-futures-util = "0.3.32"
-
-# Alternate input simulation library (specifically configured with libei for Wayland testing)
-enigo = { version = "0.2.0", default-features = false, features = ["libei"] }
-
 # Formatting dates and times for the detailed debug logs
 chrono = "0.4.38"
 
@@ -39,5 +27,3 @@ chrono = "0.4.38"
 dashmap = "6.1.0"
 base64 = "0.22.1"
 dirs = "6.0.0"
-
-# Add any other dependencies from your original Cargo.toml

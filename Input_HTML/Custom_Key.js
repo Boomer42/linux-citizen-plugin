@@ -61,7 +61,11 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
         if (data.event === "didReceiveSettings") {
             const settings = data.payload.settings;
             if (settings && settings.key) {
-                currentSequence = settings.key.split('+').filter(k => k.length > 0);
+                currentSequence = settings.key
+                    .replace(/\bn\+(?=\+|$)/gi, 'n__PLUS__')
+                    .split('+')
+                    .map(k => k.trim().replace(/n__PLUS__/gi, 'n+'))
+                    .filter(k => k.length > 0);
                 sequenceHistory = [];
                 sequenceFuture = [];
                 
@@ -303,46 +307,47 @@ function updateVisuals() {
 function applySelection() {
     if (!websocket) return;
     const seqStr = currentSequence.join('+');
+    const newSettings = {
+        ...(SettingsManager.lastSettings || {}),
+        key: seqStr,
+        identifier: document.getElementById('action-id-display').innerText,
+        instance_id: SettingsManager.lastSettings?.instance_id || ""
+    };
 
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
-        payload: { 
-            key: seqStr,
-            identifier: document.getElementById('action-id-display').innerText,
-            instance_id: SettingsManager.lastSettings?.instance_id || ""
-        }
+        payload: newSettings
     }));
     
     const headerDisplay = document.getElementById('header-key-display');
     if (headerDisplay) headerDisplay.innerText = seqStr.length > 0 ? getFormattedSequenceString(currentSequence) : "None";
     
     lockUI();
-    SettingsManager.updateUI({ 
-        key: seqStr,
-        instance_id: SettingsManager.lastSettings?.instance_id || "",
-        identifier: document.getElementById('action-id-display').innerText
-    });
+    SettingsManager.updateUI(newSettings);
 }
 
 function clearSelection() {
     currentSequence = [];
     unlockUI();
+    const newSettings = {
+        ...(SettingsManager.lastSettings || {}),
+        key: "",
+        identifier: document.getElementById('action-id-display').innerText,
+        instance_id: SettingsManager.lastSettings?.instance_id || ""
+    };
+
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
-        payload: { key: "", identifier: document.getElementById('action-id-display').innerText }
+        payload: newSettings
     }));
     
     const headerDisplay = document.getElementById('header-key-display');
     if (headerDisplay) headerDisplay.innerText = "None";
 
     updateVisuals();
-    SettingsManager.updateUI({ 
-        key: "",
-        instance_id: SettingsManager.lastSettings?.instance_id || "",
-        identifier: document.getElementById('action-id-display').innerText
-    });
+    SettingsManager.updateUI(newSettings);
 }
 
 function lockUI() {

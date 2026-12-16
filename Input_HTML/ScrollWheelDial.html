@@ -143,6 +143,10 @@
                     
                     SettingsManager.updateUI(s);
                 }
+
+                if (data.event === "sendToPropertyInspector") {
+                    SettingsManager.handlePluginMessage(data);
+                }
             };
         }
 
@@ -153,15 +157,24 @@
         function saveSensitivity(val) {
             if (!websocket) return;
             const newSettings = { 
+                ...(lastSettings || {}),
+                ...(SettingsManager.lastSettings || {}),
                 sensitivity: parseInt(val), 
                 identifier: document.getElementById('action-id-display').innerText, 
-                instance_id: lastSettings?.instance_id || "" 
+                instance_id: SettingsManager.lastSettings?.instance_id || lastSettings?.instance_id || "" 
             };
             
             websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
-            lastSettings = { ...lastSettings, ...newSettings };
+            lastSettings = newSettings;
             SettingsManager.updateUI(lastSettings);
         }
+
+        window.onSettingsOpened = () => {
+            document.querySelector('.vol-status-container').style.opacity = '0.1';
+        };
+        window.onSettingsClosed = () => {
+            document.querySelector('.vol-status-container').style.opacity = '1';
+        };
     </script>
 </body>
 </html>

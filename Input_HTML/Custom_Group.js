@@ -215,9 +215,18 @@ function getDragAfterElement(container, y) {
     }, { offset: Number.NEGATIVE_INFINITY }).element;
 }
 
+function splitKeySequence(seqStr) {
+    if (!seqStr) return [];
+    return seqStr
+        .replace(/\bn\+(?=\+|$)/gi, 'n__PLUS__')
+        .split('+')
+        .map(k => k.trim().replace(/n__PLUS__/gi, 'n+'))
+        .filter(k => k.length > 0);
+}
+
 function getFormattedSequenceString(seqStr) {
     if (!seqStr) return "";
-    const seqArray = seqStr.split('+').filter(k => k.length > 0);
+    const seqArray = splitKeySequence(seqStr);
     let renderShift = false;
     let renderCaps = false;
     return seqArray.map(key => {
@@ -355,7 +364,7 @@ function getCitizenName(id) {
  */
 function openKeyboardModal(index) {
     editingIndex = index;
-    localSequence = groupEntries[index].key.split('+').filter(k => k.length > 0);
+    localSequence = splitKeySequence(groupEntries[index].key);
     document.getElementById('keyboard-modal').classList.add('active');
     updateModalKeyboard();
     updateModalDisplay();
@@ -650,20 +659,18 @@ function updateModalDisplay() {
  */
 function saveSettings() {
     if (!websocket) return;
-    websocket.send(JSON.stringify({
-        event: "setSettings",
-        context: pluginUUID,
-        payload: {
-            entries: groupEntries,
-            identifier: document.getElementById('action-id-display').innerText,
-            instance_id: SettingsManager.lastSettings?.instance_id || actionInfo?.instance_id || ""
-        }
-    }));
-    SettingsManager.updateUI({
+    const newSettings = {
+        ...(SettingsManager.lastSettings || {}),
         entries: groupEntries,
         identifier: document.getElementById('action-id-display').innerText,
         instance_id: SettingsManager.lastSettings?.instance_id || actionInfo?.instance_id || ""
-    });
+    };
+    websocket.send(JSON.stringify({
+        event: "setSettings",
+        context: pluginUUID,
+        payload: newSettings
+    }));
+    SettingsManager.updateUI(newSettings);
 }
 
 function applyMacro() {

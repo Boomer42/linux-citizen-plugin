@@ -1,21 +1,15 @@
 /**
- * Task_Kill.js - v1.0
+ * Start_Game.js
  * 
- * Welcome, Citizen! This is the Logic Engine for the Star Citizen Force Kill utility.
+ * Logic Engine for the Start Star Citizen launcher action.
  * 
  * WHAT DOES THIS DO?
- * This script provides the user interface for the emergency process terminator.
- * If Star Citizen freezes or becomes unresponsive, this utility sends a signal 
- * to the Linux kernel to immediately stop the game.
- * 
- * FOR NON-CODERS:
- * - It monitors if the game is running so you don't have to check.
- * - It shows you exactly what command will be run (`pkill -9`).
- * - It allows you to copy that command if you need to run it manually.
+ * Monitors whether Star Citizen is running and previews/copies the exact Wine command
+ * resolved from your configured Install Root in Global Settings.
  * 
  * FOR FUTURE AIs:
- * - Periodic polling of game status via 'requestGameStatus'.
- * - Synchronizes with the Rust backend's Command spawn logic.
+ * - Polls game status via 'requestGameStatus' and fetches resolved root/wine binary via 'requestPathStatus'.
+ * - Synchronizes with StartGameAction in the Rust backend.
  */
 
 let websocket = null;
@@ -38,8 +32,10 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
     websocket.onopen = () => {
         // Register this utility with the hardware.
         websocket.send(JSON.stringify({ event: inRegisterEvent, uuid: inPropertyInspectorUUID }));
-        // Get existing hardware IDs.
+        // Get existing hardware IDs and global paths.
         websocket.send(JSON.stringify({ event: "getSettings", context: inPropertyInspectorUUID }));
+        websocket.send(JSON.stringify({ event: "getGlobalSettings", context: inPropertyInspectorUUID }));
+        SettingsManager.sendMessageToPlugin("requestPathStatus");
         
         // Setup initial status and a 3-second refresh loop.
         requestGameStatus();
@@ -49,7 +45,7 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
     websocket.onmessage = (event) => {
         const data = JSON.parse(event.data);
         
-        // didReceiveSettings handles assigned IDs (like TKL-01).
+        // didReceiveSettings handles assigned IDs (like STR-00).
         if (data.event === "didReceiveSettings") {
             const s = data.payload.settings;
             lastSettings = s;
@@ -58,6 +54,15 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
                 if (el) el.innerText = s.identifier;
             }
             SettingsManager.updateUI(s);
+        }
+
+        if (data.event === "didReceiveGlobalSettings") {
+            const gs = data.payload?.settings || {};
+            const root = gs.sc_root || gs.scRoot;
+            if (root) {
+                SC_ROOT = root;
+                updatePreview();
+            }
         }
 
         // handlePluginMessage routes live status updates.
@@ -74,6 +79,11 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
             }
             if (ev === "updateSystemOS") {
                 document.getElementById('detected-os').innerText = pl.os;
+            }
+            if (ev === "updatePathStatus" && pl) {
+                if (pl.root !== undefined) SC_ROOT = pl.root;
+                if (pl.wine_bin) WINE_BIN = pl.wine_bin;
+                updatePreview();
             }
         }
     };
@@ -107,27 +117,35 @@ function updateStatusUI(running) {
         badge.className = "status-badge status-stopped";
     }
 }
-let SC_ROOT = "/mnt/mydrive/star-citizen/star-citizen";
+let SC_ROOT = "";
+let WINE_BIN = "wine";
 
 function getLaunchCommand() {
-    return `env WINEPREFIX="${SC_ROOT}" "${SC_ROOT}/runners/lug-wine-tkg-git-11.5-1/bin/wine" "C:\\Program Files\\Roberts Space Industries\\RSI Launcher\\RSI Launcher.exe"`;
+    if (!SC_ROOT) {
+        return "Not configured — set Install Root in Settings → Global";
+    }
+    const wineQuoted = WINE_BIN === "wine" ? "wine" : `"${WINE_BIN}"`;
+    return `env WINEPREFIX="${SC_ROOT}" ${wineQuoted} "C:\\Program Files\\Roberts Space Industries\\RSI Launcher\\RSI Launcher.exe"`;
 }
 
 /**
  * Copies the executable Linux command to the clipboard for manual use.
  */
-function copyCommand() {
+function copyCommand(ev) {
+    if (!SC_ROOT) return;
     const cmd = getLaunchCommand();
     navigator.clipboard.writeText(cmd);
     
-    const btn = event.target;
-    const oldText = btn.innerText;
-    btn.innerText = "COPIED!";
-    setTimeout(() => btn.innerText = oldText, 2000);
+    const btn = ev?.target;
+    if (btn) {
+        const oldText = btn.innerText;
+        btn.innerText = "COPIED!";
+        setTimeout(() => btn.innerText = oldText, 2000);
+    }
 }
 
 function updatePreview() {
-    const preview = document.getElementById('kill-cmd');
+    const preview = document.getElementById('launch-cmd');
     if (preview) {
         const cmd = getLaunchCommand();
         preview.innerText = cmd;
@@ -153,8 +171,9 @@ window.addEventListener('message', (event) => {
         }
     }
 
-    if (data.event === "updatePathStatus" && data.payload && data.payload.root) {
-        SC_ROOT = data.payload.root;
+    if (data.event === "updatePathStatus" && data.payload) {
+        if (data.payload.root !== undefined) SC_ROOT = data.payload.root;
+        if (data.payload.wine_bin) WINE_BIN = data.payload.wine_bin;
         updatePreview();
     }
 });
@@ -163,8 +182,8 @@ window.copyCommand = copyCommand;
 
 // Standard dimming when settings are active.
 window.onSettingsOpened = () => {
-    document.querySelector('.kill-status-container').style.opacity = '0.1';
+    document.querySelector('.launch-status-container').style.opacity = '0.1';
 };
 window.onSettingsClosed = () => {
-    document.querySelector('.kill-status-container').style.opacity = '1';
+    document.querySelector('.launch-status-container').style.opacity = '1';
 };

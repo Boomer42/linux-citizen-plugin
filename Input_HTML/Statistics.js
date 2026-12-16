@@ -202,14 +202,16 @@ function updateStatsUI(stats) {
 function saveDisplayStat(val) {
     if (!websocket) return;
     
-    // Maintain layout_order to prevent wipes
+    // Maintain layout_order and custom icons to prevent wipes
     const grid = document.getElementById('stats-grid');
     const order = grid ? [...grid.querySelectorAll('.stat-card')].map(card => card.id) : [];
 
     const newSettings = { 
+        ...(lastSettings || {}),
+        ...(typeof SettingsManager !== 'undefined' ? (SettingsManager.lastSettings || {}) : {}),
         display_stat: val, 
         identifier: document.getElementById('action-id-display').innerText,
-        instance_id: lastSettings?.instance_id || "",
+        instance_id: SettingsManager?.lastSettings?.instance_id || lastSettings?.instance_id || "",
         layout_order: order
     };
 
@@ -221,7 +223,7 @@ function saveDisplayStat(val) {
 
     // Elgato does not echo setSettings back to the sender.
     // We must manually propagate the change to our iframes (e.g. Local.html).
-    lastSettings = { ...lastSettings, ...newSettings };
+    lastSettings = newSettings;
     if (typeof SettingsManager !== 'undefined') {
         SettingsManager.updateUI(lastSettings);
     }
@@ -236,17 +238,26 @@ function saveLayoutOrder() {
     if (!websocket) return;
     const grid = document.getElementById('stats-grid');
     const order = [...grid.querySelectorAll('.stat-card')].map(card => card.id);
-    
+
+    const newSettings = {
+        ...(lastSettings || {}),
+        ...(typeof SettingsManager !== 'undefined' ? (SettingsManager.lastSettings || {}) : {}),
+        display_stat: document.getElementById('display_stat').value,
+        identifier: document.getElementById('action-id-display').innerText,
+        instance_id: SettingsManager?.lastSettings?.instance_id || lastSettings?.instance_id || "",
+        layout_order: order
+    };
+
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
-        payload: {
-            display_stat: document.getElementById('display_stat').value,
-            identifier: document.getElementById('action-id-display').innerText,
-            instance_id: lastSettings?.instance_id || "",
-            layout_order: order
-        }
+        payload: newSettings
     }));
+
+    lastSettings = newSettings;
+    if (typeof SettingsManager !== 'undefined') {
+        SettingsManager.updateUI(lastSettings);
+    }
 }
 
 // Dim the HUD when settings tabs are open for better readability.

@@ -266,7 +266,6 @@
         function fetchApps() {
             if (!websocket) return;
             websocket.send(JSON.stringify({ event: "sendToPlugin", context: pluginUUID, payload: { event: "requestPlayingApplications" } }));
-            websocket.send(JSON.stringify({ event: "sendToPlugin", context: pluginUUID, payload: { event: "syncDial" } }));
         }
 
         let isDraggingSlider = false;
@@ -365,7 +364,7 @@
         }
 
         function updateToggles() {
-            if (!lastSettings) return;
+            if (!lastSettings && !SettingsManager.lastSettings) return;
             const t = document.getElementById('show-title-chk').checked;
             const v = document.getElementById('show-vol-chk').checked;
             
@@ -375,21 +374,33 @@
             if (v) document.getElementById('lbl-show-vol').classList.add('active');
             else document.getElementById('lbl-show-vol').classList.remove('active');
 
-            const newSettings = { ...lastSettings, show_title: t, show_vol: v };
+            const newSettings = {
+                ...(lastSettings || {}),
+                ...(SettingsManager.lastSettings || {}),
+                show_title: t,
+                show_vol: v
+            };
             websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
             lastSettings = newSettings;
             SettingsManager.updateUI(lastSettings);
-            websocket.send(JSON.stringify({ event: "sendToPlugin", context: pluginUUID, payload: { event: "syncDial" } }));
         }
 
         function setApp() {
             if (!selectedApp) return;
             const t = document.getElementById('show-title-chk').checked;
             const v = document.getElementById('show-vol-chk').checked;
-            const newSettings = { application_name: selectedApp, identifier: document.getElementById('action-id-display').innerText, instance_id: lastSettings?.instance_id || "", show_title: t, show_vol: v };
+            const newSettings = {
+                ...(lastSettings || {}),
+                ...(SettingsManager.lastSettings || {}),
+                application_name: selectedApp,
+                identifier: document.getElementById('action-id-display').innerText,
+                instance_id: SettingsManager.lastSettings?.instance_id || lastSettings?.instance_id || "",
+                show_title: t,
+                show_vol: v
+            };
 
             websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
-            lastSettings = { ...lastSettings, ...newSettings };
+            lastSettings = newSettings;
             SettingsManager.updateUI(lastSettings);
             lockUI(selectedApp);
             fetchApps(); 
@@ -399,9 +410,18 @@
             selectedApp = "";
             const t = document.getElementById('show-title-chk').checked;
             const v = document.getElementById('show-vol-chk').checked;
-            const newSettings = { application_name: "", default_volume: 100.0, identifier: document.getElementById('action-id-display').innerText, instance_id: lastSettings?.instance_id || "", show_title: t, show_vol: v };
+            const newSettings = {
+                ...(lastSettings || {}),
+                ...(SettingsManager.lastSettings || {}),
+                application_name: "",
+                default_volume: 100.0,
+                identifier: document.getElementById('action-id-display').innerText,
+                instance_id: SettingsManager.lastSettings?.instance_id || lastSettings?.instance_id || "",
+                show_title: t,
+                show_vol: v
+            };
             websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
-            lastSettings = { ...lastSettings, ...newSettings };
+            lastSettings = newSettings;
             SettingsManager.updateUI(lastSettings);
             unlockUI();
             fetchApps();

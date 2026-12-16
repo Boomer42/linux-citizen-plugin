@@ -127,6 +127,7 @@
         let isManualScan = false;
         let lastKnownValid = null;
         let toastTimeout = null;
+        let receivedLiveStatus = false;
 
         function logMsg(msg) {
             window.parent.postMessage({ event: "logMessage", payload: { message: "[Dependencies.html] " + msg } }, "*");
@@ -192,8 +193,14 @@
             let p = null;
             if (data.event === "updateDependencyStatus") {
                 p = data.payload;
-                // Debug log
-                window.parent.postMessage({ event: "logMessage", payload: { message: "[Dependencies.html] Received Data: " + JSON.stringify(data.payload) } }, "*");
+                receivedLiveStatus = true;
+                window.sessionStorage.setItem('cachedDependenciesStatus', JSON.stringify(p));
+
+                // Update distro-aware copyable install commands when provided by backend
+                if (p && p.install_cmds) {
+                    if (p.install_cmds.kdialog) document.getElementById('cmd-dep-kdialog').innerText = p.install_cmds.kdialog;
+                    if (p.install_cmds.imagemagick) document.getElementById('cmd-dep-magick').innerText = p.install_cmds.imagemagick;
+                }
 
                 // Also trigger log update for dependencies
                 const logs = data.payload.logs || [];
@@ -264,17 +271,30 @@
         logMsg("Firing iframeReady");
         window.parent.postMessage({event:'iframeReady'}, '*');
 
-        // Restore logs from cache
+        // Restore logs & status from cache
         const cached = window.sessionStorage.getItem('cachedDependenciesLogs');
         if (cached) {
             const ml = document.getElementById('mini-log');
             ml.innerHTML = cached;
         }
+        const cachedStatus = window.sessionStorage.getItem('cachedDependenciesStatus');
+        if (cachedStatus) {
+            try {
+                const p = JSON.parse(cachedStatus);
+                document.getElementById('stat-kdialog').innerText = p.kdialog ? "✅" : "❌";
+                document.getElementById('stat-imagemagick').innerText = p.imagemagick ? "✅" : "❌";
+                document.getElementById('stat-uinput').innerText = p.uinput ? "✅" : "❌";
+                if (p.install_cmds) {
+                    if (p.install_cmds.kdialog) document.getElementById('cmd-dep-kdialog').innerText = p.install_cmds.kdialog;
+                    if (p.install_cmds.imagemagick) document.getElementById('cmd-dep-magick').innerText = p.install_cmds.imagemagick;
+                }
+            } catch (_) {}
+        }
 
-        // Force scan on startup
+        // Only trigger a fallback scan if SettingsManager hasn't already pushed fresh status
         setTimeout(() => {
-            triggerScan(null, null);
-        }, 1200);
+            if (!receivedLiveStatus) triggerScan(null, null);
+        }, 800);
     </script>
 </body>
 </html>

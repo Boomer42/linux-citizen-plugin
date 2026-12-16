@@ -81,7 +81,7 @@
                     "None": "Icon", "FPS": "FPS", "CPU": "CPU %", "AllRAM": "RAM",
                     "CPUTemp": "CPU Temp", "GPUTemp": "GPU Temp", "SysTemp": "Sys Temp",
                     "GPUVRAM": "GPU VRAM", "Network": "Network", "InternetPing": "Int Ping",
-                    "ServerPing": "Srv Ping", "GameIO": "SC IO", "SysIO": "2TB IO", "Uptime": "Uptime"
+                    "ServerPing": "Srv Ping", "GameIO": "SC IO", "SysIO": "Sys IO", "Uptime": "Uptime"
                 };
                 labelBox.innerText = "Stat";
                 valBox.innerText = statMap[s.display_stat] || s.display_stat;
@@ -93,7 +93,7 @@
                     actRow.style.display = "none";
                     bindRow.style.display = "none";
                 } else {
-                    if (s.identifier && s.identifier.startsWith("CB-")) {
+                    if (s.identifier && s.identifier.startsWith("CZB-")) {
                         actRow.style.display = "flex";
                         actBox.innerText = "NOT SET";
                     } else {

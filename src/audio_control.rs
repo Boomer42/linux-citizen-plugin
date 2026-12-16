@@ -24,20 +24,26 @@ fn extract_real_icon(binary: &str) -> Option<String> {
     if bin.contains("discord") { names_to_check.push("discord".into()); }
     if bin.contains("obs") { names_to_check.push("obs".into()); }
     
-    let search_dirs = [
-        "/usr/share/icons/Tela-circle-black/scalable/apps",
-        "/usr/share/icons/Tela-circle-black/128x128/apps",
-        "/usr/share/icons/Tela-circle-black/64x64/apps",
-        "/usr/share/icons/Tela-circle-black/48x48/apps",
+    let mut search_dirs: Vec<String> = Vec::new();
+    if let Some(data_dir) = dirs::data_local_dir() {
+        for sub in ["icons/hicolor/scalable/apps", "icons/hicolor/128x128/apps", "icons/hicolor/64x64/apps"] {
+            search_dirs.push(data_dir.join(sub).to_string_lossy().to_string());
+        }
+    }
+    for dir in [
+        "/usr/share/icons/hicolor/scalable/apps",
         "/usr/share/icons/hicolor/128x128/apps",
         "/usr/share/icons/hicolor/64x64/apps",
         "/usr/share/icons/hicolor/48x48/apps",
-        "/usr/share/icons/hicolor/scalable/apps",
+        "/usr/share/icons/breeze/apps/48",
+        "/usr/share/icons/Adwaita/scalable/apps",
         "/usr/share/pixmaps",
-    ];
+    ] {
+        search_dirs.push(dir.to_string());
+    }
 
     for name in names_to_check {
-        for dir in search_dirs {
+        for dir in &search_dirs {
             for ext in ["svg", "png"] {
                 let path = format!("{}/{}.{}", dir, name, ext);
                 if let Ok(bytes) = std::fs::read(&path) {
