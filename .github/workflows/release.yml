@@ -23,7 +23,7 @@ jobs:
       - name: Install MUSL Linker Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y musl-tools
+          sudo apt-get install -y musl-tools zip
 
       - name: Verify Version Sync & Run Unit Tests
         run: |
@@ -42,11 +42,14 @@ jobs:
           mkdir -p com.linuxcitizen.starcitizen.sdPlugin
           cp -r Default_Icons Input_HTML Star_Citizen_Default_Keybinds.md manifest.json README.md target/x86_64-unknown-linux-musl/release/linux_citizen_plugin com.linuxcitizen.starcitizen.sdPlugin/
           chmod 755 com.linuxcitizen.starcitizen.sdPlugin/linux_citizen_plugin
+          zip -r com.linuxcitizen.starcitizen.streamDeckPlugin com.linuxcitizen.starcitizen.sdPlugin/
           tar -czvf Linux_Citizen_Plugin_${{ github.ref_name }}.tar.gz com.linuxcitizen.starcitizen.sdPlugin/
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: Linux_Citizen_Plugin_${{ github.ref_name }}.tar.gz
+          files: |
+            com.linuxcitizen.starcitizen.streamDeckPlugin
+            Linux_Citizen_Plugin_${{ github.ref_name }}.tar.gz
           name: Release ${{ github.ref_name }}
           generate_release_notes: true

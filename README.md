@@ -37,20 +37,22 @@ Turn your Stream Deck (or any OpenDeck-compatible controller) into a dedicated *
 ## Installation & Permissions Setup
 
 ### 0. Download & Install the Plugin
-1. Download the latest `Linux_Citizen_Plugin_vX.Y.Z.tar.gz` from [GitHub Releases](https://github.com/Boomer42/linux-citizen-plugin/releases).
-2. Quit OpenDeck completely (including its system tray icon).
-3. Extract into your OpenDeck plugins directory:
-   - **Native / AppImage OpenDeck:**
-     ```bash
-     mkdir -p ~/.config/opendeck/plugins
-     tar -xzf Linux_Citizen_Plugin_*.tar.gz -C ~/.config/opendeck/plugins/
-     ```
-   - **Flatpak OpenDeck:**
-     ```bash
-     mkdir -p ~/.var/app/me.amankhanna.opendeck/config/opendeck/plugins
-     tar -xzf Linux_Citizen_Plugin_*.tar.gz -C ~/.var/app/me.amankhanna.opendeck/config/opendeck/plugins/
-     ```
-4. Launch OpenDeck — on first startup, Linux Citizen automatically generates a hardware-matched **`Linux Citizen`** profile without modifying your `Default` profile!
+- **Easy 1-Click Install (Recommended):** Download `com.linuxcitizen.starcitizen.streamDeckPlugin` from [GitHub Releases](https://github.com/Boomer42/linux-citizen-plugin/releases), then open **OpenDeck → Settings → Plugins → Install from file** and select it.
+- **Manual Terminal Install (`.tar.gz`):**
+  1. Download the latest `Linux_Citizen_Plugin_vX.Y.tar.gz` from [GitHub Releases](https://github.com/Boomer42/linux-citizen-plugin/releases).
+  2. Quit OpenDeck completely (including its system tray icon).
+  3. Extract into your OpenDeck plugins directory:
+     - **Native / AppImage OpenDeck:**
+       ```bash
+       mkdir -p ~/.config/opendeck/plugins
+       tar -xzf Linux_Citizen_Plugin_*.tar.gz -C ~/.config/opendeck/plugins/
+       ```
+     - **Flatpak OpenDeck:**
+       ```bash
+       mkdir -p ~/.var/app/me.amankhanna.opendeck/config/opendeck/plugins
+       tar -xzf Linux_Citizen_Plugin_*.tar.gz -C ~/.var/app/me.amankhanna.opendeck/config/opendeck/plugins/
+       ```
+  4. Launch OpenDeck — on first startup, Linux Citizen automatically generates a hardware-matched **`Linux Citizen`** profile without modifying your `Default` profile!
 
 Linux Citizen uses Linux's `/dev/uinput` virtual input driver so keybinds work natively on **Wayland** and **X11** without X11-only hacks.
 
