@@ -2,36 +2,29 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="Custom_Key.css?v=1778398048">
-    <link rel="stylesheet" href="Settings_Manager.css?v=1778398048">
+    <link rel="stylesheet" href="Custom_Key.css?v=1170">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1170">
     <style>
         .banner-row {
-            background: rgba(0, 240, 255, 0.05);
-            border: 1px solid rgba(0, 240, 255, 0.1);
-            border-radius: 4px;
-            font-size: 10px;
-            font-weight: bold;
-            color: var(--od-blue);
-            text-transform: uppercase;
-            padding: 0 8px;
+            background: var(--od-surface);
+            border: 1px solid var(--od-border);
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--od-text-muted);
+            padding: 0 9px;
+            white-space: nowrap;
+            height: 30px;
         }
         .banner-row b { color: var(--od-text); }
         .banner-spacer { flex-grow: 1; }
         
-        .banner-select { 
-            width: 140px; 
-            height: 22px !important; 
-            font-size: 11px !important; 
-            font-weight: bold;
-            background: rgba(0, 17, 26, 0.8) !important;
-            border: 1px solid var(--od-blue) !important;
-            color: var(--od-text) !important;
-            border-radius: 2px !important;
-            cursor: pointer;
-            text-align: center;
-        }
-        .banner-select:hover {
-            background: rgba(0, 240, 255, 0.1) !important;
+        .banner-select {
+            width: 148px;
+            height: 22px !important;
+            font-size: 10.5px !important;
+            font-weight: 700;
+            flex-shrink: 0;
         }
 
         .stats-grid {
@@ -41,69 +34,118 @@
             grid-auto-flow: dense;
             gap: 6px;
             flex-grow: 1;
-            padding: 0 2px;
+            padding: 0;
             overflow: hidden;
             min-height: 0;
             height: 100%;
         }
 
         .stat-card {
-            background: rgba(0, 0, 0, 0.35);
+            background: var(--od-surface);
             border: 1px solid var(--od-border);
-            border-left: 2px solid var(--od-blue);
-            border-radius: 3px;
-            padding: 4px;
+            border-radius: 7px;
+            padding: 5px 6px;
             display: flex;
             flex-direction: column;
-            gap: 0px;
+            gap: 2px;
             align-items: stretch;
             justify-content: center;
             text-align: center;
             min-height: 0;
             position: relative;
-            transition: all 0.2s;
+            cursor: pointer;
+            user-select: none;
+            transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
         }
         .stat-card:hover {
-            border-left-color: var(--od-text);
+            border-color: var(--od-border-strong);
+            background: var(--od-surface-2);
+        }
+        .stat-card.stat-active {
+            border-color: var(--od-green);
+            background: rgba(52, 211, 153, 0.14);
+            box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.55), inset 0 0 12px rgba(52, 211, 153, 0.12);
+            padding-top: 15px;
+            padding-bottom: 3px;
+            gap: 1px;
+        }
+        .stat-card.stat-active .stat-label {
+            color: #d1fae5;
+        }
+        .stat-card.stat-active:not(.alert-warn):not(.alert-crit) .stat-value {
+            color: var(--od-green);
+        }
+        .stat-card.stat-active .stat-icon {
+            color: var(--od-green);
+            opacity: 0.95;
+        }
+        .stat-active-badge {
+            display: none;
+            position: absolute;
+            top: 3px;
+            left: 4px;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.35px;
+            text-transform: uppercase;
+            color: #041b13;
+            background: var(--od-green);
+            border-radius: 3px;
+            padding: 0 4px;
+            line-height: 1.4;
+            pointer-events: none;
+        }
+        .stat-card.stat-active .stat-active-badge {
+            display: inline-block;
+        }
+        .stat-split-seg {
+            border-radius: 3px;
+            padding: 0 2px;
+            transition: background 0.12s, color 0.12s;
+        }
+        .stat-card.stat-active .stat-split-seg.seg-active {
+            background: rgba(52, 211, 153, 0.24);
+            color: var(--od-green);
         }
 
         .stat-card.dragging {
             border-color: var(--od-blue);
-            background: rgba(0, 240, 255, 0.15);
-            opacity: 0.8 !important;
+            background: var(--od-blue-soft);
+            opacity: 0.85 !important;
             z-index: 100;
         }
         
         .stat-icon {
             position: absolute;
-            top: 2px;
-            right: 4px;
-            font-size: 10px;
+            top: 4px;
+            right: 5px;
+            color: var(--od-text-muted);
             opacity: 0.6;
             pointer-events: none;
+            display: inline-flex;
+            align-items: center;
         }
 
         .stat-label {
-            font-size: 10px;
-            font-weight: bold;
-            color: var(--od-text);
-            opacity: 0.9;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--od-text-muted);
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.35px;
             display: block;
             width: 100%;
             text-align: center;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            padding: 0 4px;
+            padding: 0 12px 0 4px;
             box-sizing: border-box;
         }
 
         .stat-value {
-            font-size: clamp(10px, 4vw, 16px);
-            font-weight: bold;
-            color: var(--od-blue);
+            font-size: clamp(11px, 3.6vw, 15.5px);
+            font-weight: 700;
+            color: var(--od-text);
             font-family: 'Consolas', monospace;
             white-space: nowrap;
             overflow: hidden;
@@ -113,42 +155,61 @@
             align-items: center;
             width: 100%;
             box-sizing: border-box;
-            line-height: 1;
+            line-height: 1.05;
         }
         .stat-value span {
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        .stat-sub { font-size: 10px; font-weight: bold; color: var(--od-text-muted); margin-top: -2px; }
+        .stat-sub { font-size: 10px; font-weight: 700; color: var(--od-text-muted); margin-top: -1px; }
 
         .status-online { color: var(--od-green) !important; }
         .status-offline { color: var(--od-red) !important; }
+
+        /* Dynamic Thermal / Load / Ping Alert Highlights (synced 1:1 with Stream Deck SVG) */
+        .stat-card.alert-warn {
+            border-color: rgba(251, 191, 36, 0.55);
+            background: rgba(251, 191, 36, 0.09);
+        }
+        .stat-card.alert-warn .stat-value { color: var(--od-warn); }
+        .stat-card.alert-crit {
+            border-color: rgba(251, 113, 133, 0.65);
+            background: rgba(251, 113, 133, 0.12);
+        }
+        .stat-card.alert-crit .stat-value { color: var(--od-red); }
+        /* Keep green active border crisp even if a card also has a thermal/load alert */
+        .stat-card.stat-active.alert-warn,
+        .stat-card.stat-active.alert-crit {
+            border-color: var(--od-green);
+            box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.65);
+        }
     </style>
 </head>
 <body>
     <div class="hud-container">
-        <button id="gear-toggle" class="gear-btn" title="Toggle Plugin Settings">⚙️</button>
+        <button id="gear-toggle" class="gear-btn" title="Open Plugin Settings (Slot, Global, Key Map, Permissions, Dependencies, Flatpak, Debug Log, About)"></button>
 
         <div class="pro-header-row">
             <div class="title-group">
                 <span>Mission Telemetry</span>
             </div>
             <div class="active-info-group">
-                <div class="info-tag">ID: <b id="action-id-display">--</b></div>
+                <div class="info-tag" title="Unique slot ID used in the Debug Log">ID: <b id="action-id-display">--</b></div>
             </div>
         </div>
 
         <div class="banner-row">
-            PILOT: <b id="stat-nickname" style="margin-right: 10px;">--</b>
-            GAME: <b id="stat-game-running">OFFLINE</b>
+            PILOT: <b id="stat-nickname" title="Your Star Citizen handle read from Game.log" style="margin-right: 10px;">--</b>
+            GAME: <b id="stat-game-running" title="Whether StarCitizen.exe is currently running">OFFLINE</b>
             <div class="banner-spacer"></div>
-            <select id="display_stat" class="banner-select" onchange="saveDisplayStat(this.value)">
+            <select id="display_stat" class="banner-select" title="Pick which live stat displays on this Stream Deck key (auto-colors Amber/Red on high temp, load, RAM/VRAM, or ping)" onchange="saveDisplayStat(this.value)">
                 <option value="None">Show: Icon</option>
                 <option value="CPU">Show: CPU %</option>
                 <option value="AllRAM">Show: RAM</option>
                 <option value="CPUTemp">Show: CPU Temp</option>
                 <option value="GPUTemp">Show: GPU Temp</option>
+                <option value="GPULoad">Show: GPU Load</option>
                 <option value="SysTemp">Show: Sys Temp</option>
                 <option value="GPUVRAM">Show: GPU VRAM</option>
                 <option value="Network">Show: Network</option>
@@ -161,74 +222,86 @@
         </div>
 
         <div class="stats-grid" id="stats-grid">
-            <div class="stat-card" id="card-ram">
-                <span class="stat-icon">💻</span>
-                <span class="stat-label">RAM ( Game / System / Total )</span>
+            <div class="stat-card" id="card-ram" data-stat="AllRAM" title="Star Citizen RAM / Total System RAM Used / Installed RAM — Click to show on Stream Deck key">
+                <span class="stat-active-badge">ON KEY</span>
+                <span class="stat-icon" data-hud-icon="monitor" data-size="11"></span>
+                <span class="stat-label">RAM (Gm/Sys/Tot)</span>
                 <span class="stat-value"><span id="stat-memory">--</span><span style="opacity: 0.5;">/</span><span id="stat-sys-ram">--</span><span style="opacity: 0.5;">/</span><span id="stat-ram-total">--</span></span>
             </div>
 
-            <div class="stat-card" id="card-cpu-temp">
-                <span class="stat-icon">💻</span>
+            <div class="stat-card" id="card-cpu-temp" data-stat="CPUTemp" title="CPU package temperature (Tctl / Tdie / Package id 0) — Click to show on Stream Deck key">
+                <span class="stat-active-badge">ON KEY</span>
+                <span class="stat-icon" data-hud-icon="monitor" data-size="11"></span>
                 <span class="stat-label">CPU Temp</span>
                 <span class="stat-value" id="stat-cpu-temp">--</span>
             </div>
             
-            <div class="stat-card" id="card-sys-temp">
-                <span class="stat-icon">💻</span>
+            <div class="stat-card" id="card-sys-temp" data-stat="SysTemp" title="Motherboard / VRM / chipset system temperature — Click to show on Stream Deck key">
+                <span class="stat-active-badge">ON KEY</span>
+                <span class="stat-icon" data-hud-icon="monitor" data-size="11"></span>
                 <span class="stat-label">System Temp</span>
                 <span class="stat-value" id="stat-sys-temp">--</span>
             </div>
 
-            <div class="stat-card" id="card-gpu-temp">
-                <span class="stat-icon">💻</span>
-                <span class="stat-label">GPU Temp</span>
-                <span class="stat-value" id="stat-gpu-temp">--</span>
+            <div class="stat-card" id="card-gpu-temp" data-stat="GPUTemp" data-stat-alt="GPULoad" title="GPU Temperature / GPU Load — Click Temp or Load directly to show either metric on your Stream Deck key">
+                <span class="stat-active-badge">ON KEY</span>
+                <span class="stat-icon" data-hud-icon="monitor" data-size="11"></span>
+                <span class="stat-label">GPU (Temp / Load)</span>
+                <span class="stat-value"><span id="stat-gpu-temp" class="stat-split-seg" data-pick-stat="GPUTemp" title="Click to show GPU Temp on Stream Deck key">--</span><span style="opacity: 0.5; margin: 0 3px;">/</span><span id="stat-gpu-load" class="stat-split-seg" data-pick-stat="GPULoad" title="Click to show GPU Load % on Stream Deck key">--</span></span>
             </div>
             
-            <div class="stat-card" id="card-gpu-vram">
-                <span class="stat-icon">💻</span>
-                <span class="stat-label">GPU VRAM ( Used / Total )</span>
+            <div class="stat-card" id="card-gpu-vram" data-stat="GPUVRAM" title="Discrete GPU VRAM usage vs total VRAM — Click to show on Stream Deck key">
+                <span class="stat-active-badge">ON KEY</span>
+                <span class="stat-icon" data-hud-icon="monitor" data-size="11"></span>
+                <span class="stat-label">GPU VRAM</span>
                 <span class="stat-value" id="stat-gpu-vram">--</span>
             </div>
 
-            <div class="stat-card" id="card-cpu">
-                <span class="stat-icon">🚀</span>
-                <span class="stat-label">CPU ( Game / System )</span>
+            <div class="stat-card" id="card-cpu" data-stat="CPU" title="Star Citizen process CPU % vs total system CPU % — Click to show on Stream Deck key">
+                <span class="stat-active-badge">ON KEY</span>
+                <span class="stat-icon" data-hud-icon="ship" data-size="11"></span>
+                <span class="stat-label">CPU (Gm / Sys)</span>
                 <span class="stat-value"><span id="stat-cpu">--</span><span style="opacity: 0.5; margin: 0 4px;">/</span><span id="stat-cpu-sys">--</span></span>
             </div>
 
-            <div class="stat-card" id="card-network">
-                <span class="stat-icon">💻</span>
-                <span class="stat-label">Network ( Down / Up )</span>
+            <div class="stat-card" id="card-network" data-stat="Network" title="Live network Download / Upload throughput — Click to show on Stream Deck key">
+                <span class="stat-active-badge">ON KEY</span>
+                <span class="stat-icon" data-hud-icon="monitor" data-size="11"></span>
+                <span class="stat-label">Net (Dn / Up)</span>
                 <span class="stat-value"><span id="stat-net-down">0 B/s</span><span style="opacity: 0.5; margin: 0 4px;">/</span><span id="stat-net-up">0 B/s</span></span>
             </div>
             
-            <div class="stat-card" id="card-internet-ping">
-                <span class="stat-icon">💻</span>
+            <div class="stat-card" id="card-internet-ping" data-stat="InternetPing" title="General internet latency (1.1.1.1 / Cloudflare) — Click to show on Stream Deck key">
+                <span class="stat-active-badge">ON KEY</span>
+                <span class="stat-icon" data-hud-icon="monitor" data-size="11"></span>
                 <span class="stat-label">Internet Ping</span>
                 <span class="stat-value" id="stat-internet-ping">--</span>
             </div>
             
-            <div class="stat-card" id="card-server-ping">
-                <span class="stat-icon">🚀</span>
+            <div class="stat-card" id="card-server-ping" data-stat="ServerPing" title="Live Star Citizen AWS shard latency — Click to show on Stream Deck key">
+                <span class="stat-active-badge">ON KEY</span>
+                <span class="stat-icon" data-hud-icon="ship" data-size="11"></span>
                 <span class="stat-label">Server Ping</span>
                 <span class="stat-value" id="stat-server-ping">--</span>
             </div>
             
-            <div class="stat-card" id="card-game-io">
-                <span class="stat-icon">🚀</span>
+            <div class="stat-card" id="card-game-io" data-stat="GameIO" title="Star Citizen process disk Read / Write rate — Click to show on Stream Deck key">
+                <span class="stat-active-badge">ON KEY</span>
+                <span class="stat-icon" data-hud-icon="ship" data-size="11"></span>
                 <span class="stat-label">SC Process IO</span>
                 <span class="stat-value" id="stat-game-io">-- / --</span>
             </div>
             
-            <div class="stat-card" id="card-sys-io">
-                <span class="stat-icon">💻</span>
+            <div class="stat-card" id="card-sys-io" data-stat="SysIO" title="Total system NVMe/SSD Read / Write rate — Click to show on Stream Deck key">
+                <span class="stat-active-badge">ON KEY</span>
+                <span class="stat-icon" data-hud-icon="monitor" data-size="11"></span>
                 <span class="stat-label">System Disk IO</span>
                 <span class="stat-value" id="stat-sys-io">-- / --</span>
             </div>
 
-            <div class="stat-card" id="card-uptime">
-                <span class="stat-icon">🚀</span>
+            <div class="stat-card" id="card-uptime" data-stat="Uptime" title="Current Star Citizen play session duration — Click to show on Stream Deck key">
+                <span class="stat-active-badge">ON KEY</span>
+                <span class="stat-icon" data-hud-icon="ship" data-size="11"></span>
                 <span class="stat-label">Session Uptime</span>
                 <span class="stat-value" id="stat-uptime">--</span>
             </div>
@@ -237,7 +310,9 @@
         <div id="settings-container"></div>
     </div>
 
-    <script src="Settings_Manager.js?v=1778398048"></script>
-    <script src="Statistics.js?v=1778398048"></script>
+    <script src="HUD_Icons.js?v=1170"></script>
+    <script src="Smooth_Drag.js?v=1170"></script>
+    <script src="Settings_Manager.js?v=1170"></script>
+    <script src="Statistics.js?v=1170"></script>
 </body>
 </html>

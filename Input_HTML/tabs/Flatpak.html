@@ -1,0 +1,421 @@
+<!--
+    Flatpak Tab - Dedicated Flatpak Sandbox Detector & Setup Guide.
+
+    FOR HUMANS:
+    Automatically checks whether OpenDeck is running inside a Flatpak sandbox or as a native
+    Linux app. If you're on Flatpak, it tests whether /dev/uinput and host-command access are
+    enabled and gives step-by-step instructions for BOTH Flatseal/KDE GUI and Terminal commands.
+
+    FOR FUTURE AIs:
+    - Receives `updatePermissionsUI` from Settings_Manager.js (`is_flatpak`, `flatpak_app_id`,
+      `flatpak_device_ok`, `flatpak_host_ok`).
+    - Triggers live re-scans via `requestPermissionsStatus` with `{ force: true }`.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="tab-style.css?v=1170">
+    <style>
+        html { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+        body {
+            padding: 6px 8px; box-sizing: border-box; height: 100vh; display: flex; flex-direction: column;
+            gap: 6px; overflow: hidden; margin: 0; position: relative; background: transparent;
+        }
+
+        .status-banner {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            border-radius: 8px; padding: 7px 10px; flex-shrink: 0;
+            border: 1px solid var(--od-border); background: var(--od-surface);
+        }
+        .status-banner.native {
+            border-color: rgba(52, 211, 153, 0.45);
+            background: rgba(52, 211, 153, 0.08);
+        }
+        .status-banner.flatpak-warn {
+            border-color: rgba(251, 191, 36, 0.55);
+            background: rgba(251, 191, 36, 0.1);
+        }
+        .status-banner.flatpak-ok {
+            border-color: rgba(52, 211, 153, 0.5);
+            background: rgba(52, 211, 153, 0.1);
+        }
+
+        .banner-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .banner-title { font-size: 11.5px; font-weight: 700; color: var(--od-text); line-height: 1.2; }
+        .status-banner.native .banner-title,
+        .status-banner.flatpak-ok .banner-title { color: var(--od-green); }
+        .status-banner.flatpak-warn .banner-title { color: var(--od-warn); }
+        .banner-sub { font-size: 10.2px; color: var(--od-text-muted); line-height: 1.3; }
+
+        .banner-checks { display: none; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+        .banner-checks.visible { display: flex; }
+        .check-pill {
+            font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 5px;
+            background: var(--od-input); border: 1px solid var(--od-border);
+            color: var(--od-text); white-space: nowrap;
+        }
+        .check-pill.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--od-green); }
+        .check-pill.bad { border-color: rgba(251, 191, 36, 0.55); color: var(--od-warn); }
+
+        .refresh-btn {
+            background: var(--od-surface-2); border: 1px solid var(--od-border);
+            color: var(--od-text); border-radius: 6px; cursor: pointer;
+            font-size: 10.5px; font-weight: 700; padding: 4px 9px; flex-shrink: 0;
+            transition: all 0.14s; white-space: nowrap;
+        }
+        .refresh-btn:hover { background: var(--od-blue); border-color: var(--od-blue); color: #05131f; }
+
+        .method-bar {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 3px; flex-shrink: 0;
+            background: var(--od-input); border: 1px solid var(--od-border); border-radius: 7px; padding: 2px;
+        }
+        .method-btn {
+            padding: 5px 8px; font-size: 10.5px; font-weight: 700;
+            background: transparent; color: var(--od-text-muted);
+            border: 1px solid transparent; border-radius: 5px;
+            cursor: pointer; transition: all 0.14s; white-space: nowrap;
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+        }
+        .method-btn:hover { color: var(--od-text); }
+        .method-btn.active {
+            background: var(--od-blue-soft);
+            border-color: var(--od-border-strong);
+            color: #e0f7ff;
+        }
+
+        .guide-scroll {
+            flex: 1 1 0; min-height: 0; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 6px;
+            padding-right: 3px; padding-bottom: 6px;
+        }
+
+        .method-panel { display: none; flex-direction: column; gap: 6px; }
+        .method-panel.active { display: flex; }
+
+        .step-card {
+            background: var(--od-surface); border: 1px solid var(--od-border);
+            border-radius: 7px; padding: 7px 9px; display: flex; flex-direction: column; gap: 5px;
+        }
+        .step-heading {
+            font-size: 11px; font-weight: 700; color: var(--od-blue);
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        }
+        .step-heading .tag-req {
+            font-size: 9.8px; padding: 1px 6px; border-radius: 4px;
+            background: rgba(251, 191, 36, 0.15); color: var(--od-warn); border: 1px solid rgba(251, 191, 36, 0.4);
+        }
+        .step-heading .tag-opt {
+            font-size: 9.8px; padding: 1px 6px; border-radius: 4px;
+            background: var(--od-blue-soft); color: var(--od-text-muted); border: 1px solid var(--od-border);
+        }
+        .step-text { font-size: 10.5px; color: var(--od-text); line-height: 1.38; }
+        .step-text b { color: #ffffff; }
+        .step-text code {
+            font-family: 'Consolas', monospace; font-size: 10px; color: var(--od-green);
+            background: var(--od-input); padding: 1px 4px; border-radius: 4px;
+        }
+
+        .cmd-row { display: flex; align-items: stretch; gap: 6px; }
+        .cmd-box {
+            flex: 1; min-width: 0; background: var(--od-input);
+            border: 1px solid var(--od-border); border-radius: 5px;
+            padding: 5px 7px; display: flex; align-items: center;
+        }
+        .cmd-text {
+            font-family: 'Consolas', monospace; font-size: 10px; color: var(--od-text);
+            white-space: normal; word-break: break-all; line-height: 1.3;
+            user-select: all; flex: 1;
+        }
+        .copy-btn {
+            background: var(--od-surface-2); color: var(--od-text);
+            border: 1px solid var(--od-border); border-radius: 5px;
+            padding: 0 9px; font-size: 10px; font-weight: 700; cursor: pointer;
+            flex-shrink: 0; align-self: center; height: 24px; transition: all 0.14s;
+        }
+        .copy-btn:hover { background: var(--od-blue); border-color: var(--od-blue); color: #05131f; }
+
+        .tip-footer {
+            font-size: 10px; color: var(--od-text-muted); line-height: 1.35;
+            background: var(--od-input); border: 1px solid var(--od-border);
+            border-radius: 6px; padding: 6px 8px;
+        }
+        .tip-footer b { color: var(--od-blue); }
+
+        #toast {
+            position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+            background: #111b28; border: 1px solid var(--od-border-strong); color: var(--od-text);
+            padding: 4px 12px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
+            transition: opacity 0.25s ease; opacity: 0; pointer-events: none; white-space: nowrap;
+        }
+        #toast.show { opacity: 1; }
+        .toast-success { border-color: var(--od-green) !important; color: var(--od-green) !important; }
+    </style>
+</head>
+<body>
+    <!-- Live Flatpak Detection Banner -->
+    <div id="status-banner" class="status-banner">
+        <div class="banner-left">
+            <span id="banner-title" class="banner-title">Checking Flatpak environment...</span>
+            <span id="banner-sub" class="banner-sub">Detecting whether OpenDeck is running natively or inside a Flatpak sandbox.</span>
+            <div id="banner-checks" class="banner-checks">
+                <span id="pill-device" class="check-pill" title="Requires --device=all (All devices) so /dev/uinput works inside Flatpak">/dev/uinput Access: <span data-hud-icon="question" data-size="12"></span></span>
+                <span id="pill-host" class="check-pill" title="Requires --talk-name=org.freedesktop.Flatpak so Start/End commands can run on host">Host Bridge: <span data-hud-icon="question" data-size="12"></span></span>
+            </div>
+        </div>
+        <button class="refresh-btn" title="Re-scan Flatpak sandbox status now" onclick="rescanFlatpak()"><span data-hud-icon="refresh" data-size="12"></span> Re-check</button>
+    </div>
+
+    <!-- Setup Method Switcher: Flatpak GUI (Flatseal / KDE) vs Command Line -->
+    <div class="method-bar">
+        <button id="btn-gui" class="method-btn active" title="Step-by-step instructions using Flatseal or KDE Flatpak Permissions GUI" onclick="switchMethod('gui')"><span data-hud-icon="window" data-size="13"></span> Flatpak UI (Flatseal / KDE)</button>
+        <button id="btn-cli" class="method-btn" title="Copy-and-paste terminal commands for Flatpak overrides" onclick="switchMethod('cli')"><span data-hud-icon="terminal" data-size="13"></span> Command Line (Terminal)</button>
+    </div>
+
+    <div class="guide-scroll">
+        <!-- METHOD 1: Flatpak GUI (Flatseal / KDE System Settings) -->
+        <div id="panel-gui" class="method-panel active">
+            <div class="step-card">
+                <div class="step-heading">
+                    <span>1. Open Flatseal (or KDE Flatpak Permissions)</span>
+                    <span class="tag-req">REQUIRED</span>
+                </div>
+                <div class="step-text">
+                    Install &amp; open <b>Flatseal</b> (from Discover, GNOME Software, or Flathub) — or on KDE Plasma open <b>System Settings → Application Permissions → Flatpak Permissions</b> — then select <b>OpenDeck</b> (<code id="gui-app-id">me.amankhanna.opendeck</code>).
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-heading">
+                    <span>2. Enable Device Access (Virtual Keyboard &amp; Mouse)</span>
+                    <span class="tag-req">REQUIRED</span>
+                </div>
+                <div class="step-text">
+                    Scroll to the <b>Device</b> section and toggle ON <b>All devices (e.g. webcam)</b> (<code>device=all</code>). This lets Linux Citizen reach <code>/dev/uinput</code> so deck keys and dials can type into Star Citizen.
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-heading">
+                    <span>3. Allow Host Commands (Start / End Star Citizen)</span>
+                    <span class="tag-req">REQUIRED</span>
+                </div>
+                <div class="step-text">
+                    Scroll to <b>Session Bus → Talks</b>, click <b>+</b>, and paste this exact bus name so custom Start/End commands can run via <code>flatpak-spawn --host</code>:
+                </div>
+                <div class="cmd-row">
+                    <div class="cmd-box"><span class="cmd-text" id="cmd-bus-name">org.freedesktop.Flatpak</span></div>
+                    <button class="copy-btn" title="Copy D-Bus name to paste into Flatseal → Session Bus → Talks" onclick="copyCmd('cmd-bus-name', event)">COPY</button>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-heading">
+                    <span>4. Game Drive Access &amp; Restart OpenDeck</span>
+                    <span class="tag-opt">OPTIONAL</span>
+                </div>
+                <div class="step-text">
+                    If Star Citizen is on a secondary drive, under <b>Filesystem → Other files</b> click <b>+</b> and add your game folder (or toggle ON <b>All system/user files</b>). Then <b>fully quit OpenDeck</b> (including tray icon) and relaunch it.
+                </div>
+            </div>
+        </div>
+
+        <!-- METHOD 2: Command Line (Terminal) -->
+        <div id="panel-cli" class="method-panel">
+            <div class="step-card">
+                <div class="step-heading">
+                    <span>1. Grant /dev/uinput &amp; Host Bridge Access</span>
+                    <span class="tag-req">REQUIRED</span>
+                </div>
+                <div class="step-text">
+                    Run this in your host terminal, then <b>fully quit &amp; restart OpenDeck</b>:
+                </div>
+                <div class="cmd-row">
+                    <div class="cmd-box"><span class="cmd-text" id="cmd-fp-main">flatpak override --user --device=all --talk-name=org.freedesktop.Flatpak me.amankhanna.opendeck</span></div>
+                    <button class="copy-btn" title="Copy main Flatpak override command" onclick="copyCmd('cmd-fp-main', event)">COPY</button>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-heading">
+                    <span>2. Grant Secondary Drive / Host Filesystem Access</span>
+                    <span class="tag-opt">OPTIONAL</span>
+                </div>
+                <div class="step-text">
+                    Only needed if OpenDeck cannot read your <code>actionmaps.xml</code> on another drive or mount:
+                </div>
+                <div class="cmd-row">
+                    <div class="cmd-box"><span class="cmd-text" id="cmd-fp-fs">flatpak override --user --filesystem=host me.amankhanna.opendeck</span></div>
+                    <button class="copy-btn" title="Copy filesystem override command" onclick="copyCmd('cmd-fp-fs', event)">COPY</button>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-heading">
+                    <span>3. Automatic Host Bridging (Zero Extra Setup!)</span>
+                    <span class="tag-opt">AUTO</span>
+                </div>
+                <div class="step-text">
+                    Once <code>org.freedesktop.Flatpak</code> is enabled above, Linux Citizen <b>automatically bridges</b> Start Star Citizen, End Star Citizen, Game Running detection, and Volume Dial Control to your host OS via <code>flatpak-spawn --host</code> — no manual prefixes needed!
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-heading">
+                    <span>4. Reset All Flatpak Overrides</span>
+                    <span class="tag-opt">UNDO</span>
+                </div>
+                <div class="cmd-row">
+                    <div class="cmd-box"><span class="cmd-text" id="cmd-fp-reset">flatpak override --user --reset me.amankhanna.opendeck</span></div>
+                    <button class="copy-btn" title="Copy command to revert Flatpak overrides back to defaults" onclick="copyCmd('cmd-fp-reset', event)">COPY</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="tip-footer">
+            <b>Pro Tip:</b> Native OpenDeck packages (<code>.rpm</code>, <code>.deb</code>, AUR, or AppImage) run outside the Flatpak sandbox and work with zero overrides. XDG Portal file pickers and drag-and-drop icons work in both!
+        </div>
+    </div>
+
+    <div id="toast">Copied!</div>
+
+    <script src="../HUD_Icons.js?v=1170"></script>
+    <script>
+        let toastTimer = null;
+
+        function switchMethod(mode) {
+            document.getElementById('btn-gui').classList.toggle('active', mode === 'gui');
+            document.getElementById('btn-cli').classList.toggle('active', mode === 'cli');
+            document.getElementById('panel-gui').classList.toggle('active', mode === 'gui');
+            document.getElementById('panel-cli').classList.toggle('active', mode === 'cli');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            if (!t) return;
+            t.innerText = msg;
+            t.className = 'toast-success show';
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        function copyTextSafe(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+            }
+            return Promise.resolve(fallbackCopy(text));
+        }
+
+        function fallbackCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try { document.execCommand('copy'); } catch (_) {}
+            document.body.removeChild(ta);
+        }
+
+        function copyCmd(elId, ev) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            const text = el.innerText.trim();
+            copyTextSafe(text);
+            window.parent.postMessage({
+                event: "logMessage",
+                payload: { message: `Copied Flatpak helper (${elId}): ${text}`, category: "PERM", level: "INFO" }
+            }, "*");
+            const btn = ev?.target;
+            if (btn) {
+                const old = btn.innerText;
+                btn.innerText = "COPIED";
+                btn.style.background = "#34d399";
+                btn.style.color = "#00111a";
+                setTimeout(() => {
+                    btn.innerText = old;
+                    btn.style.background = "";
+                    btn.style.color = "";
+                }, 1400);
+            }
+            showToast("Copied to clipboard!");
+        }
+
+        function rescanFlatpak() {
+            window.parent.postMessage({
+                event: "requestPermissionsStatus",
+                payload: { force: true }
+            }, "*");
+            showToast("Re-scanning Flatpak status...");
+        }
+
+        function applyFlatpakStatus(p) {
+            if (!p || typeof p !== 'object' || Object.keys(p).length === 0) return;
+            const appId = p.flatpak_app_id || "me.amankhanna.opendeck";
+            const isFlatpak = !!p.is_flatpak;
+            const devOk = !!p.flatpak_device_ok;
+            const hostOk = !!p.flatpak_host_ok;
+
+            // Keep dynamic Flatpak app ID synced in both GUI and CLI guides
+            const guiId = document.getElementById('gui-app-id');
+            if (guiId) guiId.innerText = appId;
+            const cmdMain = document.getElementById('cmd-fp-main');
+            if (cmdMain) cmdMain.innerText = `flatpak override --user --device=all --talk-name=org.freedesktop.Flatpak ${appId}`;
+            const cmdFs = document.getElementById('cmd-fp-fs');
+            if (cmdFs) cmdFs.innerText = `flatpak override --user --filesystem=host ${appId}`;
+            const cmdReset = document.getElementById('cmd-fp-reset');
+            if (cmdReset) cmdReset.innerText = `flatpak override --user --reset ${appId}`;
+
+            const banner = document.getElementById('status-banner');
+            const title = document.getElementById('banner-title');
+            const sub = document.getElementById('banner-sub');
+            const checks = document.getElementById('banner-checks');
+            const pillDev = document.getElementById('pill-device');
+            const pillHost = document.getElementById('pill-host');
+
+            if (!isFlatpak) {
+                banner.className = "status-banner native";
+                title.innerHTML = `${HUDIcons.svg('check', 14, 'hud-ok')} Native Linux Install Detected (Not Flatpak)`;
+                sub.innerText = "You are NOT running OpenDeck in Flatpak — no overrides needed! Reference guide below.";
+                checks.classList.remove('visible');
+            } else {
+                const allReady = devOk && hostOk;
+                banner.className = allReady ? "status-banner flatpak-ok" : "status-banner flatpak-warn";
+                title.innerHTML = allReady
+                    ? `${HUDIcons.svg('check', 14, 'hud-ok')} Flatpak Sandbox Ready (${appId})`
+                    : `${HUDIcons.svg('warn', 14, 'hud-warn')} Flatpak Sandbox Detected (${appId}) — Setup Needed`;
+                sub.innerText = allReady
+                    ? "Device access and host command bridge are active."
+                    : "Grant the permissions below via Flatseal/KDE UI or Terminal, then restart OpenDeck.";
+                checks.classList.add('visible');
+
+                pillDev.innerHTML = `/dev/uinput Access: ${HUDIcons.svg(devOk ? 'check' : 'cross', 12, devOk ? 'hud-ok' : 'hud-err')}`;
+                pillDev.className = devOk ? "check-pill ok" : "check-pill bad";
+
+                pillHost.innerHTML = `Host Bridge: ${HUDIcons.svg(hostOk ? 'check' : 'cross', 12, hostOk ? 'hud-ok' : 'hud-err')}`;
+                pillHost.className = hostOk ? "check-pill ok" : "check-pill bad";
+            }
+        }
+
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (!data) return;
+            if (data.event === "updatePermissionsUI" && data.payload) {
+                applyFlatpakStatus(data.payload);
+            } else if ((data.event === "updateSettings" || data.event === "updateGlobalSettings") && data.payload?.scan_results?.permissions) {
+                applyFlatpakStatus(data.payload.scan_results.permissions);
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const cached = window.sessionStorage.getItem('cachedPermissionsStatus');
+            if (cached) {
+                try { applyFlatpakStatus(JSON.parse(cached)); } catch (e) {}
+            }
+            window.parent.postMessage({ event: "iframeReady", tab: "Flatpak" }, "*");
+            window.parent.postMessage({ event: "requestPermissionsStatus", payload: { force: false } }, "*");
+        });
+    </script>
+</body>
+</html>

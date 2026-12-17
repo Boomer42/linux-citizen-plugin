@@ -374,7 +374,7 @@ window.SC_ACTIONS = [
     { cat: "Flight - Quantum Travel", id: "v_toggle_qdrive_engagement", name: "Engage Quantum Drive (Hold) (Mouse 1)" },
 
     // 17. FLIGHT - DOCKING
-    { cat: "Flight - Docking", id: "v_toggle_docking_request", name: "Docking\\n(Initiate) (RAlt+N)" },
+    { cat: "Flight - Docking", id: "v_toggle_docking_request", name: "Docking (Initiate) (RAlt+N)" },
     { cat: "Flight - Docking", id: "v_dock_toggle_view", name: "Toggle Docking Camera (0)" },
 
     // 18. FLIGHT - HUD
@@ -386,8 +386,8 @@ window.SC_ACTIONS = [
 
     // 19. FLIGHT - LIGHTS
     { cat: "Flight - Lights", id: "v_lights", name: "Headlights (Toggle) (L)" },
-    { cat: "Flight - Lights", id: "v_lights_on", name: "Headlights\\n(Enable)" },
-    { cat: "Flight - Lights", id: "v_lights_off", name: "Headlights\\n(Enable)" },
+    { cat: "Flight - Lights", id: "v_lights_on", name: "Headlights (Enable)" },
+    { cat: "Flight - Lights", id: "v_lights_off", name: "Headlights (Disable)" },
 
     // 20. FLIGHT - MFDS
     { cat: "Flight - MFDs", id: "v_mfd_interact_cycle_forwards_short", name: "MFD - Cycle Page - Forwards (Short Press) (LAlt+E)" },
@@ -573,7 +573,7 @@ window.SC_ACTIONS = [
     { cat: "On Foot - All", id: "downedRevivalRequest", name: "Request Rescue (while Incapacitated) (M)" },
     { cat: "On Foot - All", id: "toggle_flashlight", name: "Flashlight (Toggle) (T)" },
     { cat: "On Foot - All", id: "toggleEquipHelmet", name: "Toggle Equip Helmet (RAlt+H)" },
-    { cat: "On Foot - All", id: "toggleAttachHelmet", name: "Helmet\\n(Equip) (LAlt+H)" },
+    { cat: "On Foot - All", id: "toggleAttachHelmet", name: "Helmet (Equip) (LAlt+H)" },
     { cat: "On Foot - All", id: "toggleHelmetState", name: "Default Movement Speed Increase" },
     { cat: "On Foot - All", id: "thirdperson", name: "Third Person View (Toggle) (F4)" },
     { cat: "On Foot - All", id: "free_thirdperson_camera", name: "Free View Camera (Hold) (Z)" },

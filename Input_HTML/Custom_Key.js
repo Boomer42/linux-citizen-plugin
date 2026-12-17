@@ -7,7 +7,7 @@
  * This script provides a high-fidelity virtual keyboard that allows you to 
  * record a custom key sequence (like LCtrl+LAlt+X) to be triggered by a button press.
  * 
- * FOR NON-CODERS:
+ * FOR HUMANS:
  * - Click the keys on the screen to build your sequence.
  * - Caps Lock and Shift will toggle the case of letters.
  * - Click "Set Keybind" to save the sequence to your physical deck.
@@ -24,6 +24,8 @@ let actionInfo = null;
 let currentSequence = []; // Stores the ordered list of keys.
 let isShiftActive = false;
 let isCapsLockActive = false;
+let holdMode = "tap";       // "tap" | "hold" | "timed"
+let holdDurationMs = 1500;  // Used when holdMode === "timed"
 
 // Undo/Redo tracking
 let sequenceHistory = [];
@@ -60,12 +62,18 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
         
         if (data.event === "didReceiveSettings") {
             const settings = data.payload.settings;
+            holdMode = (settings && settings.hold_mode) ? settings.hold_mode : "tap";
+            holdDurationMs = (settings && settings.hold_duration_ms) ? Number(settings.hold_duration_ms) : 1500;
+            syncHoldModeUI();
+
             if (settings && settings.key) {
                 currentSequence = settings.key
                     .replace(/\bn\+(?=\+|$)/gi, 'n__PLUS__')
                     .split('+')
                     .map(k => k.trim().replace(/n__PLUS__/gi, 'n+'))
                     .filter(k => k.length > 0);
+                isShiftActive = currentSequence.includes("LShift") || currentSequence.includes("RShift");
+                isCapsLockActive = currentSequence.includes("Caps");
                 sequenceHistory = [];
                 sequenceFuture = [];
                 
@@ -74,8 +82,14 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
                 
                 lockUI();
             } else {
+                currentSequence = [];
+                isShiftActive = false;
+                isCapsLockActive = false;
+                sequenceHistory = [];
+                sequenceFuture = [];
                 const headerDisplay = document.getElementById('header-key-display');
                 if (headerDisplay) headerDisplay.innerText = "None";
+                unlockUI();
             }
             if (settings && settings.identifier) {
                 document.getElementById('action-id-display').innerText = settings.identifier;
@@ -113,16 +127,16 @@ function createKeyboard() {
     mouseBlock.style.marginLeft = '0';
     
     mouseBlock.innerHTML = `
-        <div class="key m-axis-y-minus" data-key="MouseY_Up">Y-</div>
-        <div class="key m-axis-x-minus" data-key="MouseX_Left">X-</div>
-        <div class="key m-lmb" data-key="Mouse1">M1</div>
-        <div class="key m-scru" data-key="Scroll Up">SU</div>
-        <div class="key m-mmb" data-key="Mouse3">M3</div>
-        <div class="key m-scrd" data-key="Scroll Down">SD</div>
-        <div class="key m-rmb" data-key="Mouse2">M2</div>
+        <div class="key m-axis-y-plus" data-key="MouseY_Up" title="Mouse Move Up">Y+</div>
+        <div class="key m-axis-x-minus" data-key="MouseX_Left" title="Mouse Move Left">X-</div>
+        <div class="key m-lmb" data-key="Mouse1" title="Left Mouse Button">M1</div>
+        <div class="key m-scru" data-key="Scroll Up" title="Mouse Scroll Up">SU</div>
+        <div class="key m-mmb" data-key="Mouse3" title="Middle Mouse Button">M3</div>
+        <div class="key m-scrd" data-key="Scroll Down" title="Mouse Scroll Down">SD</div>
+        <div class="key m-rmb" data-key="Mouse2" title="Right Mouse Button">M2</div>
         <div class="m-body"></div>
-        <div class="key m-axis-x-plus" data-key="MouseX_Right">X+</div>
-        <div class="key m-axis-y-plus" data-key="MouseY_Down">Y+</div>
+        <div class="key m-axis-x-plus" data-key="MouseX_Right" title="Mouse Move Right">X+</div>
+        <div class="key m-axis-y-minus" data-key="MouseY_Down" title="Mouse Move Down">Y-</div>
     `;
     wrapper.appendChild(mouseBlock);
 
@@ -183,6 +197,10 @@ function createKeyboard() {
                         if (key === "nent") label = "Ent";
                     }
                     keyEl.innerText = label;
+                    const friendlyTip = (key.startsWith('n') && key.length > 1)
+                        ? `Numpad ${key === "nent" ? "Enter" : key.substring(1)}`
+                        : key;
+                    keyEl.title = `Click to add or remove '${friendlyTip}' in your keybind combo`;
                     
                     // Style special wide keys.
                     if (key === "Bksp") keyEl.classList.add('sp3');
@@ -248,8 +266,8 @@ function getFormattedSequenceString(seqArray) {
             if (key === "nent") label = "Ent";
         } else if (key === "MouseX_Right") label = "X+";
         else if (key === "MouseX_Left") label = "X-";
-        else if (key === "MouseY_Up") label = "Y-";
-        else if (key === "MouseY_Down") label = "Y+";
+        else if (key === "MouseY_Up") label = "Y+";
+        else if (key === "MouseY_Down") label = "Y-";
         return label;
     }).join('+');
 }
@@ -263,7 +281,6 @@ function updateVisuals() {
             const shouldUpper = isShiftActive !== isCapsLockActive;
             el.innerText = shouldUpper ? k.toUpperCase() : k.toLowerCase();
         }
-        if (k === "LShift" || k === "RShift") el.classList.toggle('active', isShiftActive);
         if (k === "Caps") el.classList.toggle('active', isCapsLockActive);
     });
 
@@ -290,8 +307,8 @@ function updateVisuals() {
             if (key === "nent") label = "Ent";
         } else if (key === "MouseX_Right") label = "X+";
         else if (key === "MouseX_Left") label = "X-";
-        else if (key === "MouseY_Up") label = "Y-";
-        else if (key === "MouseY_Down") label = "Y+";
+        else if (key === "MouseY_Up") label = "Y+";
+        else if (key === "MouseY_Down") label = "Y-";
         cap.innerText = label;
         
         display.appendChild(cap);
@@ -304,16 +321,104 @@ function updateVisuals() {
     });
 }
 
+function selectHoldModePill(mode) {
+    const sel = document.getElementById('hold-mode');
+    if (sel) sel.value = mode;
+    onHoldModeChanged();
+}
+
+function syncHoldModeUI() {
+    const sel = document.getElementById('hold-mode');
+    const durGroup = document.getElementById('hold-dur-group');
+    const durInput = document.getElementById('hold-dur-sec');
+    const hint = document.getElementById('hold-mode-hint');
+
+    if (sel) sel.value = holdMode;
+    document.querySelectorAll('#hold-mode-seg .studio-seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === holdMode);
+    });
+    if (durInput) durInput.value = (holdDurationMs / 1000).toFixed(holdDurationMs % 100 === 0 ? 1 : 2);
+    if (durGroup) durGroup.classList.toggle('visible', holdMode === 'timed');
+
+    if (hint) {
+        if (holdMode === 'hold') {
+            hint.innerText = "Holds key while deck button is held down";
+        } else if (holdMode === 'timed') {
+            hint.innerText = `Single tap holds key for ${(holdDurationMs / 1000).toFixed(1)}s`;
+        } else {
+            hint.innerText = "Quick 50ms tap";
+        }
+    }
+}
+
+function onHoldModeChanged() {
+    const sel = document.getElementById('hold-mode');
+    holdMode = sel ? sel.value : "tap";
+    syncHoldModeUI();
+    persistHoldModeIfSaved();
+}
+
+function onHoldDurationChanged() {
+    const durInput = document.getElementById('hold-dur-sec');
+    let sec = parseFloat(durInput ? durInput.value : "1.5");
+    if (isNaN(sec)) sec = 1.5;
+    sec = Math.min(30, Math.max(0.05, sec));
+    holdDurationMs = Math.round(sec * 1000);
+    syncHoldModeUI();
+    persistHoldModeIfSaved();
+}
+
+function resolveSafeSlotId() {
+    const live = SettingsManager.lastSettings?.identifier;
+    if (live && live !== "--") return live;
+    const domTxt = (document.getElementById('action-id-display')?.innerText || "").trim();
+    return (domTxt && domTxt !== "--") ? domTxt : "";
+}
+
+function persistHoldModeIfSaved() {
+    if (!websocket || !SettingsManager.lastSettings?.key) return;
+    const slotId = resolveSafeSlotId();
+    const newSettings = {
+        ...(SettingsManager.lastSettings || {}),
+        hold_mode: holdMode,
+        hold_duration_ms: holdDurationMs,
+        identifier: slotId,
+        instance_id: SettingsManager.lastSettings?.instance_id || ""
+    };
+    SettingsManager.logToPlugin(`${slotId || "CKB"} Press Mode -> mode='${holdMode}' (${holdDurationMs}ms)`, "SETTINGS");
+    websocket.send(JSON.stringify({
+        event: "setSettings",
+        context: pluginUUID,
+        payload: newSettings
+    }));
+    SettingsManager.updateUI(newSettings);
+}
+
 function applySelection() {
     if (!websocket) return;
+    if (currentSequence.length === 0) {
+        const disp = document.getElementById('key-display');
+        if (disp) {
+            disp.classList.add('pulse-limit');
+            setTimeout(() => disp.classList.remove('pulse-limit'), 800);
+        }
+        return;
+    }
     const seqStr = currentSequence.join('+');
+    const slotId = resolveSafeSlotId();
     const newSettings = {
         ...(SettingsManager.lastSettings || {}),
         key: seqStr,
-        identifier: document.getElementById('action-id-display').innerText,
+        hold_mode: holdMode,
+        hold_duration_ms: holdDurationMs,
+        identifier: slotId,
         instance_id: SettingsManager.lastSettings?.instance_id || ""
     };
 
+    SettingsManager.logToPlugin(
+        `${slotId || "CKB"} Apply Custom Keybind -> seq='${seqStr || "NONE"}' (mode='${holdMode}', ${holdDurationMs}ms)`,
+        "SETTINGS"
+    );
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
@@ -329,14 +434,20 @@ function applySelection() {
 
 function clearSelection() {
     currentSequence = [];
+    isShiftActive = false;
+    isCapsLockActive = false;
     unlockUI();
+    const slotId = resolveSafeSlotId();
     const newSettings = {
         ...(SettingsManager.lastSettings || {}),
         key: "",
-        identifier: document.getElementById('action-id-display').innerText,
+        hold_mode: holdMode,
+        hold_duration_ms: holdDurationMs,
+        identifier: slotId,
         instance_id: SettingsManager.lastSettings?.instance_id || ""
     };
 
+    SettingsManager.logToPlugin(`${slotId || "CKB"} Clear Custom Keybind`, "SETTINGS");
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,

@@ -2,179 +2,601 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="Custom_Key.css">
-    <link rel="stylesheet" href="Settings_Manager.css">
+    <link rel="stylesheet" href="Custom_Key.css?v=1170">
+    <link rel="stylesheet" href="Custom_Group.css?v=1170">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1170">
     <style>
-        .hud-container {
-            background: radial-gradient(circle at center, #002d47 0%, #00111a 100%) !important;
-            padding: 4px 6px !important;
-        }
-
-        .vol-status-container {
+        .dial-slots-list {
             display: flex;
             flex-direction: column;
-            align-items: stretch;
-            justify-content: center;
-            gap: 12px;
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid var(--od-border);
-            border-radius: 6px;
-            padding: 16px;
+            gap: 5px;
             flex-grow: 1;
-            position: relative;
-        }
-        
-        .slider-row {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            padding: 12px;
-            background: rgba(0, 0, 0, 0.4);
-            border: 1px solid rgba(0, 240, 255, 0.1);
-            border-radius: 4px;
-        }
-        
-        .slider-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .slider-label {
-            font-size: 11px;
-            font-weight: bold;
-            color: var(--od-blue);
-            text-transform: uppercase;
+            min-height: 0;
+            overflow-y: auto;
+            padding-right: 2px;
         }
 
-        .slider-value {
-            font-size: 14px;
-            font-weight: bold;
+        /* Scroll Wheel Sensitivity Card (shown when dial_mode === "scroll") */
+        .scroll-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            background: var(--od-surface);
+            border: 1px solid var(--od-border);
+            border-radius: 7px;
+            flex-shrink: 0;
+            min-height: 38px;
+        }
+        .scroll-card.hidden-row { display: none; }
+        .scroll-label-col {
+            display: flex;
+            flex-direction: column;
+            width: 84px;
+            flex-shrink: 0;
+        }
+        .scroll-title {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--od-text);
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .scroll-sub {
+            font-size: 10px;
+            color: var(--od-text-muted);
+            white-space: nowrap;
+        }
+        .scroll-slider-wrap {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-grow: 1;
+            min-width: 0;
+        }
+        .sens-val-badge {
+            font-size: 11px;
+            font-weight: 800;
             color: var(--od-green);
+            background: var(--od-green-soft);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            border-radius: 5px;
+            padding: 2px 7px;
             font-family: 'Consolas', monospace;
+            text-align: center;
+            flex-shrink: 0;
         }
 
         input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; margin: 0; outline: none; }
-        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; background: var(--od-border); border-radius: 3px; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 5px; background: rgba(255, 255, 255, 0.12); border-radius: 3px; }
         input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%;
-            background: var(--od-blue); cursor: pointer; margin-top: -6px; box-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+            -webkit-appearance: none; height: 13px; width: 13px; border-radius: 50%;
+            background: #ffffff; border: 2px solid var(--od-blue); cursor: pointer; margin-top: -4px;
         }
+
+        /* Uniform Slot Card (Left Turn / Right Turn / Dial Press / Dial Toggle) */
+        .dial-slot-card {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 8px;
+            background: var(--od-surface);
+            border: 1px solid var(--od-border);
+            border-radius: 7px;
+            min-height: 34px;
+            flex-shrink: 0;
+            transition: opacity 0.15s, border-color 0.15s;
+        }
+        .dial-slot-card:hover:not(.slot-disabled) { border-color: rgba(148, 196, 238, 0.28); }
+        .dial-slot-card.hidden-row { display: none; }
+        .dial-slot-card.slot-disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .slot-badge {
+            width: 66px;
+            flex-shrink: 0;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--od-text-muted);
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .slot-badge.badge-press { color: var(--od-green); }
+        .slot-badge.badge-toggle { color: #c084fc; }
+
+        .slot-target-area {
+            flex-grow: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .slot-pick-btns {
+            display: flex;
+            gap: 5px;
+            width: 100%;
+            height: 24px;
+        }
+        .slot-pick-btn {
+            flex: 1;
+            background: var(--od-surface-2);
+            border: 1px solid var(--od-border);
+            color: var(--od-text);
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            padding: 0 7px;
+            transition: all 0.14s;
+        }
+        .slot-pick-btn:hover {
+            background: var(--od-blue-soft);
+            border-color: var(--od-border-strong);
+            color: #ffffff;
+        }
+
+        .slot-bound-box {
+            flex-grow: 1;
+            min-width: 0;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            background: var(--od-input);
+            border: 1px solid var(--od-border);
+            border-radius: 5px;
+            padding: 0 7px;
+            cursor: pointer;
+            transition: all 0.14s;
+        }
+        .slot-bound-box:hover {
+            border-color: var(--od-border-strong);
+            background: rgba(56, 189, 248, 0.08);
+        }
+        .slot-bound-label {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--od-text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+        .slot-clear-btn {
+            width: 22px;
+            height: 24px;
+            flex-shrink: 0;
+            background: transparent;
+            border: 1px solid var(--od-border);
+            color: var(--od-text-muted);
+            border-radius: 5px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            transition: all 0.14s;
+        }
+        .slot-clear-btn:hover {
+            background: rgba(251, 113, 133, 0.16);
+            border-color: rgba(251, 113, 133, 0.45);
+            color: var(--od-red);
+        }
+
+        .slot-mode-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .slot-mode-select {
+            height: 24px !important;
+            font-size: 10px !important;
+            padding: 0 18px 0 6px !important;
+            min-width: 66px;
+            background-position: right 5px center !important;
+        }
+        .slot-dur-wrap {
+            display: none;
+            align-items: center;
+            gap: 2px;
+            height: 24px;
+            background: var(--od-input);
+            border: 1px solid var(--od-border);
+            border-radius: 5px;
+            padding: 0 6px 0 4px;
+            box-sizing: border-box;
+        }
+        .slot-dur-wrap.visible { display: inline-flex; }
+        .slot-dur-wrap:focus-within { border-color: var(--od-border-strong); }
+        .slot-dur-input {
+            width: 34px; height: 100%; background: transparent !important; border: none !important;
+            color: var(--od-green); color-scheme: dark; font-family: 'Consolas', monospace;
+            font-size: 11px; font-weight: 700; text-align: right; outline: none; padding: 0;
+            -webkit-appearance: none; -moz-appearance: textfield; appearance: none;
+        }
+        .slot-dur-input::-webkit-inner-spin-button,
+        .slot-dur-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .slot-dur-unit { font-size: 10px; color: var(--od-text-muted); font-weight: 700; user-select: none; pointer-events: none; }
+
+        /* Page Dial Control Card (shown when dial_mode === "page_dial") */
+        .page-dial-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .page-dial-panel.hidden-row { display: none; }
+        .pd-card {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 6px 9px;
+            background: var(--od-surface);
+            border: 1px solid var(--od-border);
+            border-radius: 7px;
+        }
+        .pd-divider {
+            height: 1px;
+            background: var(--od-border);
+            margin: 2px 0;
+            opacity: 0.7;
+        }
+        .pd-sens-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .pd-sens-badge {
+            min-width: 58px;
+            padding: 2px 6px;
+            font-size: 10.5px;
+        }
+        .pd-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .pd-lbl {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--od-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+        .pd-live-val {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--od-green);
+            font-family: 'Consolas', monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            min-width: 0;
+        }
+        .pd-test-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+        .pd-mini-btn {
+            height: 22px;
+            padding: 0 7px;
+            background: var(--od-surface-2);
+            border: 1px solid var(--od-border);
+            color: var(--od-text);
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            transition: all 0.14s;
+        }
+        .pd-mini-btn:hover {
+            background: var(--od-blue-soft);
+            border-color: var(--od-border-strong);
+            color: #ffffff;
+        }
+        .pd-checks-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .pd-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--od-text);
+            cursor: pointer;
+            user-select: none;
+        }
+        .pd-tip {
+            font-size: 10px;
+            color: var(--od-text-muted);
+            line-height: 1.3;
+            padding: 4px 8px;
+            background: var(--od-input);
+            border: 1px solid var(--od-border);
+            border-radius: 6px;
+        }
+        .pd-tip b { color: var(--od-blue); }
+
+        /* Modals */
+        .modal-title { font-size: 12px; font-weight: 700; color: var(--od-text); letter-spacing: 0.2px; }
+        .modal-body-wrapper { flex-grow: 1; display: flex; flex-direction: column; gap: 7px; min-height: 0; }
+        .modal-controls-row { display: flex; gap: 6px; align-items: center; flex-shrink: 0; height: 28px; }
+        .modal-search-box { flex-grow: 1; height: 28px !important; font-size: 11px !important; }
+        .modal-cat-select { width: 145px; height: 28px !important; font-size: 10.5px !important; }
+        .modal-action-list {
+            flex-grow: 1; min-height: 0; overflow-y: auto;
+            background: var(--od-surface); border: 1px solid var(--od-border);
+            border-radius: 7px; padding: 4px; display: flex; flex-direction: column; gap: 2px;
+        }
+        .key-display-box {
+            min-height: 28px; background: var(--od-input); border: 1px solid var(--od-border);
+            border-radius: 6px; display: flex; align-items: center; justify-content: flex-start;
+            padding: 0 8px; gap: 3px; flex-shrink: 0;
+        }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; flex-shrink: 0; height: 28px; }
+
+        /* Mouse Diagram inside Custom Key Modal */
+        .mouse-diagram {
+            display: grid;
+            grid-template-columns: 14px 2px 22px 14px 22px 2px 14px;
+            grid-template-rows: 14px 2px 16px 8px 16px 40px 2px 14px;
+            gap: 2px; background: transparent; width: fit-content; height: fit-content; align-self: center;
+        }
+        .mouse-diagram .key { margin: 0; border-radius: 3px; font-size: 10px !important; display: flex; align-items: center; justify-content: center; }
+        .m-lmb { grid-column: 3; grid-row: 3 / 6; border-radius: 10px 0 0 2px !important; }
+        .m-rmb { grid-column: 5; grid-row: 3 / 6; border-radius: 0 10px 2px 0 !important; }
+        .m-scru { grid-column: 4; grid-row: 3; border-radius: 2px 2px 0 0 !important; }
+        .m-mmb { grid-column: 4; grid-row: 4; border-radius: 0 !important; }
+        .m-scrd { grid-column: 4; grid-row: 5; border-radius: 0 0 2px 2px !important; }
+        .m-body { grid-column: 3 / 6; grid-row: 6; border: 1px solid var(--od-border); background: var(--od-input); border-radius: 2px 2px 25px 25px; pointer-events: none; }
+        .m-axis-x-minus { grid-column: 1; grid-row: 3 / 7; writing-mode: vertical-rl; transform: rotate(180deg); }
+        .m-axis-x-plus  { grid-column: 7; grid-row: 3 / 7; writing-mode: vertical-rl; transform: rotate(180deg); }
+        .m-axis-y-minus { grid-column: 3 / 6; grid-row: 8; }
+        .m-axis-y-plus  { grid-column: 3 / 6; grid-row: 1; }
     </style>
 </head>
 <body>
     <div class="hud-container" id="main-ui">
-        <button id="gear-toggle" class="gear-btn" title="Toggle Plugin Settings">⚙️</button>
+        <button id="gear-toggle" class="gear-btn" title="Open Plugin Settings (Local, Global, Key Map, Permissions, Dependencies, Debug Log, About)"></button>
 
         <div class="pro-header-row">
             <div class="title-group">
                 <div style="display: flex; gap: 4px; margin-right: 6px;">
-                    <button class="icon-picker-btn" title="Set Default Icon" onclick="triggerIconPick('img_default')">🖼️</button>
-                    <button class="icon-picker-btn" title="Set Pressed Icon" onclick="triggerIconPick('img_pressed')">🔽</button>
-                    <button class="icon-picker-btn" title="Set Toggle Icon" onclick="triggerIconPick('img_toggle')">🔄</button>
+                    <button class="icon-picker-btn" title="Default Icon (Idle) — Left-click to upload custom image, right-click to clear" onclick="triggerIconPick('img_default')"></button>
+                    <button class="icon-picker-btn" title="Pressed Icon — Shown while holding dial down. Left-click to upload, right-click to clear" onclick="triggerIconPick('img_pressed')"></button>
+                    <button class="icon-picker-btn" title="Toggle Icon — Alternates on dial click/toggle. Left-click to upload, right-click to clear" onclick="triggerIconPick('img_toggle')"></button>
                 </div>
 
-                <span>Scroll Wheel Dial</span>
+                <span>Custom Dial Control</span>
             </div>
             <div class="active-info-group">
-                <div class="info-tag">ID: <b id="action-id-display">--</b></div>
+                <div class="info-tag" title="Unique slot ID used in the Debug Log">ID: <b id="action-id-display">--</b></div>
             </div>
         </div>
 
-        <div class="vol-status-container">
-            <div style="text-align: center; font-size: 12px; color: var(--od-text-muted); line-height: 1.4;">
-                Map this to an Encoder dial.<br>
-                Rotating the dial injects low-latency scroll wheel inputs into the Linux OS.<br><br>
-                <span style="background: rgba(0, 0, 0, 0.4); padding: 4px 8px; border-radius: 4px; border: 1px solid var(--od-border);">
-                    <b style="color: var(--od-blue);">Right ↻</b> = Scroll Up &nbsp;|&nbsp; <b style="color: var(--od-blue);">Left ↺</b> = Scroll Down
-                </span>
+        <!-- Dial Turn Mode Segmented Switcher -->
+        <div class="studio-seg full cols-3" id="dial-mode-seg" title="Switch dial behavior between Mouse Scroll Wheel, Custom Left/Right Keybinds, or Page Dial Control">
+            <button type="button" class="studio-seg-btn active" data-dmode="scroll" onclick="onDialModeChanged('scroll')">Scroll Wheel</button>
+            <button type="button" class="studio-seg-btn" data-dmode="custom" onclick="onDialModeChanged('custom')">Custom Keys</button>
+            <button type="button" class="studio-seg-btn" data-dmode="page_dial" onclick="onDialModeChanged('page_dial')">Page Dial Control</button>
+        </div>
+        <select id="dial-mode-select" style="display:none;" onchange="onDialModeChanged(this.value)">
+            <option value="scroll">Scroll Wheel</option>
+            <option value="custom">Custom Keys</option>
+            <option value="page_dial">Page Dial Control</option>
+        </select>
+
+        <div class="dial-slots-list">
+            <!-- Page Dial Control Panel (visible when dial_mode === 'page_dial') -->
+            <div id="page-dial-panel" class="page-dial-panel hidden-row">
+                <div class="pd-card" title="Live virtual page currently active on your Stream Deck (click arrows or Home to test)">
+                    <div class="pd-row">
+                        <span class="pd-lbl">Active Page:</span>
+                        <span id="pd-live-page" class="pd-live-val">Home</span>
+                        <div class="pd-test-group">
+                            <button type="button" class="pd-mini-btn" title="Test previous step on deck" onclick="testPageDial('prev')">◀</button>
+                            <button type="button" class="pd-mini-btn" title="Jump deck to Home Page 1" onclick="testPageDial('home')">Home</button>
+                            <button type="button" class="pd-mini-btn" title="Test next step on deck" onclick="testPageDial('next')">▶</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pd-card">
+                    <div class="pd-row">
+                        <span class="pd-lbl">Twist Behavior</span>
+                    </div>
+                    <div class="studio-seg full cols-3" id="pd-turn-seg" title="Choose what twisting the dial scrubs through">
+                        <button type="button" class="studio-seg-btn active" data-pturn="current_category" onclick="onPageTurnModeChanged('current_category')" title="Flip pages inside whichever Home or Category you are currently viewing">Current Category</button>
+                        <button type="button" class="studio-seg-btn" data-pturn="all_pages" onclick="onPageTurnModeChanged('all_pages')" title="Scrub smoothly through every page of Home and every Category">All Pages</button>
+                        <button type="button" class="studio-seg-btn" data-pturn="categories" onclick="onPageTurnModeChanged('categories')" title="Jump cleanly between Home and Page 1 of each Category">Categories Only</button>
+                    </div>
+                </div>
+
+                <div class="pd-card">
+                    <div class="pd-row">
+                        <span class="pd-lbl">Dial Press Action</span>
+                    </div>
+                    <div class="studio-seg full cols-3" id="pd-press-seg" title="Choose what pushing the physical dial does">
+                        <button type="button" class="studio-seg-btn active" data-ppress="home" onclick="onPagePressModeChanged('home')" title="Snap straight back to Home Page 1">Go Home</button>
+                        <button type="button" class="studio-seg-btn" data-ppress="next_category" onclick="onPagePressModeChanged('next_category')" title="Cycle to Page 1 of the next Category (Home → Flying → Combat → ...)">Next Category</button>
+                        <button type="button" class="studio-seg-btn" data-ppress="none" onclick="onPagePressModeChanged('none')" title="Ignore dial presses (twist only)">Disabled</button>
+                    </div>
+                </div>
+
+                <div class="pd-card">
+                    <div class="pd-sens-row" title="Controls how many physical dial clicks (notches) are needed to flip 1 page. Slide left for heavier anti-bump control (up to 6 clicks), or right for instant 1-click flipping.">
+                        <span class="pd-lbl">Sensitivity</span>
+                        <div class="scroll-slider-wrap">
+                            <span data-hud-icon="slow" data-size="12" style="opacity: 0.7; color: var(--od-blue); display: inline-flex;" title="Low sensitivity (6 clicks per page — prevents accidental bumps)"></span>
+                            <input type="range" id="pd-sens-slider" min="1" max="6" step="1" value="6" title="Slide left for slower/deliberate (6 clicks/page) or right for instant (1 click/page)" oninput="updatePageDialSensDisplay(this.value)" onchange="savePageDialSensitivity(this.value)">
+                            <span data-hud-icon="fast" data-size="12" style="opacity: 0.7; color: var(--od-blue); display: inline-flex;" title="High sensitivity (1 click per page — instant flip)"></span>
+                        </div>
+                        <span class="sens-val-badge pd-sens-badge" id="pd-sens-val">1 click</span>
+                    </div>
+                    <div class="pd-divider"></div>
+                    <div class="pd-checks-row">
+                        <label class="pd-check" title="Loop seamlessly from the last page/category back to the first">
+                            <input type="checkbox" id="pd-wrap-chk" onchange="onPageDialOptChanged()"> Wrap Around
+                        </label>
+                        <label class="pd-check" title="Invert twist direction (Counter-Clockwise = Next, Clockwise = Previous)">
+                            <input type="checkbox" id="pd-rev-chk" onchange="onPageDialOptChanged()"> Reverse Direction
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pd-tip">
+                    <b>Tip:</b> Click <b>Pin</b> in the top-right header to lock <b>Page Dial Control</b> onto every page. The dial OLED automatically shows your live category icon &amp; page number!
+                </div>
+            </div>
+            <!-- Scroll Wheel Sensitivity Card (visible when dial_mode === 'scroll') -->
+            <div id="scroll-card" class="scroll-card" title="Controls how many mouse-wheel notches are sent per physical dial click (Right CW = Scroll Up, Left CCW = Scroll Down)">
+                <div class="scroll-label-col">
+                    <span class="scroll-title">Scroll Speed</span>
+                    <span class="scroll-sub">CW Up &nbsp;|&nbsp; CCW Down</span>
+                </div>
+                <div class="scroll-slider-wrap">
+                    <span data-hud-icon="slow" data-size="13" style="opacity: 0.7; color: var(--od-blue); display: inline-flex;" title="Fine control (1x)"></span>
+                    <input type="range" id="sens-slider" min="1" max="10" value="1" title="Drag to set scroll wheel sensitivity (1x–10x)" oninput="updateSensDisplay(this.value)" onchange="saveSensitivity(this.value)">
+                    <span data-hud-icon="fast" data-size="13" style="opacity: 0.7; color: var(--od-blue); display: inline-flex;" title="Fast scroll (10x)"></span>
+                </div>
+                <span class="sens-val-badge" id="sens-val">1x</span>
             </div>
 
-            <div class="slider-row">
-                <div class="slider-header">
-                    <span class="slider-label">Scroll Sensitivity</span>
-                    <span class="slider-value" id="sens-val">1x</span>
+            <!-- Left Turn Slot (visible when dial_mode === 'custom') -->
+            <div id="row-left" class="dial-slot-card hidden-row" title="Fires when twisting the dial Left (counter-clockwise). Hold mode holds the key smoothly while turning!">
+                <span class="slot-badge"><span data-hud-icon="restore" data-size="11"></span> Left</span>
+                <div class="slot-target-area" id="target-left"></div>
+                <div class="slot-mode-controls">
+                    <select id="mode-left" class="slot-mode-select" title="Tap = 50ms tap per click | Hold = continuous smooth hold while turning | Timed = hold for set seconds" onchange="onSlotModeChanged('left', this.value)">
+                        <option value="tap">Tap</option>
+                        <option value="hold">Hold</option>
+                        <option value="timed">Timed</option>
+                    </select>
+                    <div id="dur-wrap-left" class="slot-dur-wrap" title="Timed hold duration in seconds (0.05s–30s)">
+                        <input type="number" id="dur-left" class="slot-dur-input" min="0.05" max="30" step="0.1" value="1.5" onchange="onSlotDurChanged('left', this.value)">
+                        <span class="slot-dur-unit">s</span>
+                    </div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 16px; opacity: 0.5;">🐢</span>
-                    <input type="range" id="sens-slider" min="1" max="10" value="1" oninput="updateUIVal(this.value)" onchange="saveSensitivity(this.value)">
-                    <span style="font-size: 16px; opacity: 0.5;">🐇</span>
+            </div>
+
+            <!-- Right Turn Slot (visible when dial_mode === 'custom') -->
+            <div id="row-right" class="dial-slot-card hidden-row" title="Fires when twisting the dial Right (clockwise). Hold mode holds the key smoothly while turning!">
+                <span class="slot-badge"><span data-hud-icon="refresh" data-size="11"></span> Right</span>
+                <div class="slot-target-area" id="target-right"></div>
+                <div class="slot-mode-controls">
+                    <select id="mode-right" class="slot-mode-select" title="Tap = 50ms tap per click | Hold = continuous smooth hold while turning | Timed = hold for set seconds" onchange="onSlotModeChanged('right', this.value)">
+                        <option value="tap">Tap</option>
+                        <option value="hold">Hold</option>
+                        <option value="timed">Timed</option>
+                    </select>
+                    <div id="dur-wrap-right" class="slot-dur-wrap" title="Timed hold duration in seconds (0.05s–30s)">
+                        <input type="number" id="dur-right" class="slot-dur-input" min="0.05" max="30" step="0.1" value="1.5" onchange="onSlotDurChanged('right', this.value)">
+                        <span class="slot-dur-unit">s</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dial Press Slot (always visible; mutually exclusive with Toggle) -->
+            <div id="row-press" class="dial-slot-card" title="Fires on every dial press (Tap, Live Hold while held down, or Timed Hold). Clear Toggle to use Press.">
+                <span class="slot-badge badge-press"><span data-hud-icon="img_pressed" data-size="11"></span> Press</span>
+                <div class="slot-target-area" id="target-press"></div>
+                <div class="slot-mode-controls">
+                    <select id="mode-press" class="slot-mode-select" title="Tap = 50ms press | Hold = holds key while dial is held down | Timed = single press holds key for set seconds" onchange="onSlotModeChanged('press', this.value)">
+                        <option value="tap">Tap</option>
+                        <option value="hold">Hold</option>
+                        <option value="timed">Timed</option>
+                    </select>
+                    <div id="dur-wrap-press" class="slot-dur-wrap" title="Timed hold duration in seconds (0.05s–30s)">
+                        <input type="number" id="dur-press" class="slot-dur-input" min="0.05" max="30" step="0.1" value="1.5" onchange="onSlotDurChanged('press', this.value)">
+                        <span class="slot-dur-unit">s</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dial Toggle Slot (always visible; mutually exclusive with Press) -->
+            <div id="row-toggle" class="dial-slot-card" title="Toggles ON/OFF on dial click (in Hold mode: 1st click holds key down hands-free, 2nd click releases). Clear Press to use Toggle.">
+                <span class="slot-badge badge-toggle"><span data-hud-icon="img_toggle" data-size="11"></span> Toggle</span>
+                <div class="slot-target-area" id="target-toggle"></div>
+                <div class="slot-mode-controls">
+                    <select id="mode-toggle" class="slot-mode-select" title="Tap = 50ms press on toggle | Hold = live hold (or hands-free latch ON/OFF if Press is blank) | Timed = hold for set seconds" onchange="onSlotModeChanged('toggle', this.value)">
+                        <option value="tap">Tap</option>
+                        <option value="hold">Hold</option>
+                        <option value="timed">Timed</option>
+                    </select>
+                    <div id="dur-wrap-toggle" class="slot-dur-wrap" title="Timed hold duration in seconds (0.05s–30s)">
+                        <input type="number" id="dur-toggle" class="slot-dur-input" min="0.05" max="30" step="0.1" value="1.5" onchange="onSlotDurChanged('toggle', this.value)">
+                        <span class="slot-dur-unit">s</span>
+                    </div>
                 </div>
             </div>
         </div>
-        
+
+        <!-- MODAL 1: CUSTOM KEYBOARD / MOUSE PICKER -->
+        <div id="keyboard-modal">
+            <div class="modal-header">
+                <span class="modal-title" id="kb-modal-title">Define Custom Key</span>
+            </div>
+            <div class="modal-body-wrapper">
+                <div class="keyboard-wrapper" style="gap: 4px; justify-content: flex-start;">
+                    <div id="main-block" class="grid-block main-grid"></div>
+                    <div id="nav-block" class="grid-block nav-grid"></div>
+                    <div id="numpad-block" class="grid-block num-grid"></div>
+                </div>
+                <div id="modal-key-display" class="key-display-box" title="Click keys above to add/remove them from the combo"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-compact" onclick="closeKeyboardModal()">Cancel</button>
+                <button class="btn-compact btn-set" onclick="applyKeyboardModal()">Set Key</button>
+            </div>
+        </div>
+
+        <!-- MODAL 2: STAR CITIZEN ACTION PICKER -->
+        <div id="citizen-modal">
+            <div class="modal-header">
+                <span class="modal-title" id="cz-modal-title">Select Star Citizen Action</span>
+            </div>
+            <div class="modal-body-wrapper">
+                <div class="modal-controls-row">
+                    <input type="text" id="modal-action-search" class="search-box modal-search-box" placeholder="Search Star Citizen action..." oninput="renderCitizenModalList()">
+                    <select id="modal-category-filter" class="modal-cat-select" onchange="renderCitizenModalList()">
+                        <option value="ALL">All Categories</option>
+                    </select>
+                </div>
+                <div id="modal-action-list" class="modal-action-list"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-compact" onclick="closeCitizenModal()">Cancel</button>
+                <button class="btn-compact btn-set" id="cz-apply-btn" onclick="applyCitizenModal()">Set Action</button>
+            </div>
+        </div>
+
         <div id="settings-container"></div>
     </div>
-    
-    <script src="Settings_Manager.js"></script>
-    <script>
-        let websocket = null;
-        let pluginUUID = null;
-        let lastSettings = null;
 
-        async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegisterEvent, inInfo, inActionInfo) {
-            pluginUUID = inPropertyInspectorUUID;
-            await SettingsManager.init('settings-container', 'gear-toggle', inPropertyInspectorUUID);
-
-            websocket = new WebSocket("ws://localhost:" + inPort);
-            window.websocket = websocket;
-
-            websocket.onopen = () => {
-                websocket.send(JSON.stringify({ event: inRegisterEvent, uuid: inPropertyInspectorUUID }));
-                websocket.send(JSON.stringify({ event: "getSettings", context: inPropertyInspectorUUID }));
-            };
-
-            websocket.onmessage = (event) => {
-                const data = JSON.parse(event.data);
-                
-                if (data.event === "updateActionID") {
-                    document.getElementById('action-id-display').innerText = data.payload.identifier;
-                    return;
-                }
-
-                if (data.event === "didReceiveSettings") {
-                    const s = data.payload.settings;
-                    lastSettings = s;
-                    if (s && s.identifier) document.getElementById('action-id-display').innerText = s.identifier;
-                    
-                    const sens = s && s.sensitivity ? s.sensitivity : 1;
-                    document.getElementById('sens-slider').value = sens;
-                    updateUIVal(sens);
-                    
-                    SettingsManager.updateUI(s);
-                }
-
-                if (data.event === "sendToPropertyInspector") {
-                    SettingsManager.handlePluginMessage(data);
-                }
-            };
-        }
-
-        function updateUIVal(val) {
-            document.getElementById('sens-val').innerText = val + "x";
-        }
-
-        function saveSensitivity(val) {
-            if (!websocket) return;
-            const newSettings = { 
-                ...(lastSettings || {}),
-                ...(SettingsManager.lastSettings || {}),
-                sensitivity: parseInt(val), 
-                identifier: document.getElementById('action-id-display').innerText, 
-                instance_id: SettingsManager.lastSettings?.instance_id || lastSettings?.instance_id || "" 
-            };
-            
-            websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
-            lastSettings = newSettings;
-            SettingsManager.updateUI(lastSettings);
-        }
-
-        window.onSettingsOpened = () => {
-            document.querySelector('.vol-status-container').style.opacity = '0.1';
-        };
-        window.onSettingsClosed = () => {
-            document.querySelector('.vol-status-container').style.opacity = '1';
-        };
-    </script>
+    <script src="HUD_Icons.js?v=1170"></script>
+    <script src="SC_Actions_Data.js?v=1170"></script>
+    <script src="Settings_Manager.js?v=1170"></script>
+    <script src="Custom_Dial.js?v=1170"></script>
 </body>
 </html>

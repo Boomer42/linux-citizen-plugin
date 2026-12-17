@@ -2,18 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="Custom_Key.css?v=1778398048">
-    <link rel="stylesheet" href="Custom_Group.css?v=1778398048">
-    <link rel="stylesheet" href="Settings_Manager.css?v=1778398048">
+    <link rel="stylesheet" href="Custom_Key.css?v=1170">
+    <link rel="stylesheet" href="Custom_Group.css?v=1170">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1170">
     <style>
-        /* Extra styling for Group HUD specific elements */
-        .hud-container {
-            background: radial-gradient(circle at center, #002d47 0%, #00111a 100%) !important;
-            padding: 4px 6px !important;
-        }
-
         .macro-wrap {
-            white-space: normal !important; 
+            white-space: normal !important;
             word-break: break-word;
             display: inline-block;
             line-height: 1.3;
@@ -21,25 +15,15 @@
             max-width: 100%;
         }
 
-        .btn-add-mini {
-            background: var(--od-blue); color: #00111a; border: none; border-radius: 4px;
-            padding: 2px 8px; font-size: 10px; font-weight: bold; cursor: pointer; transition: all 0.2s;
-        }
-        .btn-add-mini:hover { background: #5ef3ff; box-shadow: 0 0 8px var(--od-blue); }
-
-        .type-selector-inline { display: flex; gap: 4px; flex-grow: 1; height: 32px; }
-        .type-btn-mini { flex: 1; background: var(--od-panel); border: 1px solid var(--od-border); color: var(--od-blue); border-radius: 4px; font-size: 10px; font-weight: bold; cursor: pointer; }
-        .type-btn-mini:hover { background: rgba(0, 240, 255, 0.1); }
-
         /* Modal Layouts */
-        .modal-body-wrapper { flex-grow: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-        .modal-controls-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
-        .modal-search-box { flex-grow: 1; height: 28px; font-size: 10px; }
-        .modal-cat-select { width: 130px; height: 28px !important; font-size: 9px !important; }
+        .modal-body-wrapper { flex-grow: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+        .modal-controls-row { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+        .modal-search-box { flex-grow: 1; height: 28px; font-size: 11px; }
+        .modal-cat-select { width: 140px; height: 28px !important; font-size: 10.5px !important; }
 
         .key-display-box {
-            min-height: 32px; background: rgba(0,0,0,0.4); border: 1px solid var(--od-border); border-radius: 6px; 
-            display: flex; align-items: center; justify-content: flex-end; padding: 0 10px;
+            min-height: 30px; background: var(--od-input); border: 1px solid var(--od-border); border-radius: 6px;
+            display: flex; align-items: center; justify-content: flex-start; padding: 0 9px; gap: 3px;
         }
 
         /* Mouse Diagram CSS */
@@ -47,79 +31,55 @@
             display: grid;
             grid-template-columns: 14px 2px 22px 14px 22px 2px 14px;
             grid-template-rows: 14px 2px 16px 8px 16px 40px 2px 14px;
-            gap: 2px;
-            background: transparent;
-            width: fit-content;
-            height: fit-content;
-            margin-left: 0;
-            align-self: center;
+            gap: 2px; background: transparent; width: fit-content; height: fit-content; align-self: center;
         }
-
-        .mouse-diagram .key {
-            margin: 0;
-            border-radius: 3px;
-            font-size: 7px !important;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        /* Mouse shapes */
+        .mouse-diagram .key { margin: 0; border-radius: 3px; font-size: 10px !important; display: flex; align-items: center; justify-content: center; }
         .m-lmb { grid-column: 3; grid-row: 3 / 6; border-radius: 10px 0 0 2px !important; }
         .m-rmb { grid-column: 5; grid-row: 3 / 6; border-radius: 0 10px 2px 0 !important; }
-        .m-scru { grid-column: 4; grid-row: 3; background: rgba(0, 0, 0, 0.4); border-radius: 2px 2px 0 0 !important; }
-        .m-mmb { grid-column: 4; grid-row: 4; background: rgba(0, 0, 0, 0.6); border-radius: 0 !important; }
-        .m-scrd { grid-column: 4; grid-row: 5; background: rgba(0, 0, 0, 0.4); border-radius: 0 0 2px 2px !important; }
-        
-        .m-body { 
-            grid-column: 3 / 6; grid-row: 6; 
-            border: 1px solid var(--od-border);
-            background: rgba(0,0,0,0.5);
-            border-radius: 2px 2px 25px 25px;
-            pointer-events: none;
-        }
-
-        /* Axes outside */
-        .m-axis-x-minus { grid-column: 1; grid-row: 3 / 7; background: rgba(255,255,255,0.05); writing-mode: vertical-rl; transform: rotate(180deg); }
-        .m-axis-x-plus  { grid-column: 7; grid-row: 3 / 7; background: rgba(255,255,255,0.05); writing-mode: vertical-rl; transform: rotate(180deg); }
-        .m-axis-y-minus { grid-column: 3 / 6; grid-row: 8; background: rgba(255,255,255,0.05); }
-        .m-axis-y-plus  { grid-column: 3 / 6; grid-row: 1; background: rgba(255,255,255,0.05); }
+        .m-scru { grid-column: 4; grid-row: 3; border-radius: 2px 2px 0 0 !important; }
+        .m-mmb { grid-column: 4; grid-row: 4; border-radius: 0 !important; }
+        .m-scrd { grid-column: 4; grid-row: 5; border-radius: 0 0 2px 2px !important; }
+        .m-body { grid-column: 3 / 6; grid-row: 6; border: 1px solid var(--od-border); background: var(--od-input); border-radius: 2px 2px 25px 25px; pointer-events: none; }
+        .m-axis-x-minus { grid-column: 1; grid-row: 3 / 7; writing-mode: vertical-rl; transform: rotate(180deg); }
+        .m-axis-x-plus  { grid-column: 7; grid-row: 3 / 7; writing-mode: vertical-rl; transform: rotate(180deg); }
+        .m-axis-y-minus { grid-column: 3 / 6; grid-row: 8; }
+        .m-axis-y-plus  { grid-column: 3 / 6; grid-row: 1; }
     </style>
 </head>
 <body>
     <div class="hud-container">
         <!-- Gear Toggle -->
-        <button id="gear-toggle" class="gear-btn" title="Toggle Plugin Settings">⚙️</button>
+        <button id="gear-toggle" class="gear-btn" title="Open Plugin Settings (Local, Global, Key Map, Permissions, Dependencies, Debug Log, About)"></button>
 
         <!-- Compact Pro Header -->
         <div class="pro-header-row">
             <div class="title-group">
                 <div style="display: flex; gap: 4px; margin-right: 6px;">
-                    <button class="icon-picker-btn" title="Set Default Icon" onclick="triggerIconPick('img_default')">🖼️</button>
-                    <button class="icon-picker-btn" title="Set Pressed Icon" onclick="triggerIconPick('img_pressed')">🔽</button>
-                    <button class="icon-picker-btn" title="Set Toggle Icon" onclick="triggerIconPick('img_toggle')">🔄</button>
+                    <button class="icon-picker-btn" title="Default Icon (Idle) — Left-click to upload custom image, right-click to clear" onclick="triggerIconPick('img_default')"></button>
+                    <button class="icon-picker-btn" title="Pressed Icon (Held) — Shown while holding button. Left-click to upload, right-click to clear" onclick="triggerIconPick('img_pressed')"></button>
+                    <button class="icon-picker-btn" title="Toggle Icon — Switches on/off each press. Left-click to upload, right-click to clear" onclick="triggerIconPick('img_toggle')"></button>
                 </div>
 
                 <span>Custom Group Bind</span>
-                <span id="title-warning-icon" style="color: var(--od-red); display: none; font-size: 10px;">⚠️</span>
+                <span id="title-warning-icon" data-hud-icon="warn" data-size="12" title="actionmaps.xml not found — configure Install Root in Settings → Global" style="color: var(--od-red); display: none;"></span>
             </div>
             <div class="active-info-group">
-                <div class="info-tag">ID: <b id="action-id-display">--</b></div>
-                <div class="info-tag">MACRO: <b id="header-key-display" class="res-key-highlight macro-wrap">--</b></div>
+                <div class="info-tag" title="Unique slot ID used in the Debug Log">ID: <b id="action-id-display">--</b></div>
+                <div class="info-tag" title="Ordered macro sequence that runs top-to-bottom on press">MACRO: <b id="header-key-display" class="res-key-highlight macro-wrap">--</b></div>
             </div>
         </div>
 
         <div class="controls-row">
-            <button id="add-step-btn" class="btn-compact" onclick="addEntry()">+ Step</button>
+            <button id="add-step-btn" class="btn-compact" title="Add a new macro step (Custom key combo, Star Citizen action, or Console/Chat text command)" onclick="addEntry()">+ Step</button>
             <div style="flex-grow: 1;"></div>
-            <button id="edit-macro-btn" class="btn-compact" onclick="editMacro()">Edit</button>
-            <button id="set-macro-btn" class="btn-compact btn-set" onclick="applyMacro()" disabled>Set Keybind</button>
-            <button id="clear-macro-btn" class="btn-compact btn-clear" onclick="clearMacro()">Clear</button>
+            <button id="edit-macro-btn" class="btn-compact" title="Unlock macro steps to add, reorder, change press type, or delete steps" onclick="editMacro()">Edit</button>
+            <button id="set-macro-btn" class="btn-compact btn-set" title="Save this macro sequence to your Stream Deck button" onclick="applyMacro()" disabled>Set Keybind</button>
+            <button id="clear-macro-btn" class="btn-compact btn-clear" title="Clear all macro steps on this button" onclick="clearMacro()">Clear</button>
         </div>
 
-        <div id="path-warning" style="display: none; background: rgba(255, 60, 60, 0.15); border: 1px solid var(--od-red); border-radius: 4px; padding: 4px 8px; margin-bottom: 2px; align-items: center; gap: 8px;">
-            <div style="font-size: 14px; color: var(--od-red); font-weight: bold;">!</div>
-            <div style="font-size: 9px; color: var(--od-text); line-height: 1.1; flex-grow: 1;"><b>ActionMaps.xml missing!</b> Fix in ⚙️ -> <b>Global</b>.<br><span style="opacity:0.8; font-style:italic;">Default: .../StarCitizen/LIVE/user/client/0/Profiles/default/actionmaps.xml</span></div>
+        <div id="path-warning" style="display: none; background: rgba(251, 113, 133, 0.12); border: 1px solid rgba(251, 113, 133, 0.45); border-radius: 7px; padding: 5px 9px; margin-bottom: 2px; align-items: center; gap: 8px;">
+            <div data-hud-icon="warn" data-size="14" style="color: var(--od-red); display: inline-flex;"></div>
+            <div style="font-size: 10.5px; color: var(--od-text); line-height: 1.25; flex-grow: 1;"><b>actionmaps.xml missing!</b> Fix in Settings → <b>Global</b>.<br><span style="color: var(--od-text-muted); font-style:italic;">Default: .../StarCitizen/LIVE/user/client/0/Profiles/default/actionmaps.xml</span></div>
         </div>
 
         <div id="group-list">
@@ -173,12 +133,60 @@
             </div>
         </div>
 
+        <!-- MODAL: TEXT / CONSOLE COMMAND / CHAT -->
+        <div id="text-modal">
+            <div class="modal-header">
+                <span class="modal-title">Text / Console Command Step</span>
+            </div>
+            <div class="modal-body-wrapper text-modal-body">
+                <div class="text-mode-row">
+                    <button type="button" id="tmode-console" class="text-mode-btn active" title="Opens Star Citizen console (~), types command, presses Enter, and optionally closes console (~)" onclick="setTextModalMode('console')"><span data-hud-icon="terminal" data-size="12"></span> Console (~)</button>
+                    <button type="button" id="tmode-chat" class="text-mode-btn" title="Opens in-game chat (Enter), types your message, and presses Enter to send" onclick="setTextModalMode('chat')"><span data-hud-icon="chat" data-size="12"></span> Chat (Enter)</button>
+                    <button type="button" id="tmode-raw" class="text-mode-btn" title="Types exact text at the current cursor without pressing ~ or Enter" onclick="setTextModalMode('raw')"><span data-hud-icon="text" data-size="12"></span> Raw Text</button>
+                </div>
+
+                <div id="text-preset-group" class="text-field-group">
+                    <label id="text-preset-label" class="text-field-label">Popular Console Commands:</label>
+                    <div class="preset-dropdown" id="text-preset-dropdown">
+                        <button type="button" id="text-preset-btn" class="preset-trigger-btn" title="Pick a preset to pre-fill the input box below" onclick="toggleTextPresetMenu(event)">
+                            <span id="text-preset-btn-label">-- Choose a Console Command --</span>
+                            <span class="preset-caret">▾</span>
+                        </button>
+                        <div id="text-preset-menu" class="preset-menu"></div>
+                    </div>
+                </div>
+
+                <div class="text-field-group">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <label class="text-field-label" for="text-step-input">Command or Chat Message:</label>
+                        <label id="close-console-wrap" class="close-console-label" title="Presses ~ again after Enter so the console closes automatically">
+                            <input type="checkbox" id="text-close-console" checked onchange="updateTextModalPreview()">
+                            <span>Close console (~)</span>
+                        </label>
+                    </div>
+                    <input type="text" id="text-step-input" class="text-step-input" maxlength="200" spellcheck="false" autocomplete="off"
+                        placeholder="Type any console command (e.g. r_DisplayInfo 1) or chat message..."
+                        oninput="updateTextModalPreview()" onkeydown="if(event.key==='Enter'){event.preventDefault(); applyTextEntry();}">
+                </div>
+
+                <div class="text-preview-box" id="text-step-preview" title="Exact sequence that will be sent via /dev/uinput when this step runs">
+                    Sequence: <b id="text-preview-seq">~ → (enter command) → Enter → ~</b>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel-btn" onclick="closeTextModal()">Cancel</button>
+                <button class="apply-btn" onclick="applyTextEntry()">Set Step</button>
+            </div>
+        </div>
+
         <!-- Settings Manager Overlay -->
         <div id="settings-container"></div>
     </div>
 
-    <script src="SC_Actions_Data.js?v=1778398048"></script>
-    <script src="Settings_Manager.js?v=1778398048"></script>
-    <script src="Custom_Group.js?v=1778398048"></script>
+    <script src="HUD_Icons.js?v=1170"></script>
+    <script src="SC_Actions_Data.js?v=1170"></script>
+    <script src="Smooth_Drag.js?v=1170"></script>
+    <script src="Settings_Manager.js?v=1170"></script>
+    <script src="Custom_Group.js?v=1170"></script>
 </body>
 </html>

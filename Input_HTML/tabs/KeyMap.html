@@ -2,96 +2,449 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="../Custom_Key.css">
+    <link rel="stylesheet" href="../Custom_Key.css?v=1170">
     <style>
-        .keymap-container {
-            display: flex; flex-direction: column; gap: 8px; padding: 10px;
-            height: 100%; width: 100%; background: transparent;
-        }
-        
-        .header-row-keymap {
-            display: flex; gap: 10px; align-items: center; flex-shrink: 0;
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: transparent !important;
         }
 
-        .key-info-banner {
-            flex-grow: 1; background: rgba(0, 0, 0, 0.6); border: 1px solid var(--od-blue);
-            border-radius: 6px; padding: 4px 12px; min-height: 32px;
-            display: flex; align-items: center; justify-content: center; text-align: center;
+        .keymap-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 7px 8px;
+            height: 100%;
+            width: 100%;
+            box-sizing: border-box;
+            background: transparent;
         }
-        .banner-text { color: var(--od-text); font-size: 10px; line-height: 1.2; }
-        .banner-text b { color: #00ff9d; text-shadow: 0 0 5px rgba(0, 255, 157, 0.4); }
+
+        /* Row 1: Search + Category Filter + Reload */
+        .toolbar-row-keymap {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .keymap-search-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            flex: 1.25;
+            min-width: 100px;
+            height: 27px;
+        }
+        .keymap-search-input {
+            width: 100%;
+            height: 27px;
+            box-sizing: border-box;
+            background: var(--od-input);
+            border: 1px solid var(--od-border);
+            border-radius: 6px;
+            color: var(--od-text);
+            font-size: 11px;
+            padding: 0 22px 0 9px;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        .keymap-search-input::placeholder { color: var(--od-text-muted); }
+        .keymap-search-input:focus { border-color: var(--od-border-strong); }
+        .keymap-search-clear {
+            position: absolute;
+            right: 5px;
+            background: none;
+            border: none;
+            color: var(--od-text-muted);
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0 3px;
+            line-height: 1;
+            display: none;
+        }
+        .keymap-search-clear.visible { display: inline-flex; }
+        .keymap-search-clear:hover { color: var(--od-blue); }
 
         .cat-select {
-            width: 130px; height: 32px !important; font-size: 10px !important;
+            flex: 0.95;
+            min-width: 110px;
+            height: 27px !important;
+            font-size: 11px !important;
         }
 
-        .icon-btn { 
-            background: rgba(0, 240, 255, 0.05); border: 1px solid var(--od-border); color: var(--od-blue); 
-            width: 32px; height: 32px; border-radius: 4px; cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-            transition: all 0.2s; flex-shrink: 0; font-size: 16px;
+        .icon-btn {
+            background: var(--od-surface-2);
+            border: 1px solid var(--od-border);
+            color: var(--od-text);
+            width: 27px;
+            height: 27px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.14s;
+            flex-shrink: 0;
+            padding: 0;
         }
-        .icon-btn:hover { background: rgba(0, 240, 255, 0.15); border-color: var(--od-blue); box-shadow: 0 0 8px rgba(0, 240, 255, 0.2); }
+        .icon-btn:hover { background: var(--od-blue-soft); border-color: var(--od-border-strong); color: var(--od-blue); }
         .icon-btn:active { transform: translateY(1px); }
+        .spinning { animation: spin 0.9s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
 
-        /* Read-only Keyboard overrides */
-        .keyboard-wrapper { flex-grow: 1; pointer-events: auto; min-height: 0; }
-        .key { cursor: help !important; }
-        .key:active { transform: translateY(1px); background: var(--od-blue) !important; color: #00111a; }
-
-        @keyframes pulseConnection {
-            0% { transform: scale(1); filter: brightness(1); }
-            50% { transform: scale(1.05); filter: brightness(1.4); }
-            100% { transform: scale(1); filter: brightness(1); }
+        /* Row 2: Highlighted Key Readout Bar + Expand Toggle */
+        .key-info-banner {
+            flex-shrink: 0;
+            background: var(--od-surface);
+            border: 1px solid var(--od-border);
+            border-radius: 7px;
+            padding: 4px 8px;
+            min-height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: border-color 0.15s;
         }
-        .connected-key {
-            animation: pulseConnection 0.8s infinite ease-in-out;
-            z-index: 10;
-            box-shadow: 0 0 15px currentColor !important;
+        .key-info-banner.has-matches {
+            border-color: rgba(56, 189, 248, 0.34);
+            cursor: pointer;
+        }
+        .key-info-banner.has-matches:hover {
+            border-color: var(--od-border-strong);
+        }
+        .banner-text {
+            flex: 1 1 auto;
+            min-width: 0;
+            color: var(--od-text);
+            font-size: 11px;
+            line-height: 1.3;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: left;
+        }
+        .banner-text b { color: var(--od-green); }
+        .banner-key-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', monospace;
+            font-size: 10.5px;
+            font-weight: 800;
+            background: var(--od-blue-soft);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: #e0f7ff;
+            margin-right: 5px;
         }
 
-        /* Mouse Diagram CSS */
-        .mouse-diagram {
-            display: grid;
-            grid-template-columns: 14px 2px 22px 14px 22px 2px 14px;
-            grid-template-rows: 14px 2px 16px 8px 16px 40px 2px 14px;
+        .banner-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .expand-list-btn {
+            display: none;
+            align-items: center;
+            gap: 4px;
+            height: 22px;
+            padding: 0 8px;
+            border-radius: 5px;
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            background: var(--od-blue-soft);
+            color: #e0f7ff;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.14s;
+        }
+        .expand-list-btn.visible { display: inline-flex; }
+        .expand-list-btn:hover { background: var(--od-blue); color: #05131f; }
+        .expand-list-btn.expanded {
+            background: var(--od-green-soft);
+            border-color: rgba(52, 211, 153, 0.5);
+            color: var(--od-green);
+        }
+        .clear-sel-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 5px;
+            border: 1px solid var(--od-border);
+            background: var(--od-surface-2);
+            color: var(--od-text-muted);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+        }
+        .clear-sel-btn.visible { display: inline-flex; }
+        .clear-sel-btn:hover { border-color: var(--od-red); color: var(--od-red); background: rgba(251, 113, 133, 0.14); }
+
+        /* Expandable Full Bound-Actions Drawer */
+        .expanded-drawer {
+            display: none;
+            position: absolute;
+            left: 8px;
+            right: 8px;
+            top: 74px;
+            bottom: 8px;
+            z-index: 600;
+            background: #101926;
+            border: 1px solid var(--od-border-strong);
+            border-radius: 8px;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.82);
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .expanded-drawer.open { display: flex; }
+
+        .drawer-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 10px;
+            background: rgba(0, 0, 0, 0.28);
+            border-bottom: 1px solid var(--od-border);
+            flex-shrink: 0;
+        }
+        .drawer-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--od-text);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .drawer-count {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--od-green);
+            background: var(--od-green-soft);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            border-radius: 999px;
+            padding: 1px 7px;
+        }
+        .drawer-close-btn {
+            height: 22px;
+            padding: 0 8px;
+            border-radius: 5px;
+            border: 1px solid var(--od-border);
+            background: var(--od-surface-2);
+            color: var(--od-text);
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .drawer-close-btn:hover { border-color: var(--od-border-strong); background: var(--od-blue-soft); color: #ffffff; }
+
+        .drawer-list {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 6px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .drawer-list::-webkit-scrollbar { width: 5px; }
+        .drawer-list::-webkit-scrollbar-thumb { background: rgba(148, 196, 238, 0.25); border-radius: 3px; }
+
+        .bind-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 5px 8px;
+            background: var(--od-surface);
+            border: 1px solid var(--od-border);
+            border-radius: 6px;
+            transition: border-color 0.12s;
+        }
+        .bind-row:hover { border-color: rgba(56, 189, 248, 0.38); }
+        .bind-row-left {
+            display: flex;
+            flex-direction: column;
             gap: 2px;
-            background: transparent;
-            width: fit-content;
-            height: fit-content;
-            margin-left: 0;
-            align-self: center;
+            min-width: 0;
+            flex: 1;
+        }
+        .bind-action-name {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--od-text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .bind-action-cat {
+            font-size: 10px;
+            color: var(--od-text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .bind-combo-chip {
+            font-family: 'Consolas', monospace;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--od-green);
+            background: var(--od-green-soft);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            border-radius: 5px;
+            padding: 2px 7px;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
-        .mouse-diagram .key {
-            margin: 0;
-            border-radius: 3px;
-            font-size: 7px !important;
+        /* Row 3: Proportional Keyboard + Mouse Stage (prevents vertical stretching!) */
+        .keyboard-stage {
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
-        /* Mouse shapes */
-        .m-lmb { grid-column: 3; grid-row: 3 / 6; border-radius: 10px 0 0 2px !important; }
-        .m-rmb { grid-column: 5; grid-row: 3 / 6; border-radius: 0 10px 2px 0 !important; }
+        .keyboard-wrapper {
+            width: 100%;
+            flex-grow: 0;
+            height: auto;
+            aspect-ratio: 3.45 / 1;
+            max-height: 100%;
+            gap: 4px !important;
+            padding: 5px !important;
+            align-items: stretch;
+            pointer-events: auto;
+        }
+        .grid-block { gap: 2px !important; }
+        .main-grid { flex: 16 !important; }
+        .nav-grid { flex: 3 !important; }
+        .num-grid { flex: 4 !important; }
+
+        .key {
+            cursor: pointer !important;
+            font-size: clamp(8.5px, 1.45vw, 10.5px) !important;
+            border-radius: 3.5px !important;
+            padding: 0 1px;
+            overflow: hidden;
+            white-space: nowrap;
+            line-height: 1;
+        }
+        .key:active { transform: translateY(1px); background: var(--od-blue) !important; color: #05131f; }
+        .key.selected-key {
+            outline: 2px solid #ffffff;
+            outline-offset: -1px;
+            z-index: 15;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.75) !important;
+        }
+
+        @keyframes pulseConnection {
+            0% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.06); filter: brightness(1.3); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+        .connected-key {
+            animation: pulseConnection 0.8s infinite ease-in-out;
+            z-index: 10;
+            box-shadow: 0 0 10px currentColor !important;
+        }
+        .search-match-key {
+            animation: pulseConnection 0.85s infinite ease-in-out;
+            z-index: 12;
+            border-color: var(--od-warn) !important;
+            color: var(--od-warn) !important;
+            background: rgba(251, 191, 36, 0.2) !important;
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.55) !important;
+        }
+        .search-dim-key { opacity: 0.24 !important; }
+
+        /* Compact Proportional Mouse Diagram */
+        .mouse-divider {
+            width: 1px;
+            background: var(--od-border);
+            opacity: 0.55;
+            margin: 2px 2px;
+            flex-shrink: 0;
+        }
+        .mouse-diagram {
+            display: grid;
+            grid-template-columns: 11px 1px 18px 12px 18px 1px 11px;
+            grid-template-rows: 11px 1px 14px 8px 14px 28px 1px 11px;
+            gap: 1.5px;
+            background: transparent;
+            width: fit-content;
+            height: fit-content;
+            margin-left: 0;
+            align-self: center;
+            flex-shrink: 0;
+        }
+        .mouse-diagram .key {
+            margin: 0;
+            border-radius: 3px !important;
+            font-size: 8.8px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .m-lmb { grid-column: 3; grid-row: 3 / 6; border-radius: 8px 0 0 2px !important; }
+        .m-rmb { grid-column: 5; grid-row: 3 / 6; border-radius: 0 8px 2px 0 !important; }
         .m-scru { grid-column: 4; grid-row: 3; background: rgba(0, 0, 0, 0.4); border-radius: 2px 2px 0 0 !important; }
         .m-mmb { grid-column: 4; grid-row: 4; background: rgba(0, 0, 0, 0.6); border-radius: 0 !important; }
         .m-scrd { grid-column: 4; grid-row: 5; background: rgba(0, 0, 0, 0.4); border-radius: 0 0 2px 2px !important; }
-        
-        .m-body { 
-            grid-column: 3 / 6; grid-row: 6; 
+        .m-body {
+            grid-column: 3 / 6;
+            grid-row: 6;
             border: 1px solid var(--od-border);
-            background: rgba(0,0,0,0.5);
-            border-radius: 2px 2px 25px 25px;
+            background: rgba(0, 0, 0, 0.45);
+            border-radius: 2px 2px 20px 20px;
             pointer-events: none;
         }
+        .m-axis-x-minus { grid-column: 1; grid-row: 3 / 7; background: rgba(255, 255, 255, 0.05); writing-mode: vertical-rl; transform: rotate(180deg); }
+        .m-axis-x-plus  { grid-column: 7; grid-row: 3 / 7; background: rgba(255, 255, 255, 0.05); writing-mode: vertical-rl; transform: rotate(180deg); }
+        .m-axis-y-minus { grid-column: 3 / 6; grid-row: 8; background: rgba(255, 255, 255, 0.05); }
+        .m-axis-y-plus  { grid-column: 3 / 6; grid-row: 1; background: rgba(255, 255, 255, 0.05); }
 
-        /* Axes outside */
-        .m-axis-x-minus { grid-column: 1; grid-row: 3 / 7; background: rgba(255,255,255,0.05); writing-mode: vertical-rl; transform: rotate(180deg); }
-        .m-axis-x-plus  { grid-column: 7; grid-row: 3 / 7; background: rgba(255,255,255,0.05); writing-mode: vertical-rl; transform: rotate(180deg); }
-        .m-axis-y-minus { grid-column: 3 / 6; grid-row: 8; background: rgba(255,255,255,0.05); }
-        .m-axis-y-plus  { grid-column: 3 / 6; grid-row: 1; background: rgba(255,255,255,0.05); }
+        /* Compact Legend Footer */
+        .legend-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 10px;
+            color: var(--od-text-muted);
+            padding: 0 2px;
+            flex-shrink: 0;
+        }
+        .legend-items { display: inline-flex; align-items: center; gap: 10px; }
+        .legend-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
 
         /* Toast Notification */
         #toast {
@@ -99,63 +452,101 @@
             bottom: -30px;
             left: 50%;
             transform: translateX(-50%);
-            background: #001a2c;
-            border: 1px solid var(--od-blue);
+            background: #111b28;
+            border: 1px solid var(--od-border-strong);
             color: var(--od-text);
             padding: 4px 12px;
-            border-radius: 4px;
-            font-size: 10px;
-            font-weight: bold;
-            transition: bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+            border-radius: 6px;
+            font-size: 10.5px;
+            font-weight: 700;
+            transition: bottom 0.25s ease, opacity 0.25s ease;
             opacity: 0;
             pointer-events: none;
             white-space: nowrap;
             z-index: 1000;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.8);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.72);
         }
-        #toast.show {
-            bottom: 10px;
-            opacity: 1;
-        }
-        .toast-success { border-color: var(--od-green) !important; color: var(--od-green) !important; background: #001a2c !important; text-shadow: 0 0 5px rgba(0, 255, 157, 0.4); }
+        #toast.show { bottom: 10px; opacity: 1; }
+        .toast-success { border-color: var(--od-green) !important; color: var(--od-green) !important; background: #111b28 !important; }
     </style>
 </head>
 <body>
     <div id="toast">Reloaded Key Binds</div>
     <div class="keymap-container">
-        <div class="header-row-keymap">
-            <div class="key-info-banner">
-                <div id="info-text" class="banner-text">Click a <b>highlighted key</b> to see assignment.</div>
+        <!-- Row 1: Search, Category Filter & Reload -->
+        <div class="toolbar-row-keymap">
+            <div class="keymap-search-wrap" title="Search any Star Citizen action (e.g. landing, quantum, ping) to highlight its assigned keys">
+                <input type="text" id="keymap-search" class="keymap-search-input" placeholder="Find action or key..." autocomplete="off" spellcheck="false" oninput="onSearchChanged(this.value)" onkeydown="if(event.key==='Escape'){event.stopPropagation(); clearKeyMapSearch();}">
+                <button id="keymap-search-clear" class="keymap-search-clear" title="Clear search filter" onclick="clearKeyMapSearch()">×</button>
             </div>
-            <select id="category-dropdown" class="cat-select" onchange="setCategory(this.value)">
+            <select id="category-dropdown" class="cat-select" title="Filter highlighted keys by Star Citizen category (e.g. Flight, On Foot, Turrets)" onchange="setCategory(this.value)">
                 <option value="ALL">ALL Categories</option>
             </select>
-            <button class="icon-btn refresh-btn" title="Refresh ActionMaps" onclick="triggerReload(this)">↻</button>
+            <button class="icon-btn refresh-btn" title="Force reload Star Citizen actionmaps.xml from disk right now" onclick="triggerReload(this)" data-hud-icon="refresh" data-size="13"></button>
         </div>
 
-        <div class="keyboard-wrapper" style="gap: 4px; justify-content: flex-start;">
-            <div id="main-block" class="grid-block main-grid"></div>
-            <div id="nav-block" class="grid-block nav-grid"></div>
-            <div id="numpad-block" class="grid-block num-grid"></div>
+        <!-- Row 2: Selected Key / Search Readout + Expand Full List Button -->
+        <div id="key-info-banner" class="key-info-banner" onclick="onBannerClick(event)" title="Click a highlighted key below to inspect its binds, then click Expand to see the full list">
+            <div id="info-text" class="banner-text">Click any <b>highlighted key</b> or search an action to inspect its binds.</div>
+            <div class="banner-actions">
+                <button type="button" id="expand-list-btn" class="expand-list-btn" onclick="toggleExpandedDrawer(event)" title="Expand to view every action bound to this key">Expand ▾</button>
+                <button type="button" id="clear-sel-btn" class="clear-sel-btn" onclick="clearSelectedKey(event)" title="Clear selected key">×</button>
+            </div>
+        </div>
+
+        <!-- Expandable Full Keys List Drawer -->
+        <div id="expanded-drawer" class="expanded-drawer" role="region" aria-label="Expanded Key Assignments">
+            <div class="drawer-head">
+                <div class="drawer-title">
+                    <span id="drawer-title-text">Assignments</span>
+                    <span id="drawer-count" class="drawer-count">0</span>
+                </div>
+                <button type="button" class="drawer-close-btn" onclick="setDrawerOpen(false)">Collapse ▴</button>
+            </div>
+            <div id="drawer-list" class="drawer-list"></div>
+        </div>
+
+        <!-- Row 3: Proportional Keyboard + Mouse Stage -->
+        <div class="keyboard-stage">
+            <div class="keyboard-wrapper">
+                <div id="main-block" class="grid-block main-grid"></div>
+                <div id="nav-block" class="grid-block nav-grid"></div>
+                <div id="numpad-block" class="grid-block num-grid"></div>
+            </div>
+        </div>
+
+        <div class="legend-row">
+            <div class="legend-items">
+                <span><i class="legend-dot" style="background:#38bdf8;"></i>Single Bind</span>
+                <span><i class="legend-dot" style="background:#fb7185;"></i>Multi-Bind Key</span>
+                <span><i class="legend-dot" style="background:#fbbf24;"></i>Search Match</span>
+            </div>
+            <span>Click a key &amp; press <b>Expand</b> to inspect all binds</span>
         </div>
     </div>
 
-    <script src="../SC_Actions_Data.js"></script>
+    <script src="../HUD_Icons.js?v=1170"></script>
+    <script src="../SC_Actions_Data.js?v=1170"></script>
     <script>
         let inverseBinds = {};
         let activeCategory = "ALL";
+        let activeSearch = "";
+        let selectedKey = "";
+        let currentMatches = [];
+        let currentDrawerHeading = "";
+        let drawerOpen = false;
         let isManualReload = false;
         let toastTimeout = null;
 
         const BIND_COLORS = [
-            '#00f0ff', // Star Cyan
-            '#00ff9d', // Glow Green
-            '#ffb000', // Solar Orange
-            '#d000ff', // Pulsar Purple
-            '#f0ff00', // Radar Yellow
-            '#007bff', // Deep Blue
-            '#ff5efc', // Pink Neon
-            '#5eff64'  // Lime
+            '#38bdf8', // Sky Cyan
+            '#34d399', // Emerald Mint
+            '#fbbf24', // Solar Amber
+            '#c084fc', // Nebula Violet
+            '#2dd4bf', // Teal
+            '#60a5fa', // Cobalt Blue
+            '#f472b6', // Rose Pink
+            '#a3e635'  // Lime
         ];
 
         function getBindColor(bindStr) {
@@ -166,7 +557,16 @@
             return BIND_COLORS[Math.abs(hash) % BIND_COLORS.length];
         }
 
+        function escapeHtml(s) {
+            return String(s || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
         function init() {
+            if (window.HUDIcons) window.HUDIcons.hydrate(document);
             createKeyboard();
             renderCategoryDropdown();
             window.parent.postMessage({ event: "requestInverseResolvedBinds" }, "*");
@@ -186,13 +586,15 @@
         function setCategory(cat) {
             activeCategory = cat;
             updateVisuals();
+            if (selectedKey && !activeSearch) {
+                showKeyInfo(selectedKey, false);
+            }
         }
 
         function showToast(msg, isSuccess) {
             const toast = document.getElementById('toast');
             toast.innerText = msg;
             toast.className = isSuccess ? 'toast-success show' : 'show';
-            
             if (toastTimeout) clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => { toast.classList.remove('show'); }, 2500);
         }
@@ -201,8 +603,6 @@
             isManualReload = true;
             btn.classList.add('spinning');
             window.parent.postMessage({ event: "requestReloadBinds" }, "*");
-            
-            // Spin for 1 second to provide visual feedback
             setTimeout(() => {
                 btn.classList.remove('spinning');
                 isManualReload = false;
@@ -211,10 +611,12 @@
 
         window.addEventListener('message', (event) => {
             const data = event.data;
-            if (data.event === "updateInverseResolvedBinds") {
+            if (data && data.event === "updateInverseResolvedBinds") {
                 inverseBinds = data.payload.inverse || {};
                 updateVisuals();
-                
+                if (selectedKey && !activeSearch) {
+                    showKeyInfo(selectedKey, false);
+                }
                 if (isManualReload) {
                     showToast("Reloaded Key Binds", true);
                     isManualReload = false;
@@ -222,36 +624,36 @@
             }
         });
 
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && drawerOpen) {
+                e.stopPropagation();
+                setDrawerOpen(false);
+            }
+        });
+
         function createKeyboard() {
             const mainBlock = document.getElementById('main-block');
             const navBlock = document.getElementById('nav-block');
             const numpadBlock = document.getElementById('numpad-block');
-            
-            // Add mouse block dynamically
             const wrapper = document.querySelector('.keyboard-wrapper');
-            // Add divider
+
             const divider = document.createElement('div');
-            divider.style.width = '1px';
-            divider.style.backgroundColor = 'var(--od-border)';
-            divider.style.opacity = '0.3';
-            divider.style.margin = '0 6px';
+            divider.className = 'mouse-divider';
             wrapper.appendChild(divider);
 
             const mouseBlock = document.createElement('div');
             mouseBlock.className = 'mouse-diagram';
-            mouseBlock.style.marginLeft = '0';
-            
             mouseBlock.innerHTML = `
-                <div class="key m-axis-y-minus" data-key="MouseY_Up" onclick="showKeyInfo('MouseY_Up')" onmouseenter="highlightConnections('MouseY_Up')" onmouseleave="clearConnections()">Y-</div>
-                <div class="key m-axis-x-minus" data-key="MouseX_Left" onclick="showKeyInfo('MouseX_Left')" onmouseenter="highlightConnections('MouseX_Left')" onmouseleave="clearConnections()">X-</div>
-                <div class="key m-lmb" data-key="Mouse1" onclick="showKeyInfo('Mouse1')" onmouseenter="highlightConnections('Mouse1')" onmouseleave="clearConnections()">M1</div>
-                <div class="key m-scru" data-key="Scroll Up" onclick="showKeyInfo('Scroll Up')" onmouseenter="highlightConnections('Scroll Up')" onmouseleave="clearConnections()">SU</div>
-                <div class="key m-mmb" data-key="Mouse3" onclick="showKeyInfo('Mouse3')" onmouseenter="highlightConnections('Mouse3')" onmouseleave="clearConnections()">M3</div>
-                <div class="key m-scrd" data-key="Scroll Down" onclick="showKeyInfo('Scroll Down')" onmouseenter="highlightConnections('Scroll Down')" onmouseleave="clearConnections()">SD</div>
-                <div class="key m-rmb" data-key="Mouse2" onclick="showKeyInfo('Mouse2')" onmouseenter="highlightConnections('Mouse2')" onmouseleave="clearConnections()">M2</div>
+                <div class="key m-axis-y-plus" data-key="MouseY_Up" title="Mouse Move Up" onclick="showKeyInfo('MouseY_Up')" onmouseenter="highlightConnections('MouseY_Up')" onmouseleave="clearConnections()">Y+</div>
+                <div class="key m-axis-x-minus" data-key="MouseX_Left" title="Mouse Move Left" onclick="showKeyInfo('MouseX_Left')" onmouseenter="highlightConnections('MouseX_Left')" onmouseleave="clearConnections()">X-</div>
+                <div class="key m-lmb" data-key="Mouse1" title="Left Mouse Button" onclick="showKeyInfo('Mouse1')" onmouseenter="highlightConnections('Mouse1')" onmouseleave="clearConnections()">M1</div>
+                <div class="key m-scru" data-key="Scroll Up" title="Mouse Scroll Up" onclick="showKeyInfo('Scroll Up')" onmouseenter="highlightConnections('Scroll Up')" onmouseleave="clearConnections()">SU</div>
+                <div class="key m-mmb" data-key="Mouse3" title="Middle Mouse Button" onclick="showKeyInfo('Mouse3')" onmouseenter="highlightConnections('Mouse3')" onmouseleave="clearConnections()">M3</div>
+                <div class="key m-scrd" data-key="Scroll Down" title="Mouse Scroll Down" onclick="showKeyInfo('Scroll Down')" onmouseenter="highlightConnections('Scroll Down')" onmouseleave="clearConnections()">SD</div>
+                <div class="key m-rmb" data-key="Mouse2" title="Right Mouse Button" onclick="showKeyInfo('Mouse2')" onmouseenter="highlightConnections('Mouse2')" onmouseleave="clearConnections()">M2</div>
                 <div class="m-body"></div>
-                <div class="key m-axis-x-plus" data-key="MouseX_Right" onclick="showKeyInfo('MouseX_Right')" onmouseenter="highlightConnections('MouseX_Right')" onmouseleave="clearConnections()">X+</div>
-                <div class="key m-axis-y-plus" data-key="MouseY_Down" onclick="showKeyInfo('MouseY_Down')" onmouseenter="highlightConnections('MouseY_Down')" onmouseleave="clearConnections()">Y+</div>
+                <div class="key m-axis-x-plus" data-key="MouseX_Right" title="Mouse Move Right" onclick="showKeyInfo('MouseX_Right')" onmouseenter="highlightConnections('MouseX_Right')" onmouseleave="clearConnections()">X+</div>
+                <div class="key m-axis-y-minus" data-key="MouseY_Down" title="Mouse Move Down" onclick="showKeyInfo('MouseY_Down')" onmouseenter="highlightConnections('MouseY_Down')" onmouseleave="clearConnections()">Y-</div>
             `;
             wrapper.appendChild(mouseBlock);
 
@@ -293,29 +695,20 @@
                         } else {
                             const keyEl = document.createElement('div');
                             keyEl.className = "key";
-                            
-                            // Handle logical mapping
+
                             if (key === "↑") keyEl.dataset.key = "up";
                             else if (key === "←") keyEl.dataset.key = "left";
                             else if (key === "↓") keyEl.dataset.key = "down";
                             else if (key === "→") keyEl.dataset.key = "right";
-                            else if (key === "M1") keyEl.dataset.key = "Mouse1";
-                            else if (key === "M2") keyEl.dataset.key = "Mouse2";
-                            else if (key === "M3") keyEl.dataset.key = "Mouse3";
-                            else if (key === "ScrU") keyEl.dataset.key = "Scroll Up";
-                            else if (key === "ScrD") keyEl.dataset.key = "Scroll Down";
-                            else if (key === "Scr") keyEl.dataset.key = "Scr";
-                            else if (key === "M_X") keyEl.dataset.key = "MouseX";
-                            else if (key === "M_Y") keyEl.dataset.key = "MouseY";
                             else keyEl.dataset.key = key;
-                            
+
                             let label = key;
                             if (key.startsWith('n') && key.length > 1) {
                                 label = key.substring(1);
                                 if (key === "nent") label = "Ent";
                             }
                             keyEl.innerText = label;
-                            
+
                             if (key === "Bksp") keyEl.classList.add('sp3');
                             if (key === "Tab") keyEl.classList.add('sp2');
                             if (key === "\\") keyEl.classList.add('sp2');
@@ -328,7 +721,7 @@
                             if (key === "n0") keyEl.classList.add('sp2');
                             if (key === "n+" || key === "nent") keyEl.classList.add('v-span');
 
-                            keyEl.onclick = () => showKeyInfo(keyEl.dataset.key);
+                            keyEl.onclick = () => showKeyInfo(keyEl.dataset.key, true);
                             keyEl.onmouseenter = () => highlightConnections(keyEl.dataset.key);
                             keyEl.onmouseleave = () => clearConnections();
                             item.block.appendChild(keyEl);
@@ -356,35 +749,138 @@
             }).join('+');
         }
 
-        function showKeyInfo(key) {
-            const infoText = document.getElementById('info-text');
-            
-            let displayKey = key;
+        function formatDisplayKey(key) {
             if (key.startsWith('n') && key.length > 1 && !key.toLowerCase().includes('num') && !key.toLowerCase().includes('mouse')) {
-                displayKey = key.substring(1);
-                if (key === "nent") displayKey = "Ent";
+                return key === "nent" ? "Num Ent" : `Num ${key.substring(1)}`;
             }
+            return key;
+        }
 
+        function updateSelectedKeyRing() {
+            document.querySelectorAll('.key').forEach(el => {
+                el.classList.toggle('selected-key', !!selectedKey && el.dataset.key.toLowerCase() === selectedKey.toLowerCase());
+            });
+        }
+
+        function setDrawerOpen(open) {
+            drawerOpen = !!open && currentMatches.length > 0;
+            const drawer = document.getElementById('expanded-drawer');
+            const btn = document.getElementById('expand-list-btn');
+            if (drawer) drawer.classList.toggle('open', drawerOpen);
+            if (btn) {
+                btn.classList.toggle('expanded', drawerOpen);
+                btn.textContent = drawerOpen
+                    ? `Collapse ▴`
+                    : `Expand (${currentMatches.length}) ▾`;
+            }
+            if (drawerOpen) renderDrawerList();
+        }
+
+        function toggleExpandedDrawer(e) {
+            if (e) e.stopPropagation();
+            if (currentMatches.length === 0) return;
+            setDrawerOpen(!drawerOpen);
+        }
+
+        function onBannerClick(e) {
+            if (e.target.closest('button')) return;
+            if (currentMatches.length > 0) {
+                setDrawerOpen(!drawerOpen);
+            }
+        }
+
+        function renderDrawerList() {
+            const listEl = document.getElementById('drawer-list');
+            const titleEl = document.getElementById('drawer-title-text');
+            const cntEl = document.getElementById('drawer-count');
+            if (!listEl) return;
+
+            if (titleEl) titleEl.textContent = currentDrawerHeading || "Bound Actions";
+            if (cntEl) cntEl.textContent = `${currentMatches.length} ${currentMatches.length === 1 ? 'bind' : 'binds'}`;
+
+            listEl.innerHTML = currentMatches.map(m => `
+                <div class="bind-row">
+                    <div class="bind-row-left">
+                        <span class="bind-action-name">${escapeHtml(m.name)}</span>
+                        <span class="bind-action-cat">${escapeHtml(m.cat || 'Star Citizen')}</span>
+                    </div>
+                    <span class="bind-combo-chip">${escapeHtml(m.bind)}</span>
+                </div>
+            `).join('');
+        }
+
+        function updateBannerControls(hasSelection) {
+            const banner = document.getElementById('key-info-banner');
+            const expBtn = document.getElementById('expand-list-btn');
+            const clrBtn = document.getElementById('clear-sel-btn');
+            const hasMatches = currentMatches.length > 0;
+
+            if (banner) banner.classList.toggle('has-matches', hasMatches);
+            if (expBtn) {
+                expBtn.classList.toggle('visible', hasMatches);
+                expBtn.classList.toggle('expanded', drawerOpen && hasMatches);
+                expBtn.textContent = (drawerOpen && hasMatches)
+                    ? `Collapse ▴`
+                    : `Expand (${currentMatches.length}) ▾`;
+            }
+            if (clrBtn) clrBtn.classList.toggle('visible', !!hasSelection);
+            if (!hasMatches && drawerOpen) setDrawerOpen(false);
+            else if (drawerOpen) renderDrawerList();
+        }
+
+        function clearSelectedKey(e) {
+            if (e) e.stopPropagation();
+            selectedKey = "";
+            currentMatches = [];
+            currentDrawerHeading = "";
+            setDrawerOpen(false);
+            updateSelectedKeyRing();
+            const infoText = document.getElementById('info-text');
+            if (infoText) infoText.innerHTML = 'Click any <b>highlighted key</b> or search an action to inspect its binds.';
+            updateBannerControls(false);
+        }
+
+        function showKeyInfo(key, fromUserClick = true) {
+            const infoText = document.getElementById('info-text');
+            selectedKey = key;
+            updateSelectedKeyRing();
+
+            const displayKey = formatDisplayKey(key);
             let matches = [];
             for (const [bindStr, actionIdStr] of Object.entries(inverseBinds)) {
+                if (!bindStr || bindStr.toUpperCase() === "NONE") continue;
                 const parts = splitKeySequence(bindStr.toLowerCase());
                 if (parts.includes(key.toLowerCase())) {
                     const ids = actionIdStr.split(', ');
                     ids.forEach(id => {
                         const a = window.SC_ACTIONS.find(it => it.id === id);
                         if (activeCategory === "ALL" || (a && a.cat === activeCategory)) {
-                            matches.push({ name: a ? a.name : id, bind: bindStr });
+                            matches.push({
+                                name: a ? a.name : id,
+                                cat: a ? a.cat : "General",
+                                bind: formatBindLabel(bindStr)
+                            });
                         }
                     });
                 }
             }
 
+            matches.sort((a, b) => a.bind.length - b.bind.length || a.name.localeCompare(b.name));
+            currentMatches = matches;
+            currentDrawerHeading = `Key [${displayKey}] Assignments${activeCategory === "ALL" ? "" : ` — ${activeCategory}`}`;
+
             if (matches.length > 0) {
-                const list = matches.map(m => `<b>${m.name}</b> (${formatBindLabel(m.bind)})`);
-                infoText.innerHTML = `Key [<b>${displayKey}</b>] matches: ${list.join(' | ')}`;
+                const preview = matches.slice(0, 3).map(m => `<b>${escapeHtml(m.name)}</b> (${escapeHtml(m.bind)})`).join(' · ');
+                const more = matches.length > 3 ? ` <span style="color:var(--od-blue); font-weight:700;">+${matches.length - 3} more</span>` : "";
+                infoText.innerHTML = `<span class="banner-key-pill">${escapeHtml(displayKey)}</span>${preview}${more}`;
             } else {
-                infoText.innerHTML = `Key [<b>${displayKey}</b>] has no assignment${activeCategory === "ALL" ? "" : " in this category"}.`;
+                infoText.innerHTML = `<span class="banner-key-pill">${escapeHtml(displayKey)}</span>No assignment${activeCategory === "ALL" ? "" : " in this category"}.`;
             }
+
+            if (fromUserClick && matches.length === 0) {
+                setDrawerOpen(false);
+            }
+            updateBannerControls(true);
         }
 
         function highlightConnections(key) {
@@ -397,13 +893,9 @@
                         const a = window.SC_ACTIONS.find(it => it.id === id);
                         return a && a.cat === activeCategory;
                     });
-
-                    if (matchCat) {
-                        parts.forEach(p => relatedKeys.add(p));
-                    }
+                    if (matchCat) parts.forEach(p => relatedKeys.add(p));
                 }
             }
-
             if (relatedKeys.size > 1) {
                 document.querySelectorAll('.key').forEach(el => {
                     if (relatedKeys.has(el.dataset.key.toLowerCase())) {
@@ -419,12 +911,97 @@
             });
         }
 
+        function onSearchChanged(val) {
+            activeSearch = (val || "").trim().toLowerCase();
+            const clr = document.getElementById('keymap-search-clear');
+            if (clr) clr.classList.toggle('visible', activeSearch.length > 0);
+            if (activeSearch) {
+                selectedKey = "";
+                updateSelectedKeyRing();
+            }
+            updateVisuals();
+        }
+
+        function clearKeyMapSearch() {
+            const inp = document.getElementById('keymap-search');
+            if (inp) inp.value = "";
+            activeSearch = "";
+            currentMatches = [];
+            currentDrawerHeading = "";
+            setDrawerOpen(false);
+            const clr = document.getElementById('keymap-search-clear');
+            if (clr) clr.classList.remove('visible');
+            const infoText = document.getElementById('info-text');
+            if (infoText) infoText.innerHTML = 'Click any <b>highlighted key</b> or search an action to inspect its binds.';
+            updateBannerControls(false);
+            updateVisuals();
+        }
+
         function updateVisuals() {
+            const infoText = document.getElementById('info-text');
+            let searchMatchedKeys = new Set();
+            let searchMatches = [];
+
+            if (activeSearch) {
+                for (const [bindStr, actionIdStr] of Object.entries(inverseBinds)) {
+                    if (!bindStr || bindStr.toUpperCase() === "NONE") continue;
+                    const ids = actionIdStr.split(', ');
+                    for (const id of ids) {
+                        const a = window.SC_ACTIONS.find(it => it.id === id);
+                        if (activeCategory !== "ALL" && (!a || a.cat !== activeCategory)) continue;
+                        const name = a ? a.name : id;
+                        const formattedBind = formatBindLabel(bindStr);
+                        if (
+                            name.toLowerCase().includes(activeSearch) ||
+                            id.toLowerCase().includes(activeSearch) ||
+                            formattedBind.toLowerCase().includes(activeSearch)
+                        ) {
+                            searchMatches.push({
+                                name,
+                                cat: a ? a.cat : "General",
+                                bind: formattedBind
+                            });
+                            splitKeySequence(bindStr.toLowerCase()).forEach(k => searchMatchedKeys.add(k));
+                        }
+                    }
+                }
+
+                searchMatches.sort((a, b) => a.name.localeCompare(b.name));
+                currentMatches = searchMatches;
+                currentDrawerHeading = `Search Matches for "${activeSearch}"`;
+
+                if (infoText) {
+                    if (searchMatches.length > 0) {
+                        const preview = searchMatches.slice(0, 3).map(m => `<b>${escapeHtml(m.name)}</b> (${escapeHtml(m.bind)})`).join(' · ');
+                        const extra = searchMatches.length > 3 ? ` <span style="color:var(--od-blue); font-weight:700;">+${searchMatches.length - 3} more</span>` : "";
+                        infoText.innerHTML = `Found ${searchMatches.length}: ${preview}${extra}`;
+                    } else {
+                        infoText.innerHTML = `No bound key matches "<b>${escapeHtml(activeSearch)}</b>"${activeCategory === "ALL" ? "" : " in this category"}.`;
+                    }
+                }
+                updateBannerControls(false);
+            }
+
             document.querySelectorAll('.key').forEach(el => {
                 const key = el.dataset.key.toLowerCase();
-                
+                el.classList.remove('search-match-key', 'search-dim-key');
+
+                if (activeSearch) {
+                    if (searchMatchedKeys.has(key)) {
+                        el.classList.add('search-match-key');
+                    } else {
+                        el.classList.add('search-dim-key');
+                    }
+                    el.style.borderColor = "";
+                    el.style.color = "";
+                    el.style.background = "";
+                    el.style.boxShadow = "";
+                    return;
+                }
+
                 let matches = [];
                 for (const [bindStr, actionIdStr] of Object.entries(inverseBinds)) {
+                    if (!bindStr || bindStr.toUpperCase() === "NONE") continue;
                     const parts = splitKeySequence(bindStr.toLowerCase());
                     if (parts.includes(key)) {
                         if (activeCategory === "ALL") {
@@ -441,16 +1018,11 @@
                 }
 
                 if (matches.length > 0) {
-                    let finalColor = getBindColor(matches[0]);
-                    
-                    if (matches.length > 1) {
-                        finalColor = "#ff3c3c"; // Red
-                    }
-
+                    let finalColor = matches.length > 1 ? "#fb7185" : getBindColor(matches[0]);
                     el.style.borderColor = finalColor;
                     el.style.color = finalColor;
-                    el.style.background = `rgba(${parseInt(finalColor.slice(1,3), 16)}, ${parseInt(finalColor.slice(3,5), 16)}, ${parseInt(finalColor.slice(5,7), 16)}, 0.15)`;
-                    el.style.boxShadow = `0 0 8px ${finalColor}44`;
+                    el.style.background = `rgba(${parseInt(finalColor.slice(1,3), 16)}, ${parseInt(finalColor.slice(3,5), 16)}, ${parseInt(finalColor.slice(5,7), 16)}, 0.16)`;
+                    el.style.boxShadow = `0 0 6px ${finalColor}38`;
                 } else {
                     el.style.borderColor = "";
                     el.style.color = "";

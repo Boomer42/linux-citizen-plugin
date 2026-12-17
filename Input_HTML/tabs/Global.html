@@ -2,77 +2,59 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="tab-style.css">
+    <link rel="stylesheet" href="tab-style.css?v=1170">
     <style>
-        body { padding: 4px 6px; box-sizing: border-box; height: 100%; display: flex; flex-direction: column; overflow: hidden; margin: 0; position: relative; }
+        html { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+        body { padding: 6px 8px; box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; overflow: hidden; margin: 0; position: relative; }
         
-        #mini-log {
-            background: #000a10; border: 1px solid var(--od-border); border-radius: 4px;
-            height: 48px; flex-shrink: 0; margin-bottom: 4px; padding: 2px 6px;
-            font-family: 'Consolas', monospace; font-size: 8.5px; color: var(--od-green);
-            overflow-y: auto; display: flex; flex-direction: column;
-            box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
-        }
-        .mini-log-line { line-height: 1.2; word-wrap: break-word; white-space: normal; margin-bottom: 2px; display: flex; gap: 6px; }
-
-        .settings-list { display: flex; flex-direction: column; gap: 4px; flex-grow: 1; min-height: 0; }
+        .settings-list { display: flex; flex-direction: column; gap: 5px; flex: 1 1 0; min-height: 0; overflow-y: auto; padding-right: 2px; }
         
-        .perm-step-row { 
-            display: flex; align-items: center; gap: 6px; 
-            background: rgba(0, 45, 71, 0.2); border: 1px solid var(--od-border); 
-            border-radius: 4px; padding: 4px 6px; height: 28px;
+        .perm-step-row {
+            display: flex; align-items: center; gap: 7px;
+            background: var(--od-surface); border: 1px solid var(--od-border);
+            border-radius: 7px; padding: 4px 8px; height: 32px; flex-shrink: 0;
         }
         
-        .dep-status-icon { font-size: 11px; width: 14px; text-align: center; flex-shrink: 0; }
+        .dep-status-icon { font-size: 12px; width: 16px; text-align: center; flex-shrink: 0; }
         
-        .perm-info { display: flex; flex-direction: column; width: 85px; flex-shrink: 0; justify-content: center; }
-        .perm-title { font-size: 10px; font-weight: bold; color: var(--od-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; text-align: left; }
-        .perm-why { font-size: 7px; color: var(--od-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; text-align: left; }
+        .perm-info { display: flex; flex-direction: column; width: 92px; flex-shrink: 0; justify-content: center; }
+        .perm-title { font-size: 11px; font-weight: 700; color: var(--od-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; text-align: left; }
+        .perm-why { font-size: 9.8px; color: var(--od-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; text-align: left; }
         
-        .perm-cmd-box { 
-            display: flex; align-items: center; background: rgba(0, 0, 0, 0.4); 
-            border: 1px solid rgba(0, 240, 255, 0.1); border-radius: 3px; 
-            padding: 0 4px; height: 18px; flex-grow: 1; min-width: 0;
+        .perm-cmd-box {
+            display: flex; align-items: center; background: var(--od-input);
+            border: 1px solid var(--od-border); border-radius: 5px;
+            padding: 0 7px; height: 22px; flex-grow: 1; min-width: 0;
         }
         
-        .od-input-mini { 
-            background: transparent; border: none; font-family: monospace; font-size: 9px; color: var(--od-text-muted); 
-            width: 100%; outline: none; padding: 0;
+        .od-input-mini {
+            background: transparent; border: none; font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--od-text);
+            width: 100%; outline: none; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
-        .od-input-number {
-            background: rgba(0,0,0,0.3); border: 1px solid rgba(0,240,255,0.2);
-            color: var(--od-blue); font-size: 10px; width: 30px; text-align: center;
-            border-radius: 3px; height: 16px; -moz-appearance: textfield;
+        .od-select-channel {
+            background-color: transparent !important; border: none !important;
+            color: var(--od-blue) !important; font-family: 'Consolas', monospace; font-size: 11px; font-weight: 700;
+            width: 100%; height: 20px; outline: none; cursor: pointer; padding: 0 22px 0 0 !important;
         }
-        .od-input-number::-webkit-outer-spin-button,
-        .od-input-number::-webkit-inner-spin-button {
-            -webkit-appearance: none; margin: 0;
-        }
-
-        .od-select-mini {
-            background: rgba(0,0,0,0.3); border: 1px solid rgba(0,240,255,0.2);
-            color: var(--od-text); font-size: 8px; width: 45px; height: 16px;
-            border-radius: 3px; padding: 0 2px;
-        }
+        .od-select-channel option { background: #0e1621 !important; color: var(--od-text) !important; }
         
-        .run-cmd-btn { background: rgba(0, 240, 255, 0.1); color: var(--od-blue); border: 1px solid var(--od-border); border-radius: 3px; padding: 0 6px; font-size: 9px; font-weight: bold; cursor: pointer; height: 18px; line-height: 16px; flex-shrink: 0; }
-        .run-cmd-btn:hover { background: var(--od-blue); color: #00111a; }
+        .run-cmd-btn { background: var(--od-surface-2); color: var(--od-text); border: 1px solid var(--od-border); border-radius: 5px; padding: 0 8px; font-size: 10px; font-weight: 700; cursor: pointer; height: 22px; line-height: 20px; flex-shrink: 0; white-space: nowrap; }
+        .run-cmd-btn:hover { background: var(--od-blue); border-color: var(--od-blue); color: #05131f; }
         
-        .refresh-btn { background: none; border: none; color: var(--od-text-muted); cursor: pointer; font-size: 12px; padding: 0; height: 18px; width: 18px; line-height: 18px; text-align: center; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+        .refresh-btn { background: none; border: none; color: var(--od-text-muted); cursor: pointer; font-size: 14px; padding: 0; height: 22px; width: 22px; line-height: 20px; text-align: center; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
         .refresh-btn:hover { color: var(--od-blue); }
         
-        /* Toast Notification */
         #toast {
             position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%);
-            background: #001a2c; border: 1px solid var(--od-blue); color: var(--od-text);
-            padding: 4px 12px; border-radius: 4px; font-size: 10px; font-weight: bold;
-            transition: bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+            background: #111b28; border: 1px solid var(--od-border-strong); color: var(--od-text);
+            padding: 4px 12px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
+            transition: bottom 0.25s ease, opacity 0.25s ease;
             opacity: 0; pointer-events: none; white-space: nowrap; z-index: 1000;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.8);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.72);
         }
         #toast.show { bottom: 10px; opacity: 1; }
-        .toast-success { border-color: var(--od-green) !important; color: var(--od-green) !important; background: #001a2c !important; text-shadow: 0 0 5px rgba(0, 255, 157, 0.4); }
+        .toast-success { border-color: var(--od-green) !important; color: var(--od-green) !important; background: #111b28 !important; }
     </style>
 </head>
 <body>
@@ -82,56 +64,80 @@
 
     <div class="settings-list">
         <!-- Root Row -->
-        <div class="perm-step-row">
-            <div id="stat-root" class="dep-status-icon">❓</div>
+        <div class="perm-step-row" title="Folder containing your Star Citizen Wine prefix (drive_c). Used to launch RSI Launcher and auto-locate channels.">
+            <div id="stat-root" class="dep-status-icon" title="Green checkmark means RSI Launcher was found inside this folder" data-hud-icon="question" data-size="16"></div>
             <div class="perm-info">
                 <span class="perm-title">Install Root</span>
                 <span class="perm-why">SC Home Folder</span>
             </div>
             <div class="perm-cmd-box">
-                <input type="text" id="scRoot" class="od-input-mini" placeholder="Not set..." readonly>
+                <input type="text" id="scRoot" class="od-input-mini" placeholder="Click BROWSE or paste path & press Enter..." title="Click BROWSE or paste/type your Star Citizen Wine prefix path directly and press Enter" onchange="applyManualRoot(this.value)" onkeydown="if(event.key==='Enter'){this.blur();}">
             </div>
-            <button class="run-cmd-btn" onclick="window.parent.postMessage({event:'openFolderPicker'}, '*')">BROWSE</button>
+            <button class="run-cmd-btn" title="Auto-scan standard Linux Star Citizen folders (~/Games, LUG Helper, Lutris, Bottles, ~/.wine)" onclick="triggerAutoDiscover()">AUTO</button>
+            <button class="run-cmd-btn" title="Select your Star Citizen installation folder (Smart Path finds drive_c automatically)" onclick="window.parent.postMessage({event:'openFolderPicker'}, '*')">BROWSE</button>
         </div>
 
-        <!-- Path Row -->
-        <div class="perm-step-row">
-            <div id="stat-path" class="dep-status-icon">❓</div>
+        <!-- Channel Row (1-click LIVE / PTU / EPTU / TECH-PREVIEW Switcher) -->
+        <div class="perm-step-row" title="Flip between Star Citizen LIVE, PTU, EPTU, or TECH-PREVIEW in 1 click to re-link keybinds and Game.log">
+            <div id="stat-channel" class="dep-status-icon" title="Ship icon = active channel XML linked | Warning = using default keybinds until you launch that channel" data-hud-icon="ship" data-size="16"></div>
             <div class="perm-info">
-                <span class="perm-title">Mappings Path</span>
-                <span class="perm-why">Auto-linked XML</span>
+                <span class="perm-title">SC Channel</span>
+                <span class="perm-why">LIVE / PTU / EPTU</span>
             </div>
             <div class="perm-cmd-box">
-                <input type="text" id="actionmapsPath" class="od-input-mini" placeholder="Not set..." readonly>
-            </div>
-            <button class="run-cmd-btn" onclick="window.parent.postMessage({event:'openFilePicker'}, '*')">XML</button>
-            <button class="refresh-btn refresh-btn-class" onclick="triggerRefresh(this)">↻</button>
-        </div>
-
-        <!-- Sync Row -->
-        <div class="perm-step-row">
-            <div class="dep-status-icon">🔄</div>
-            <div class="perm-info">
-                <span class="perm-title">Auto Sync</span>
-                <span class="perm-why">Background poll rate</span>
-            </div>
-            <div class="perm-cmd-box" style="gap: 4px; background: transparent; border:none; padding: 0;">
-                <input type="number" id="poll_rate" class="od-input-number" min="10" value="30">
-                <select id="poll_unit" class="od-select-mini">
-                    <option value="s">Secs</option>
-                    <option value="m">Mins</option>
+                <select id="scChannel" class="od-select-channel" title="Choose which Star Citizen channel's keybinds to sync" onchange="onChannelChanged()">
+                    <option value="LIVE">LIVE</option>
+                    <option value="PTU">PTU</option>
+                    <option value="EPTU">EPTU</option>
+                    <option value="TECH-PREVIEW">TECH-PREVIEW</option>
                 </select>
             </div>
-            <button class="run-cmd-btn" onclick="setPollRate(this)">SET</button>
+        </div>
+
+        <!-- Path Row (background watcher auto-syncs every 5s via kernel mtime) -->
+        <div class="perm-step-row" title="Your in-game Star Citizen actionmaps.xml file. Checked automatically every 5 seconds for rebinds.">
+            <div id="stat-path" class="dep-status-icon" title="Green checkmark means actionmaps.xml was found and synced" data-hud-icon="question" data-size="16"></div>
+            <div class="perm-info">
+                <span class="perm-title">Mappings Path</span>
+                <span class="perm-why">Auto-syncs every 5s</span>
+            </div>
+            <div class="perm-cmd-box">
+                <input type="text" id="actionmapsPath" class="od-input-mini" placeholder="Click XML or paste actionmaps.xml path & press Enter..." title="Click XML or paste/type your actionmaps.xml path directly and press Enter" onchange="applyManualXmlPath(this.value)" onkeydown="if(event.key==='Enter'){this.blur();}">
+            </div>
+            <button class="run-cmd-btn" title="Manually browse for a custom actionmaps.xml file" onclick="window.parent.postMessage({event:'openFilePicker'}, '*')">XML</button>
+            <button class="refresh-btn refresh-btn-class" title="Re-verify Install Root, channels, and actionmaps.xml right now" onclick="triggerRefresh(this)" data-hud-icon="refresh" data-size="13"></button>
         </div>
     </div>
 
+    <script src="../HUD_Icons.js?v=1170"></script>
+    <script src="mini-log.js?v=1170"></script>
     <script>
+        const statusSvg = (ok) => HUDIcons.svg(ok ? 'check' : 'cross', 16, ok ? 'hud-ok' : 'hud-err');
         let toastTimeout = null;
         let isManualScan = false;
         let lastKnownValid = null;
         let lastKnownPath = null;
         let lastKnownRoot = null;
+
+        const scopedLog = ScopedMiniLog.init({
+            tabName: "Global",
+            title: "Global Settings Log",
+            containerId: "mini-log",
+            emptyText: "Waiting for path, channel, or sync events...",
+            matchLine: (line, p) => {
+                if (p.catStr === "CONFIG" || p.catStr === "FILE" || p.catStr === "WATCHER" || p.catStr === "SCAN") return true;
+                if (p.catStr === "SETTINGS" && /Global setting|Watcher sync rate/i.test(p.message)) return true;
+                return false;
+            }
+        });
+
+        function logGlobalUI(msg) {
+            window.parent.postMessage({
+                event: "logMessage",
+                payload: { message: msg, category: "CONFIG", level: "INFO" }
+            }, "*");
+            if (scopedLog) scopedLog.triggerRefresh(250);
+        }
 
         function showToast(msg, isSuccess) {
             const toast = document.getElementById('toast');
@@ -141,83 +147,152 @@
             toastTimeout = setTimeout(() => { toast.classList.remove('show'); }, 2500);
         }
 
-        function parseAndAddLine(text) {
-            const ml = document.getElementById('mini-log');
-            if (text.startsWith('[')) {
-                try {
-                    let parts = [];
-                    let current = text;
-                    for (let i = 0; i < 3; i++) {
-                        if (!current.startsWith('[')) break;
-                        const endIdx = current.indexOf(']');
-                        if (endIdx === -1) break;
-                        parts.push(current.substring(1, endIdx));
-                        current = current.substring(endIdx + 1).trim();
-                    }
-                    const timeStr = parts[0] || "";
-                    const levelStr = parts[1] || "";
-                    const catTag = parts[2] || "";
-                    const message = current;
-                    const line = document.createElement('div');
-                    line.className = 'mini-log-line';
-                    line.style.borderBottom = '1px solid rgba(255,255,255,0.03)';
-                    line.innerHTML = `
-                        <span style="color:var(--od-text-muted); font-size:7px; white-space:nowrap;">[${timeStr}]</span>
-                        <span style="color:var(--od-blue); font-weight:bold; font-size:7px; white-space:nowrap;">[${catTag || levelStr}]</span>
-                        <span style="color:var(--od-text); font-size:8px; line-height:1.2;">${message}</span>
-                    `;
-                    ml.appendChild(line);
-                } catch (e) { console.error("Log parse error", e); }
-            } else {
-                const line = document.createElement('div');
-                line.className = 'mini-log-line';
-                line.style.color = 'var(--od-text-muted)';
-                line.style.fontSize = '8px';
-                line.innerText = "> " + text;
-                ml.appendChild(line);
-            }
-            ml.scrollTop = ml.scrollHeight;
+        function triggerAutoDiscover() {
+            isManualScan = true;
+            logGlobalUI("Triggered on-demand Star Citizen auto-discovery...");
+            window.parent.postMessage({ event: 'autoDiscoverScRoot' }, '*');
+            if (scopedLog) scopedLog.triggerRefresh(350);
         }
 
         function triggerRefresh(btn) {
             isManualScan = true;
             btn.classList.add('spinning');
             window.parent.postMessage({ event: "requestPathStatus", payload: { manual: true } }, "*");
+            if (scopedLog) scopedLog.triggerRefresh(250);
             setTimeout(() => btn.classList.remove('spinning'), 1000);
         }
 
-        function setPollRate(btn) {
-            const rate = parseInt(document.getElementById('poll_rate').value);
-            const unit = document.getElementById('poll_unit').value;
-            window.parent.postMessage({ type: 'globalSettingChanged', key: 'poll_rate', value: rate }, '*');
-            window.parent.postMessage({ type: 'globalSettingChanged', key: 'poll_unit', value: unit }, '*');
-            showToast("Sync Rate Updated", true);
+        function applyManualRoot(val) {
+            const clean = (val || "").trim();
+            if (!clean || clean === lastKnownRoot) return;
+            isManualScan = true;
+            window.parent.postMessage({ type: 'globalSettingChanged', key: 'sc_root', value: clean }, '*');
+            showToast("Root Updated", true);
+            if (scopedLog) scopedLog.triggerRefresh(250);
+            setTimeout(() => {
+                window.parent.postMessage({ event: "requestPathStatus" }, "*");
+            }, 600);
+        }
+
+        function applyManualXmlPath(val) {
+            const clean = (val || "").trim();
+            if (!clean || clean === lastKnownPath) return;
+            isManualScan = true;
+            window.parent.postMessage({ type: 'globalSettingChanged', key: 'actionmaps_path', value: clean }, '*');
+            showToast("XML Path Updated", true);
+            if (scopedLog) scopedLog.triggerRefresh(250);
+            setTimeout(() => {
+                window.parent.postMessage({ event: "requestPathStatus" }, "*");
+            }, 600);
+        }
+
+        function onChannelChanged() {
+            const sel = document.getElementById('scChannel');
+            if (!sel) return;
+            const channel = sel.value || "LIVE";
+            isManualScan = true;
+            // Send ONLY `switchScChannel` so Rust updates BOTH channel & derived actionmaps.xml
+            // atomically without a stale globalSettingChanged overwriting the XML path back!
+            window.parent.postMessage({ event: "switchScChannel", payload: { channel } }, "*");
+            showToast(`Switched to ${channel}`, true);
+            if (scopedLog) scopedLog.triggerRefresh(250);
+        }
+
+        function populateChannelDropdown(channels, activeChannel) {
+            const sel = document.getElementById('scChannel');
+            if (!sel) return;
+            const list = Array.isArray(channels) && channels.length > 0
+                ? channels
+                : [
+                    { name: "LIVE", installed: false, has_xml: false },
+                    { name: "PTU", installed: false, has_xml: false },
+                    { name: "EPTU", installed: false, has_xml: false },
+                    { name: "TECH-PREVIEW", installed: false, has_xml: false }
+                ];
+
+            const selectedName = activeChannel || sel.value || "LIVE";
+            sel.innerHTML = "";
+            let foundSelected = false;
+
+            list.forEach(ch => {
+                const opt = document.createElement('option');
+                opt.value = ch.name;
+                if (ch.installed && ch.has_xml) {
+                    opt.innerText = `${ch.name} — Installed (XML Ready)`;
+                } else if (ch.installed) {
+                    opt.innerText = `${ch.name} — Installed (Defaults Only)`;
+                } else {
+                    opt.innerText = `${ch.name} — Not Installed`;
+                }
+                if (ch.name === selectedName) {
+                    opt.selected = true;
+                    foundSelected = true;
+                }
+                sel.appendChild(opt);
+            });
+
+            if (!foundSelected && selectedName) {
+                const opt = document.createElement('option');
+                opt.value = selectedName;
+                opt.innerText = selectedName;
+                opt.selected = true;
+                sel.appendChild(opt);
+            }
         }
 
         window.addEventListener('message', (event) => {
             const data = event.data;
             if (!data) return;
 
+            if (data.event === "settingsVisibilityChanged" && data.payload) {
+                const nowVisible = !!data.payload.open && (!data.payload.activeTab || data.payload.activeTab === "Global");
+                if (nowVisible) {
+                    window.parent.postMessage({ event: "requestPathStatus" }, "*");
+                }
+                return;
+            }
+
             if (data.event === "updateSettings" || data.event === "didReceiveGlobalSettings" || data.event === "updateGlobalSettings" || data.payload) {
                 const s = data.payload?.settings || data.payload || data.settings;
-                if (s.actionmaps_path || s.actionmapsPath) document.getElementById('actionmapsPath').value = s.actionmaps_path || s.actionmapsPath;
-                if (s.sc_root || s.scRoot) document.getElementById('scRoot').value = s.sc_root || s.scRoot;
-                if (s.poll_rate !== undefined) document.getElementById('poll_rate').value = s.poll_rate;
-                if (s.poll_unit !== undefined) document.getElementById('poll_unit').value = s.poll_unit;
+                const xmlInput = document.getElementById('actionmapsPath');
+                const rootInput = document.getElementById('scRoot');
+                if ((s.actionmaps_path || s.actionmapsPath) && xmlInput && document.activeElement !== xmlInput) {
+                    xmlInput.value = s.actionmaps_path || s.actionmapsPath;
+                }
+                if ((s.sc_root || s.scRoot) && rootInput && document.activeElement !== rootInput) {
+                    rootInput.value = s.sc_root || s.scRoot;
+                }
+                if (s.sc_channel || s.scChannel) {
+                    const chSel = document.getElementById('scChannel');
+                    if (chSel) chSel.value = s.sc_channel || s.scChannel;
+                }
             }
 
             if (data.event === "updatePathStatus") {
                 const icon = document.getElementById('stat-path');
-                icon.innerText = data.payload.valid ? "✅" : "❌";
+                icon.innerHTML = statusSvg(data.payload.valid);
                 const rIcon = document.getElementById('stat-root');
-                if (rIcon) rIcon.innerText = data.payload.root_valid ? "✅" : "❌";
+                if (rIcon) rIcon.innerHTML = statusSvg(data.payload.root_valid);
 
-                if (data.payload.path !== undefined) document.getElementById('actionmapsPath').value = data.payload.path;
-                if (data.payload.root !== undefined) document.getElementById('scRoot').value = data.payload.root;
+                if (data.payload.channels || data.payload.channel) {
+                    populateChannelDropdown(data.payload.channels, data.payload.channel);
+                }
+                const chIcon = document.getElementById('stat-channel');
+                if (chIcon) {
+                    chIcon.innerHTML = data.payload.valid
+                        ? HUDIcons.svg('ship', 16, 'hud-cyan')
+                        : HUDIcons.svg('warn', 16, 'hud-warn');
+                }
+
+                const xmlInput = document.getElementById('actionmapsPath');
+                const rootInput = document.getElementById('scRoot');
+                if (data.payload.path !== undefined && xmlInput && document.activeElement !== xmlInput) xmlInput.value = data.payload.path;
+                if (data.payload.root !== undefined && rootInput && document.activeElement !== rootInput) rootInput.value = data.payload.root;
 
                 if (isManualScan || (data.payload.valid && lastKnownValid !== true)) {
-                    if (data.payload.valid) showToast("Path Valid", true);
-                    else if (isManualScan) showToast("Path Invalid", false);
+                    const activeCh = data.payload.channel || "LIVE";
+                    if (data.payload.valid) showToast(`${activeCh} XML Linked`, true);
+                    else if (isManualScan) showToast(`${activeCh}: No XML (Using Defaults)`, false);
                     isManualScan = false;
                 }
                 lastKnownValid = data.payload.valid;
@@ -225,16 +300,30 @@
                 lastKnownRoot = data.payload.root;
             }
 
-            if (data.event === "updateGlobalActivity") {
-                const entries = data.payload.logs || [];
-                const ml = document.getElementById('mini-log');
-                if (isManualScan) { ml.innerHTML = ""; isManualScan = false; }
-                entries.forEach(e => {
-                    if (e.includes("[FILE]") || e.includes("[SCAN]") || e.includes("[CONFIG]") || e.includes("[WATCHER]")) {
-                        parseAndAddLine(e);
+            if (data.event === "autoDiscoverResult" && data.payload) {
+                if (data.payload.found) {
+                    if (data.payload.root) {
+                        document.getElementById('scRoot').value = data.payload.root;
+                        window.parent.postMessage({ type: 'globalSettingChanged', key: 'sc_root', value: data.payload.root }, '*');
                     }
-                });
-                window.sessionStorage.setItem('cachedGlobalLogs', ml.innerHTML);
+                    if (data.payload.path) {
+                        document.getElementById('actionmapsPath').value = data.payload.path;
+                        window.parent.postMessage({ type: 'globalSettingChanged', key: 'actionmaps_path', value: data.payload.path }, '*');
+                    }
+                    showToast(`Auto-Detected Star Citizen (${data.payload.channel || "LIVE"})!`, true);
+                } else {
+                    showToast(data.payload.message || "Not found in default folders — click BROWSE.", false);
+                }
+                isManualScan = false;
+                if (scopedLog) scopedLog.triggerRefresh(200);
+            }
+
+            if (data.event === "pickerUnavailable") {
+                const kind = data.payload?.kind || "file";
+                showToast("No file dialog found — paste path & press Enter!", false);
+                const input = document.getElementById(kind === "folder" ? "scRoot" : "actionmapsPath");
+                if (input) { input.focus(); input.select(); }
+                if (scopedLog) scopedLog.triggerRefresh(200);
             }
 
             if (data.event === "filePickerResult") {
@@ -242,6 +331,7 @@
                 document.getElementById('actionmapsPath').value = newPath;
                 window.parent.postMessage({ type: 'globalSettingChanged', key: 'actionmaps_path', value: newPath }, '*');
                 showToast("XML Path Updated", true);
+                if (scopedLog) scopedLog.triggerRefresh(250);
                 
                 setTimeout(() => {
                     window.parent.postMessage({ event: "requestPathStatus" }, "*");
@@ -253,6 +343,7 @@
                 document.getElementById('scRoot').value = newPath;
                 window.parent.postMessage({ type: 'globalSettingChanged', key: 'sc_root', value: newPath }, '*');
                 showToast("Root Updated", true);
+                if (scopedLog) scopedLog.triggerRefresh(250);
                 
                 // The backend needs a moment to process the new setting and validate the launcher.
                 // Request the new status so the checkmark updates.
@@ -263,14 +354,11 @@
         });
 
         window.parent.postMessage({ event: "iframeReady" }, "*");
-        const cached = window.sessionStorage.getItem('cachedGlobalLogs');
-        if (cached) { document.getElementById('mini-log').innerHTML = cached; }
 
         setTimeout(() => { 
             window.parent.postMessage({ event: "requestPathStatus" }, "*"); 
             window.parent.postMessage({ event: "requestGlobalSettings" }, "*"); // Request settings from parent Settings_Manager
         }, 300);
-        setInterval(() => { window.parent.postMessage({ event: "requestGlobalActivity" }, "*"); }, 3000);
     </script>
 </body>
 </html>

@@ -1,108 +1,137 @@
+<!--
+    DebugLog.html — Live Color-Coded Debug Log Viewer (UI vs. Backend)
+
+    FOR HUMANS (NO CODING REQUIRED):
+    Shows every action the plugin performs in real time so you can easily troubleshoot or
+    share a bug report (click Copy to copy a clean text report, or take a screenshot).
+    - Purple [UI] badge   = What the OpenDeck settings screen sent.
+    - Cyan   [BACK] badge = What the Rust backend actually received and executed.
+
+    FOR FUTURE AIs:
+    - Never call `logMessage` inside `sendLogsToUI` or `filterLogs()`—doing so causes an
+      infinite feedback loop when LIVE mode refreshes every 2s.
+    - Expected structured format: `[YYYY-MM-DD HH:MM:SS] [LEVEL] [SOURCE] [CATEGORY] message`
+      (older log lines without `[SOURCE]` still parse and display gracefully).
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="tab-style.css">
+    <link rel="stylesheet" href="tab-style.css?v=1170">
     <style>
         html { height: 100%; box-sizing: border-box; overflow: hidden; }
-        body { padding: 4px 6px 12px 6px; box-sizing: border-box; height: 100%; margin: 0; display: flex; flex-direction: column; overflow: hidden; }
-        .settings-list { flex-grow: 1; display: flex; flex-direction: column; min-height: 0; padding-bottom: 0px; gap: 0px; height: 100%; }
+        body { padding: 6px 8px 8px; box-sizing: border-box; height: 100%; margin: 0; display: flex; flex-direction: column; overflow: hidden; }
+        .settings-list { flex-grow: 1; display: flex; flex-direction: column; min-height: 0; padding-bottom: 0px; gap: 5px; height: 100%; }
         
-        .log-controls-row { 
-            display: flex; gap: 4px; margin-bottom: 4px; flex-shrink: 0; align-items: center; 
-            padding: 0 !important; flex-wrap: nowrap; background: transparent !important; border: none !important;
+        .log-controls-row {
+            display: flex; gap: 4px; margin-bottom: 0; flex-shrink: 0; align-items: center;
+            padding: 0 !important; flex-wrap: wrap; background: transparent !important; border: none !important;
         }
         
         .log-input-small {
-            height: 22px !important; 
-            font-size: 8px !important; 
-            line-height: 20px !important;
-            padding: 0 3px !important;
+            height: 24px !important;
+            font-size: 10.5px !important;
+            line-height: 22px !important;
+            padding: 0 7px !important;
             box-sizing: border-box;
+        }
+        select.log-input-small {
+            padding-right: 22px !important;
         }
 
         #log-viewer {
-            flex-grow: 1;
-            background: #000a10; border: 1px solid var(--od-border); 
-            color: #e0faff; font-family: 'Consolas', monospace; font-size: 9px; 
-            padding: 4px; overflow-y: scroll; border-radius: 4px;
-            white-space: pre-wrap; word-break: break-all;
+            flex: 1 1 0;
+            height: 0 !important;
+            background: var(--od-input); border: 1px solid var(--od-border);
+            color: var(--od-text); font-family: 'Consolas', monospace; font-size: 10.5px;
+            padding: 6px 7px; overflow-y: scroll; border-radius: 7px;
+            white-space: pre-wrap; word-break: break-word;
             display: flex; flex-direction: column; gap: 2px;
             min-height: 0;
             max-height: none;
         }
 
-        #log-viewer::-webkit-scrollbar { width: 8px; display: block !important; }
-        #log-viewer::-webkit-scrollbar-thumb { background: var(--od-border); border-radius: 4px; border: 2px solid #000a10; }
-        #log-viewer::-webkit-scrollbar-track { background: #000a10; }
-
-        .log-line { border-bottom: 1px solid rgba(255,255,255,0.03); padding: 1px 0; display: flex; gap: 6px; align-items: flex-start; }
-        .log-time { color: var(--od-text-muted); font-size: 8px; white-space: nowrap; padding-top: 1px; }
-        .log-tag { font-weight: bold; min-width: 40px; text-align: center; border-radius: 2px; font-size: 8px; padding: 0 3px; height: 14px; line-height: 13px; }
-        .log-msg { flex-grow: 1; line-height: 1.2; }
-        
-        .tag-info { background: rgba(0, 255, 157, 0.1); color: var(--od-green); border: 1px solid rgba(0, 255, 157, 0.2); }
-        .tag-warn { background: rgba(255, 204, 0, 0.1); color: #ffcc00; border: 1px solid rgba(255, 204, 0, 0.2); }
-        .tag-error { background: rgba(255, 60, 60, 0.1); color: var(--od-red); border: 1px solid rgba(255, 60, 60, 0.2); }
-        .tag-cat { background: rgba(0, 240, 255, 0.1); color: var(--od-blue); border: 1px solid rgba(0, 240, 255, 0.2); }
-
         .icon-btn {
-            width: 22px; height: 22px; flex-shrink: 0;
+            width: 24px; height: 24px; flex-shrink: 0;
             display: flex; align-items: center; justify-content: center;
-            background: var(--od-panel); border: 1px solid var(--od-border);
-            color: var(--od-blue); border-radius: 4px; cursor: pointer; font-size: 11px;
-            padding: 0;
+            background: var(--od-surface-2); border: 1px solid var(--od-border);
+            color: var(--od-text); border-radius: 5px; cursor: pointer; font-size: 12px;
+            padding: 0; transition: all 0.14s;
         }
-        .icon-btn:hover { background: rgba(0, 240, 255, 0.1); border-color: var(--od-blue); }
-        .icon-btn:active { background: var(--od-blue); color: #00111a; }
+        .icon-btn:hover { background: var(--od-blue-soft); border-color: var(--od-border-strong); color: var(--od-blue); }
+        .icon-btn:active { background: var(--od-blue); color: #05131f; }
+
+        .bundle-btn {
+            height: 24px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center; gap: 4px;
+            background: var(--od-blue-soft); border: 1px solid var(--od-border-strong);
+            color: #e0f7ff; border-radius: 5px; cursor: pointer; font-size: 10px; font-weight: 700;
+            padding: 0 8px; white-space: nowrap; transition: all 0.14s;
+        }
+        .bundle-btn:hover { background: var(--od-blue); color: #05131f; }
 
         .live-btn {
-            width: 45px; height: 22px; flex-shrink: 0;
+            width: 54px; height: 24px; flex-shrink: 0;
             display: flex; align-items: center; justify-content: center; gap: 4px;
-            background: rgba(0, 45, 71, 0.3); border: 1px solid var(--od-border); border-radius: 4px;
-            color: var(--od-text-muted); cursor: pointer; font-size: 8px; font-weight: bold;
+            background: var(--od-surface); border: 1px solid var(--od-border); border-radius: 5px;
+            color: var(--od-text-muted); cursor: pointer; font-size: 10px; font-weight: 700;
         }
-        .live-btn:hover { border-color: var(--od-blue); background: rgba(0, 240, 255, 0.05); }
+        .live-btn:hover { border-color: var(--od-border-strong); color: var(--od-text); }
         .live-indicator { width: 6px; height: 6px; background: var(--od-red); border-radius: 50%; }
-        .live-active { color: var(--od-text); border-color: var(--od-green); background: rgba(0, 255, 157, 0.05); }
+        .live-active { color: var(--od-green); border-color: rgba(52, 211, 153, 0.45); background: var(--od-green-soft); }
         .live-active .live-indicator { background: var(--od-green); box-shadow: 0 0 5px var(--od-green); animation: pulse 1s infinite; }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.35; } 100% { opacity: 1; } }
     </style>
 </head>
 <body>
     <div class="settings-list">
         <div class="log-controls-row">
-            <input type="text" id="log-search" class="od-input log-input-small" style="flex: 1; min-width: 40px;" placeholder="Search...">
+            <input type="text" id="log-search" class="od-input log-input-small" style="flex: 1 1 110px; min-width: 90px;" placeholder="Search..." title="Filter log lines by keyword, slot ID (e.g. CZB-00), or keybind">
             
-            <select id="time-filter" class="od-input log-input-small" style="flex: 1; min-width: 45px;" onchange="filterLogs()">
-                <option value="ALL">All Time</option>
-                <option value="1M">1 Month</option>
-                <option value="1W">1 Week</option>
+            <select id="time-filter" class="od-input log-input-small" style="flex: 0 1 82px; min-width: 72px;" title="Show logs from the selected time window (rolling cap: 7 days or 100 MB)" onchange="filterLogs(true)">
+                <option value="ALL">All (≤7d)</option>
                 <option value="1D">1 Day</option>
                 <option value="1H">1 Hour</option>
                 <option value="15M">15 Min</option>
             </select>
 
-            <select id="category-filter" class="od-input log-input-small" style="flex: 1; min-width: 45px;" onchange="filterLogs()">
-                <option value="ALL">All Categories</option>
-                <option value="[KEY]">[KEY]</option>
-                <option value="[SIM]">[SIM]</option>
+            <select id="category-filter" class="od-input log-input-small" style="flex: 0 1 92px; min-width: 78px;" title="Filter by source (UI vs Backend) or event category" onchange="filterLogs(true)">
+                <option value="ALL">All Tags</option>
+                <option value="[UI]">UI Only</option>
+                <option value="[BACKEND]">Backend Only</option>
+                <option value="[KEY]">[KEY] Buttons</option>
+                <option value="[DIAL]">[DIAL] Dials</option>
+                <option value="[PAGE]">[PAGE] Pages</option>
+                <option value="[PIN]">[PIN] Pinning</option>
+                <option value="[SIM]">[SIM] Uinput</option>
+                <option value="[MACRO]">[MACRO]</option>
+                <option value="[ICON]">[ICON]</option>
+                <option value="[SETTINGS]">[SETTINGS]</option>
+                <option value="[AUDIO]">[AUDIO]</option>
+                <option value="[STATS]">[STATS]</option>
+                <option value="[LAUNCH]">[LAUNCH]</option>
+                <option value="[KILL]">[KILL]</option>
                 <option value="[FILE]">[FILE]</option>
-                <option value="[NET]">[NET]</option>
+                <option value="[CONFIG]">[CONFIG]</option>
+                <option value="[PERM]">[PERM]</option>
+                <option value="[DEPS]">[DEPS]</option>
+                <option value="[SYS]">[SYS]</option>
+                <option value="[WATCHER]">[WATCHER]</option>
                 <option value="[SCAN]">[SCAN]</option>
+                <option value="[NAV]">[NAV]</option>
             </select>
 
-            <select id="level-filter" class="od-input log-input-small" style="flex: 1; min-width: 45px;" onchange="filterLogs()">
+            <select id="level-filter" class="od-input log-input-small" style="flex: 0 1 80px; min-width: 70px;" title="Filter by severity: INFO, WARN (yellow), or ERROR (red)" onchange="filterLogs(true)">
                 <option value="ALL">All Levels</option>
                 <option value="INFO">INFO</option>
                 <option value="WARN">WARN</option>
                 <option value="ERROR">ERROR</option>
             </select>
 
-            <button class="icon-btn" title="Copy Current View" onclick="copyLogs()">📋</button>
-            <button class="icon-btn refresh-btn" title="Refresh Logs" onclick="refreshLogs(this)">↻</button>
+            <button id="bundle-btn" class="bundle-btn" title="Copy Support Report (OS, Permissions, Paths + Current Filtered Logs, $HOME redacted)" onclick="requestSupportBundle(this)"><span data-hud-icon="support" data-size="12"></span> Copy</button>
+            <button class="icon-btn refresh-btn" title="Refresh Logs" onclick="refreshLogs(this)" data-hud-icon="refresh" data-size="13"></button>
 
-            <button id="live-toggle" class="live-btn" onclick="toggleLive()">
+            <button id="live-toggle" class="live-btn live-active" title="Auto-live while on Debug Log tab (click to pause/resume)" onclick="toggleLive()">
                 <div id="live-dot" class="live-indicator"></div>
                 LIVE
             </button>
@@ -110,101 +139,201 @@
         
         <div id="log-viewer">Requesting telemetry...</div>
 
-        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 4px; padding-right: 4px; padding-bottom: 4px; flex-shrink: 0; min-height: 24px;">
-            <div id="log-size" style="font-size: 9px; color: var(--od-text-muted); font-weight: bold; white-space: nowrap; transition: color 0.3s;">0.00 MB</div>
-            <button class="icon-btn" title="Delete Log File" onclick="deleteLog()" style="color: var(--od-red);">🗑</button>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; padding: 0 4px 4px 4px; flex-shrink: 0; min-height: 24px;">
+            <div style="font-size: 10px; color: var(--od-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                <span style="color: #e09eff; font-weight: bold;">UI</span> = Screen &nbsp;|&nbsp; <span style="color: var(--od-blue); font-weight: bold;">BACK</span> = Rust Engine &nbsp;|&nbsp; Auto-cap: 7d / 100MB
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <div id="log-size" title="Current plugin.log size (oldest lines automatically trim past 7 days or 100 MB)" style="font-size: 10px; color: var(--od-text-muted); font-weight: bold; white-space: nowrap; transition: color 0.3s;">0.00 B</div>
+                <button class="icon-btn" title="Permanently clear plugin.log (asks for confirmation)" onclick="deleteLog()" style="color: var(--od-red);" data-hud-icon="trash" data-size="13"></button>
+            </div>
         </div>
     </div>
 
+    <script src="../HUD_Icons.js?v=1170"></script>
     <script>
         let rawLogs = "";
+        let lastRawLogs = null;
+        let lastFilteredLines = [];
         let liveInterval = null;
+        let isTabVisible = true;
+        let userPausedLive = false;
+        let initialRenderDone = false;
 
-        function logMsg(msg) {
-            window.parent.postMessage({ event: "logMessage", payload: { message: "[DebugLog.html] " + msg } }, "*");
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
         }
 
-        let hasWarned1GB = false;
+        function syncLiveLoop() {
+            const btn = document.getElementById('live-toggle');
+            const shouldRun = isTabVisible && !userPausedLive;
+            if (btn) btn.classList.toggle('live-active', shouldRun);
+
+            if (liveInterval) {
+                clearInterval(liveInterval);
+                liveInterval = null;
+            }
+            if (shouldRun) {
+                refreshLogs();
+                liveInterval = setInterval(() => {
+                    if (isTabVisible && !userPausedLive && !document.hidden) {
+                        refreshLogs();
+                    }
+                }, 1500);
+            }
+        }
 
         window.addEventListener('message', (event) => {
             const data = event.data;
+            if (!data) return;
+
+            if (data.event === "settingsVisibilityChanged" && data.payload) {
+                const nowVisible = !!data.payload.open && (!data.payload.activeTab || data.payload.activeTab === "DebugLog");
+                if (nowVisible && !isTabVisible) {
+                    // Returning to Debug Log tab automatically resumes live streaming
+                    userPausedLive = false;
+                }
+                isTabVisible = nowVisible;
+                syncLiveLoop();
+                return;
+            }
+
+            if (data.event === "supportBundleReady" && data.payload) {
+                const bundleText = data.payload.bundle || "";
+                const btn = document.getElementById('bundle-btn');
+                copyTextReliable(bundleText).then(() => {
+                    if (btn) {
+                        btn.innerHTML = `${HUDIcons.svg('check', 12, 'hud-ok')} Copied`;
+                        setTimeout(() => btn.innerHTML = `${HUDIcons.svg('support', 12)} Copy`, 1800);
+                    }
+                });
+                return;
+            }
+
             if (data.event === "sendLogsToUI") {
                 rawLogs = data.payload.logs || "";
                 if (data.payload.size) {
                     const sizeDiv = document.getElementById('log-size');
                     const sizeStr = data.payload.size;
-                    logMsg("Parsed sizeStr: " + sizeStr);
                     let sizeMB = 0;
-                    
-                    if (sizeStr.includes("GB")) {
-                        sizeMB = parseFloat(sizeStr) * 1024;
-                    } else if (sizeStr.includes("MB")) {
-                        sizeMB = parseFloat(sizeStr);
-                    } else if (sizeStr.includes("KB")) {
-                        sizeMB = parseFloat(sizeStr) / 1024;
-                    } else if (sizeStr.includes("B")) {
-                        sizeMB = parseFloat(sizeStr) / 1048576;
-                    }
-                    
-                    if (sizeMB >= 1024.0) {
-                        sizeDiv.innerText = `${(sizeMB / 1024.0).toFixed(2)} GB ⚠️`;
-                        sizeDiv.style.color = 'var(--od-red)';
-                        sizeDiv.style.animation = 'pulse 1s infinite';
-                        if (!hasWarned1GB) {
-                            alert("Warning: Plugin log size has exceeded 1GB! It is highly recommended to delete it to maintain UI performance.");
-                            hasWarned1GB = true;
-                        }
+
+                    if (sizeStr.includes("GB")) sizeMB = parseFloat(sizeStr) * 1024;
+                    else if (sizeStr.includes("MB")) sizeMB = parseFloat(sizeStr);
+                    else if (sizeStr.includes("KB")) sizeMB = parseFloat(sizeStr) / 1024;
+                    else if (sizeStr.includes("B")) sizeMB = parseFloat(sizeStr) / 1048576;
+
+                    sizeDiv.innerText = sizeStr;
+                    if (sizeMB >= 80.0) {
+                        sizeDiv.style.color = 'var(--od-warn)';
                     } else {
-                        sizeDiv.innerText = sizeStr;
                         sizeDiv.style.color = 'var(--od-text-muted)';
-                        sizeDiv.style.animation = '';
                     }
                 }
-                logMsg("Received logs payload! Length: " + rawLogs.length);
-                filterLogs();
+                if (rawLogs !== lastRawLogs) {
+                    lastRawLogs = rawLogs;
+                    filterLogs(false);
+                }
             }
         });
 
-        document.getElementById('log-search').addEventListener('input', filterLogs);
+        document.getElementById('log-search').addEventListener('input', () => filterLogs(true));
+
+        let clearConfirmArmed = false;
+        let clearConfirmTimer = null;
 
         function deleteLog() {
-            if (confirm("Are you sure you want to permanently clear the plugin log?")) {
-                window.parent.postMessage({event:'deleteLog'}, '*');
-                rawLogs = "";
-                filterLogs();
+            const btn = document.querySelector('.clear-btn');
+            if (!clearConfirmArmed) {
+                clearConfirmArmed = true;
+                if (btn) {
+                    btn.dataset.origHtml = btn.innerHTML;
+                    btn.innerHTML = `${HUDIcons.svg('warn', 12, 'hud-warn')} Confirm?`;
+                    btn.style.borderColor = 'var(--od-warn)';
+                    btn.style.color = 'var(--od-warn)';
+                }
+                clearTimeout(clearConfirmTimer);
+                clearConfirmTimer = setTimeout(() => {
+                    clearConfirmArmed = false;
+                    if (btn && btn.dataset.origHtml) {
+                        btn.innerHTML = btn.dataset.origHtml;
+                        btn.style.borderColor = '';
+                        btn.style.color = '';
+                    }
+                }, 3200);
+                return;
             }
+            clearConfirmArmed = false;
+            clearTimeout(clearConfirmTimer);
+            if (btn && btn.dataset.origHtml) {
+                btn.innerHTML = btn.dataset.origHtml;
+                btn.style.borderColor = '';
+                btn.style.color = '';
+            }
+            window.parent.postMessage({ event: 'deleteLog' }, '*');
+            rawLogs = "";
+            lastRawLogs = "";
+            lastFilteredLines = [];
+            filterLogs(true);
         }
 
         function refreshLogs(btn) {
             if (btn) btn.classList.add('spinning');
-            window.parent.postMessage({event:'requestLogs'}, '*');
-
-            // Spin for 1 second to provide visual feedback
-            setTimeout(() => {
-                document.querySelectorAll('.refresh-btn').forEach(b => b.classList.remove('spinning'));
-            }, 1000);
+            window.parent.postMessage({ event: 'requestLogs' }, '*');
+            if (btn) {
+                setTimeout(() => {
+                    document.querySelectorAll('.refresh-btn').forEach(b => b.classList.remove('spinning'));
+                }, 600);
+            }
         }
-        function copyLogs() {
-            const viewer = document.getElementById('log-viewer');
-            const text = viewer.innerText;
-            navigator.clipboard.writeText(text).then(() => {
-                const btn = event.currentTarget;
-                const oldText = btn.innerHTML;
-                btn.innerText = "✅";
-                setTimeout(() => btn.innerHTML = oldText, 1500);
-            });
+
+        function copyTextReliable(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+            }
+            return Promise.resolve(fallbackCopy(text));
+        }
+
+        function fallbackCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try { document.execCommand('copy'); } catch (_) {}
+            document.body.removeChild(ta);
+        }
+
+        function requestSupportBundle(btn) {
+            if (btn) btn.innerHTML = `${HUDIcons.svg('hourglass', 12)} ...`;
+            const search = (document.getElementById('log-search')?.value || "").trim();
+            const timeVal = document.getElementById('time-filter')?.value || "ALL";
+            const catVal = document.getElementById('category-filter')?.value || "ALL";
+            const lvlVal = document.getElementById('level-filter')?.value || "ALL";
+
+            const activeFilters = [];
+            if (timeVal !== "ALL") activeFilters.push(`time=${timeVal}`);
+            if (catVal !== "ALL") activeFilters.push(`tag=${catVal}`);
+            if (lvlVal !== "ALL") activeFilters.push(`level=${lvlVal}`);
+            if (search) activeFilters.push(`search="${search}"`);
+
+            const payload = {};
+            if (activeFilters.length > 0) {
+                const slice = lastFilteredLines.slice(-250);
+                payload.filter_summary = `${activeFilters.join(", ")}, ${slice.length} lines`;
+                payload.filtered_text = slice.join("\n");
+            }
+            window.parent.postMessage({ event: 'requestSupportBundle', payload }, '*');
         }
 
         function toggleLive() {
-            const btn = document.getElementById('live-toggle');
-            const isLive = btn.classList.toggle('live-active');
-            
-            if (liveInterval) { clearInterval(liveInterval); liveInterval = null; }
-
-            if (isLive) {
-                liveInterval = setInterval(refreshLogs, 2000);
-                refreshLogs();
-            }
+            userPausedLive = !userPausedLive;
+            syncLiveLoop();
         }
 
         function parseLogDate(line) {
@@ -213,85 +342,115 @@
             return new Date(match[1].replace(' ', 'T'));
         }
 
-        function filterLogs() {
-            try {
-                const search = document.getElementById('log-search').value.toLowerCase();
-                const level = document.getElementById('level-filter').value;
-                const category = document.getElementById('category-filter').value;
-                const timeFilter = document.getElementById('time-filter').value;
-                const viewer = document.getElementById('log-viewer');
-                
-                if (!rawLogs) {
-                    logMsg("filterLogs early exit: no rawLogs");
-                    return;
-                }
-                
-                const lines = rawLogs.split('\n');
-                let filteredHtml = "";
-
-                const now = new Date();
-                let cutoff = new Date(0);
-                if (timeFilter !== "ALL") {
-                    if (timeFilter === "1M") cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-                    else if (timeFilter === "1W") cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-                    else if (timeFilter === "1D") cutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-                    else if (timeFilter === "1H") cutoff = new Date(now.getTime() - 60 * 60 * 1000);
-                    else if (timeFilter === "15M") cutoff = new Date(now.getTime() - 15 * 60 * 1000);
-                }
-
-                lines.forEach(line => {
-                    if (!line.trim()) return;
-
-                    // 1. Time Filter
-                    if (timeFilter !== "ALL") {
-                        const logDate = parseLogDate(line);
-                        if (logDate && logDate < cutoff) return;
-                    }
-
-                    // 2. Level Filter
-                    if (level !== "ALL" && !line.includes(`[${level}]`)) return;
-
-                    // 3. Category Filter
-                    if (category !== "ALL" && !line.includes(category)) return;
-
-                    // 4. Search Filter
-                    if (search && !line.toLowerCase().includes(search)) return;
-
-                    const dateMatch = line.match(/^\[(.*?)\]/);
-                    const timeStr = dateMatch ? dateMatch[1] : "";
-                    let remaining = line.replace(`[${timeStr}]`, "").trim();
-                    const levelMatch = remaining.match(/^\[(INFO|WARN|ERROR)\]/);
-                    const levelStr = levelMatch ? levelMatch[1] : "MSG";
-                    let message = remaining.replace(`[${levelStr}]`, "").trim();
-                    let catTag = "";
-                    const catMatch = message.match(/^\[(.*?)\]/);
-                    if (catMatch) {
-                        catTag = catMatch[1];
-                        message = message.replace(`[${catTag}]`, "").trim();
-                    }
-
-                    let tagClass = "tag-info";
-                    if (levelStr === "WARN") tagClass = "tag-warn";
-                    if (levelStr === "ERROR") tagClass = "tag-error";
-                    if (catTag && levelStr === "INFO") tagClass = "tag-cat";
-
-                    filteredHtml += `
-                        <div class="log-line">
-                            <span class="log-time" title="${timeStr}">${timeStr}</span>
-                            <span class="log-tag ${tagClass}">${catTag || levelStr}</span>
-                            <span class="log-msg">${message}</span>
-                        </div>`;
-                });
-
-                viewer.innerHTML = filteredHtml || '<div style="text-align:center; padding: 20px; opacity:0.5;">No matches.</div>';
-                viewer.scrollTop = viewer.scrollHeight;
-                logMsg("filterLogs finished successfully. Added " + lines.length + " lines.");
-            } catch (e) {
-                logMsg("filterLogs ERROR: " + e.message);
-            }
+        function getCategoryClass(cat, level) {
+            if (level === "ERROR") return "tag-error";
+            if (level === "WARN") return "tag-warn";
+            if (cat === "KEY" || cat === "DIAL" || cat === "MACRO") return "tag-key";
+            if (cat === "SIM") return "tag-sim";
+            if (cat === "ICON") return "tag-icon";
+            if (cat === "SETTINGS" || cat === "NAV") return "tag-settings";
+            return "tag-cat";
         }
 
-        refreshLogs();
+        function filterLogs(forceScrollBottom = false) {
+            const search = document.getElementById('log-search').value.toLowerCase();
+            const level = document.getElementById('level-filter').value;
+            const category = document.getElementById('category-filter').value;
+            const timeFilter = document.getElementById('time-filter').value;
+            const viewer = document.getElementById('log-viewer');
+
+            // Only auto-scroll if user was already near the bottom (so reading older lines never jumps!)
+            const wasNearBottom = !initialRenderDone || forceScrollBottom ||
+                (viewer.scrollHeight - viewer.scrollTop - viewer.clientHeight < 40);
+
+            if (!rawLogs) {
+                lastFilteredLines = [];
+                viewer.innerHTML = '<div style="text-align:center; padding: 20px; opacity:0.5;">Log is empty.</div>';
+                return;
+            }
+
+            const lines = rawLogs.split('\n');
+            let filteredHtml = "";
+            lastFilteredLines = [];
+
+            const now = new Date();
+            let cutoff = new Date(0);
+            if (timeFilter !== "ALL") {
+                if (timeFilter === "1D") cutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+                else if (timeFilter === "1H") cutoff = new Date(now.getTime() - 60 * 60 * 1000);
+                else if (timeFilter === "15M") cutoff = new Date(now.getTime() - 15 * 60 * 1000);
+            }
+
+            lines.forEach(line => {
+                if (!line.trim()) return;
+
+                if (timeFilter !== "ALL") {
+                    const logDate = parseLogDate(line);
+                    if (logDate && logDate < cutoff) return;
+                }
+                if (level !== "ALL" && !line.includes(`[${level}]`)) return;
+                if (category !== "ALL" && !line.includes(category)) return;
+                if (search && !line.toLowerCase().includes(search)) return;
+
+                lastFilteredLines.push(line);
+
+                // Parse leading bracket tags: [TIME] [LEVEL] [SOURCE] [CATEGORY] message
+                let rest = line;
+                const tags = [];
+                for (let i = 0; i < 4; i++) {
+                    const m = rest.match(/^\[([^\]]+)\]\s*/);
+                    if (!m) break;
+                    tags.push(m[1]);
+                    rest = rest.slice(m[0].length);
+                }
+
+                const timeStr = tags[0] || "";
+                const shortTime = timeStr.includes(" ") ? timeStr.split(" ")[1] : timeStr;
+                let levelStr = "INFO";
+                let sourceStr = "";
+                let catStr = "";
+
+                for (let i = 1; i < tags.length; i++) {
+                    const t = tags[i];
+                    if (t === "INFO" || t === "WARN" || t === "ERROR" || t === "DEBUG") {
+                        levelStr = t;
+                    } else if (t === "UI" || t === "BACKEND") {
+                        sourceStr = t;
+                    } else if (!catStr) {
+                        catStr = t;
+                    }
+                }
+
+                const srcBadge = sourceStr === "UI"
+                    ? `<span class="log-tag tag-src-ui">UI</span>`
+                    : sourceStr === "BACKEND"
+                        ? `<span class="log-tag tag-src-back">BACK</span>`
+                        : "";
+
+                const catLabel = catStr || levelStr;
+                const catClass = getCategoryClass(catStr, levelStr);
+                const msgClass = levelStr === "ERROR" ? "log-msg log-msg-error"
+                    : levelStr === "WARN" ? "log-msg log-msg-warn"
+                    : "log-msg";
+
+                filteredHtml += `
+                    <div class="log-line">
+                        <span class="log-time" title="${escapeHtml(timeStr)}">${escapeHtml(shortTime)}</span>
+                        ${srcBadge}
+                        <span class="log-tag ${catClass}">${escapeHtml(catLabel)}</span>
+                        <span class="${msgClass}">${escapeHtml(rest)}</span>
+                    </div>`;
+            });
+
+            viewer.innerHTML = filteredHtml || '<div style="text-align:center; padding: 20px; opacity:0.5;">No matches.</div>';
+            if (wasNearBottom) {
+                viewer.scrollTop = viewer.scrollHeight;
+            }
+            initialRenderDone = true;
+        }
+
+        // Start LIVE immediately when the Debug Log tab opens
+        syncLiveLoop();
         window.parent.postMessage({ event: "iframeReady" }, "*");
     </script>
 </body>

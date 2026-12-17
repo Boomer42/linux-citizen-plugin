@@ -1,50 +1,537 @@
-/* Settings_Manager.css - v1.0 Restoration */
+/* Settings_Manager.css — Dual-Tab Studio (Option 2) Header, Appearance Panel & Left-Rail Settings
+ *
+ * FOR HUMANS (NO CODING REQUIRED):
+ * Styles the unified Dual-Tab Studio top bar (live Stream Deck key preview + Action/Appearance tabs +
+ * Pin + Settings Gear), the spacious Appearance icon editor tab, and the Left Icon Rail Settings overlay.
+ *
+ * FOR FUTURE AIs:
+ * - `.studio-mode-appearance` cleanly hides sibling action body panels while keeping `.pro-header-row`,
+ *   `.page-bar`, and `#studio-appearance-panel` visible so users can edit icons on any virtual page!
+ */
 
+/* =========================================================================
+   1. DUAL-TAB STUDIO HEADER (WYSIWYG Key Preview + Action / Appearance Tabs)
+   ========================================================================= */
+.pro-header-row.studio-header-ready {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px !important;
+    margin-right: 0 !important;
+    margin-bottom: 0 !important;
+    min-height: 46px !important;
+    background: rgba(0, 0, 0, 0.22) !important;
+    border: 1px solid rgba(148, 196, 238, 0.14) !important;
+    border-radius: 9px !important;
+    flex-shrink: 0;
+}
+
+.studio-hdr-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+}
+
+.studio-key-preview {
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+    background: #000000;
+    border: 1px solid rgba(148, 196, 238, 0.24);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    cursor: pointer;
+    padding: 0;
+    transition: border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+}
+.studio-key-preview:hover {
+    border-color: #38bdf8;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.3);
+    transform: scale(1.04);
+}
+.studio-key-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.studio-title-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.studio-title-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.studio-title-text {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f1f5f9;
+    letter-spacing: 0.15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.studio-id-badge {
+    font-family: 'Consolas', 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.35px;
+    color: #8aa0b8;
+    background: rgba(148, 196, 238, 0.1);
+    border: 1px solid rgba(148, 196, 238, 0.22);
+    border-radius: 5px;
+    padding: 1px 6px;
+    line-height: 1.35;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+.studio-id-badge.has-id {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.36);
+}
+.studio-subtitle {
+    font-size: 10px;
+    font-weight: 600;
+    color: #8aa0b8;
+    white-space: nowrap;
+}
+
+.studio-subtabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+.studio-subtab {
+    background: transparent;
+    border: 1px solid transparent;
+    color: #8aa0b8;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+}
+.studio-subtab:hover { color: #f1f5f9; background: rgba(255, 255, 255, 0.04); }
+.studio-subtab.active {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.42);
+    color: #e0f7ff;
+}
+.studio-app-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(148, 196, 238, 0.28);
+    display: inline-block;
+    transition: background 0.15s, box-shadow 0.15s;
+}
+.studio-app-dot.has-icons {
+    background: #34d399;
+    box-shadow: 0 0 5px rgba(52, 211, 153, 0.65);
+}
+
+.studio-hdr-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* When gear is docked inside `.studio-hdr-right`, switch from floating absolute to clean flex */
+.studio-hdr-right .gear-btn {
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
+    width: 26px;
+    height: 26px;
+    z-index: 10;
+}
+
+/* Hidden legacy info tags kept in DOM for 100% JS compatibility */
+.studio-legacy-hidden {
+    display: none !important;
+}
+
+/* =========================================================================
+   2. DEDICATED APPEARANCE TAB PANEL (3 Spacious WYSIWYG Icon Drop Cards)
+   ========================================================================= */
+#studio-appearance-panel {
+    display: none;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 0 2px;
+    overflow-y: auto;
+}
+.hud-container.studio-mode-appearance #studio-appearance-panel {
+    display: flex;
+}
+/* Cleanly hide action body panels when viewing the Appearance tab (keep header, page-bar, settings, modals) */
+.hud-container.studio-mode-appearance > :not(.pro-header-row):not(.page-bar):not(#studio-appearance-panel):not(#settings-container):not(#gear-toggle):not(.cat-picker-menu):not(.delete-picker-menu):not(.icon-preset-menu) {
+    display: none !important;
+}
+
+.studio-app-intro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: #15202e;
+    border: 1px solid rgba(148, 196, 238, 0.12);
+    border-radius: 7px;
+    font-size: 11px;
+    color: #8aa0b8;
+    flex-shrink: 0;
+}
+.studio-app-intro b { color: #f1f5f9; }
+
+.studio-icon-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.studio-icon-card {
+    background: #15202e;
+    border: 1px solid rgba(148, 196, 238, 0.14);
+    border-radius: 9px;
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.studio-icon-card:hover {
+    border-color: rgba(56, 189, 248, 0.35);
+    background: #182535;
+}
+.studio-icon-card.drag-over {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+}
+
+.studio-card-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+}
+.studio-card-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #f1f5f9;
+    white-space: nowrap;
+}
+.studio-card-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #9bb3cb;
+    white-space: nowrap;
+}
+.studio-card-badge.is-auto {
+    background: rgba(52, 211, 153, 0.15);
+    color: #34d399;
+}
+.studio-card-badge.is-custom {
+    background: rgba(56, 189, 248, 0.18);
+    color: #38bdf8;
+}
+
+.studio-drop-thumb {
+    width: 66px;
+    height: 66px;
+    border-radius: 10px;
+    background: #070c12;
+    border: 1.5px dashed rgba(148, 196, 238, 0.24);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    overflow: hidden;
+    cursor: pointer;
+    color: #8aa0b8;
+    font-size: 10.5px;
+    font-weight: 600;
+    transition: border-color 0.15s, transform 0.12s;
+}
+.studio-drop-thumb.has-img {
+    border-style: solid;
+    border-color: rgba(52, 211, 153, 0.45);
+    background: #000000;
+}
+.studio-drop-thumb:hover {
+    border-color: #38bdf8;
+    transform: scale(1.03);
+}
+.studio-drop-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.studio-card-sub {
+    font-size: 10.5px;
+    color: #9bb3cb;
+    text-align: center;
+    line-height: 1.25;
+}
+
+.studio-card-actions {
+    width: 100%;
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+}
+.studio-mini-btn {
+    flex: 1;
+    height: 23px;
+    border-radius: 5px;
+    border: 1px solid rgba(148, 196, 238, 0.16);
+    background: #1c2b3d;
+    color: #f1f5f9;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 5px;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+}
+.studio-mini-btn:hover:not(:disabled) {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: #23374e;
+    color: #ffffff;
+}
+.studio-mini-btn.primary {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.4);
+    color: #e0f7ff;
+}
+.studio-mini-btn.primary:hover {
+    background: #38bdf8;
+    color: #05131f;
+}
+.studio-mini-btn.danger:hover:not(:disabled) {
+    background: rgba(251, 113, 133, 0.16);
+    border-color: rgba(251, 113, 133, 0.45);
+    color: #fb7185;
+}
+.studio-mini-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+/* =========================================================================
+   3. LEFT ICON RAIL SETTINGS OVERLAY (Option 2 Studio Settings)
+   ========================================================================= */
 #settings-container {
-    position: absolute; inset: 0; z-index: 9000; background: radial-gradient(circle at center, #002d47 0%, #00111a 100%);
-    display: flex; flex-direction: column; border: 1px solid var(--od-border); border-radius: 12px; overflow: hidden;
-    transform-origin: top right; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease, visibility 0.4s;
-    opacity: 0; transform: scale(0); visibility: hidden; pointer-events: none;
-    box-shadow: 0 0 15px rgba(0, 0, 0, 0.8), inset 0 0 10px rgba(0, 240, 255, 0.05);
-    height: 100%; width: 100%;
+    position: absolute;
+    inset: 0;
+    z-index: 9000;
+    background: linear-gradient(180deg, #111b28 0%, #0d1520 100%);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(148, 196, 238, 0.18);
+    border-radius: 10px;
+    overflow: hidden;
+    transform-origin: top right;
+    transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.2s ease, visibility 0.26s;
+    opacity: 0;
+    transform: scale(0.96);
+    visibility: hidden;
+    pointer-events: none;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+    height: 100%;
+    width: 100%;
 }
-#settings-container.active { opacity: 1; transform: scale(1); visibility: visible; pointer-events: all; }
-
-.settings-wrapper { display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; }
-
-.tabs-nav { 
-    display: flex; 
-    background: rgba(0, 0, 0, 0.5); 
-    border-bottom: 1px solid var(--od-border); 
-    padding: 0 5px; 
-    padding-right: 42px; 
-    gap: 2px; 
-    flex-shrink: 0; 
-}
-
-.tab-btn { 
-    background: transparent; 
-    border: none; 
-    color: var(--od-text-muted); 
-    padding: 8px 10px; 
-    font-size: 11px; 
-    font-weight: bold; 
-    cursor: pointer; 
-    white-space: nowrap; 
-    border-bottom: 2px solid transparent; 
-    transition: all 0.2s; 
-}
-.tab-btn:hover { color: var(--od-blue); text-shadow: 0 0 2px var(--od-blue); }
-.tab-btn.active { color: white; background: rgba(0, 240, 255, 0.1); border-bottom-color: var(--od-blue); text-shadow: 0 0 4px var(--od-blue); }
-
-.tabs-content { 
-    flex-grow: 1; 
-    overflow: hidden; 
-    display: flex; 
-    flex-direction: column; 
-    min-height: 0; 
+#settings-container.active {
+    opacity: 1;
+    transform: scale(1);
+    visibility: visible;
+    pointer-events: all;
 }
 
+.settings-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+}
+
+.settings-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 11px;
+    background: rgba(0, 0, 0, 0.25);
+    border-bottom: 1px solid rgba(148, 196, 238, 0.12);
+    flex-shrink: 0;
+}
+.settings-topbar-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #f1f5f9;
+}
+.settings-topbar-title .hud-ico { color: #38bdf8; }
+.settings-done-btn {
+    height: 24px;
+    padding: 0 11px;
+    border-radius: 6px;
+    background: #1c2b3d;
+    border: 1px solid rgba(148, 196, 238, 0.18);
+    color: #f1f5f9;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.settings-done-btn:hover {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #ffffff;
+}
+
+.settings-split {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+}
+
+.tabs-nav {
+    width: 92px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 5px;
+    background: rgba(0, 0, 0, 0.24);
+    border-right: 1px solid rgba(148, 196, 238, 0.12);
+    overflow-y: auto;
+}
+.tabs-nav::-webkit-scrollbar { width: 3px; }
+.tabs-nav::-webkit-scrollbar-thumb { background: rgba(148, 196, 238, 0.2); border-radius: 2px; }
+
+.tab-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: #8aa0b8;
+    padding: 6px 7px;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+}
+.tab-btn:hover {
+    color: #f1f5f9;
+    background: rgba(255, 255, 255, 0.04);
+}
+.tab-btn.active {
+    color: #ffffff;
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.38);
+    font-weight: 700;
+}
+.tab-btn .tab-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Bright amber/yellow "!" alert badge shown when a tab still needs user setup */
+.tab-alert-badge {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fbbf24;
+    color: #0a111a;
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.tab-btn.has-alert .tab-alert-badge { display: inline-flex; }
+.tab-btn.has-alert:not(.active) { color: #fde68a; }
+
+/* Matching yellow "!" dot on the main Gear button when any Settings tab needs attention */
+.gear-btn.has-alert::after {
+    content: "!";
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #fbbf24;
+    color: #0a111a;
+    font-size: 10px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    pointer-events: none;
+}
+
+.tabs-content {
+    flex: 1 1 auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+}
 .tab-iframe {
     display: block;
     width: 100%;
@@ -53,29 +540,183 @@
     box-sizing: border-box;
 }
 
-.settings-footer { 
-    padding: 8px 10px; 
-    border-top: 1px solid var(--od-border); 
-    display: flex; 
-    justify-content: flex-end; 
-    background: rgba(0, 0, 0, 0.5); 
-    flex-shrink: 0; 
+/* =========================================================================
+   4. SHARED VECTOR ICONS, PIN BUTTON, CONTEXT MENU & TOASTS
+   ========================================================================= */
+.hud-ico {
+    display: inline-block;
+    vertical-align: -0.18em;
+    flex-shrink: 0;
+    pointer-events: none;
 }
 
-.od-btn-save { 
-    width: auto; 
-    min-width: 120px; 
-    height: 30px; 
-    border: none; 
-    border-radius: 4px; 
-    font-weight: bold; 
-    cursor: pointer; 
-    font-size: 11px; 
-    transition: all 0.2s; 
-    color: #00111a; 
-    background: var(--od-blue); 
-    box-shadow: 0 0 5px rgba(0, 240, 255, 0.2); 
+.pin-slot-btn {
+    width: 26px;
+    height: 26px;
+    background: #15202e;
+    border: 1px solid rgba(148, 196, 238, 0.14);
+    border-radius: 6px;
+    cursor: pointer;
+    color: #8aa0b8;
+    padding: 0;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
-.od-btn-save:hover { background: #5ef3ff; box-shadow: 0 0 10px var(--od-blue); }
+.pin-slot-btn:hover {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.45);
+    background: #1c2b3d;
+}
+.pin-slot-btn.is-pinned {
+    color: #34d399;
+    border-color: rgba(52, 211, 153, 0.48);
+    background: rgba(52, 211, 153, 0.16);
+}
 
-.version-tag { position: absolute; bottom: 5px; left: 10px; font-size: 9px; color: var(--od-text-muted); opacity: 0.3; pointer-events: none; }
+.active-page-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid rgba(148, 196, 238, 0.14);
+    background: #15202e;
+    color: #8aa0b8;
+    white-space: nowrap;
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.active-page-pill.is-pinned {
+    border-color: rgba(52, 211, 153, 0.42);
+    background: rgba(52, 211, 153, 0.14);
+    color: #34d399;
+}
+
+/* Right-Click Context Menu */
+#od-ctx-menu {
+    position: fixed;
+    display: none;
+    z-index: 99999;
+    min-width: 168px;
+    background: #111b28;
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    border-radius: 8px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78);
+    padding: 4px;
+    font-family: 'Inter', 'Segoe UI', 'Ubuntu', sans-serif;
+}
+#od-ctx-menu .ctx-item {
+    padding: 6px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #f1f5f9;
+    cursor: pointer;
+    border-radius: 5px;
+    white-space: nowrap;
+    user-select: none;
+    transition: background 0.12s, color 0.12s;
+}
+#od-ctx-menu .ctx-item:hover {
+    background: rgba(56, 189, 248, 0.16);
+    color: #38bdf8;
+}
+#od-ctx-menu .ctx-item.ctx-clear:hover {
+    background: rgba(251, 113, 133, 0.16);
+    color: #fb7185;
+}
+#od-ctx-menu .ctx-divider {
+    height: 1px;
+    background: rgba(148, 196, 238, 0.14);
+    margin: 3px 4px;
+}
+
+/* Floating Pin Toast */
+#od-pin-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    z-index: 99998;
+    background: #111b28;
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    color: #34d399;
+    font-family: 'Inter', 'Segoe UI', 'Ubuntu', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 7px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75);
+    white-space: nowrap;
+    display: none;
+    align-items: center;
+    gap: 8px;
+}
+#od-pin-toast.error {
+    border-color: rgba(251, 113, 133, 0.55);
+    color: #fb7185;
+}
+
+/* Unified Page Nav Switch Pill (identical across Page Navigator & standalone keypad actions) */
+.studio-morph-btn {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    background: rgba(56, 189, 248, 0.14);
+    color: #e0f7ff;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.14s ease;
+}
+.studio-morph-btn:hover {
+    background: rgba(56, 189, 248, 0.26);
+    border-color: #38bdf8;
+    color: #ffffff;
+}
+
+/* Seamless Hosted Child Reset — removes double padding & gradient seam when any real
+   action is mounted inside Page Navigator's #hosted-action-frame */
+html.lc-hosted-child,
+body.lc-hosted-child {
+    background: transparent !important;
+}
+body.lc-hosted-child .hud-container {
+    padding: 0 !important;
+    max-width: none !important;
+    background: transparent !important;
+}
+
+/* Full-Bleed Page Navigator Override Overlay (shown when a standalone click-and-dragged
+   button blanks out or morphs on another virtual page) */
+#studio-override-wrap {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9500;
+    display: none;
+    background: #0d1520;
+}
+#studio-override-wrap.active {
+    display: flex;
+}
+#studio-override-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+    background: transparent;
+}

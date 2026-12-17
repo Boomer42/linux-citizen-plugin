@@ -2,25 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="Custom_Key.css">
-    <link rel="stylesheet" href="Settings_Manager.css">
+    <link rel="stylesheet" href="Custom_Key.css?v=1170">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1170">
     <style>
-        .hud-container {
-            background: radial-gradient(circle at center, #002d47 0%, #00111a 100%) !important;
-            padding: 4px 6px !important;
-        }
-
         .vol-status-container {
             display: flex;
             flex-direction: column;
             align-items: stretch;
             justify-content: flex-start;
             gap: 6px;
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid var(--od-border);
-            border-radius: 6px;
-            padding: 8px;
-            margin-top: 2px;
             flex-grow: 1;
             min-height: 0;
             overflow: hidden;
@@ -31,183 +21,502 @@
             width: 100%;
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 6px;
             flex-grow: 1;
             min-height: 0;
         }
-        .cmd-label { font-size: 8px; color: var(--od-blue); text-transform: uppercase; text-align: left; padding-left: 4px; }
-        
-        .cmd-row {
-            display: flex;
-            gap: 4px;
-            width: 100%;
-            height: 24px;
-            position: relative;
-            flex-shrink: 0;
-        }
+        .cmd-label { font-size: 10px; font-weight: 700; color: var(--od-text-muted); text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
 
-        .app-select {
-            flex-grow: 1;
-            background: rgba(0, 0, 0, 0.5);
-            border: 1px solid var(--od-border);
-            color: var(--od-text);
-            font-size: 11px;
-            font-family: 'Consolas', monospace;
-            padding: 0 8px;
-            border-radius: 4px;
-            outline: none;
-            cursor: pointer;
-        }
-        .app-select:focus { border-color: var(--od-blue); }
-        
         .locked-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 10; cursor: not-allowed; display: none; }
         .locked .locked-overlay { display: block; }
         
         .app-list-container {
             position: relative;
-            background: rgba(0, 0, 0, 0.5);
+            background: var(--od-surface);
             border: 1px solid var(--od-border);
-            border-radius: 4px;
+            border-radius: 8px;
             flex-grow: 1;
             min-height: 0;
             overflow-y: auto;
             width: 100%;
+            padding: 3px;
         }
-        
-        .app-list-container::-webkit-scrollbar { width: 6px; }
-        .app-list-container::-webkit-scrollbar-thumb { background: var(--od-border); border-radius: 3px; }
         
         .app-item {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 4px 8px;
+            padding: 5px 8px;
             font-size: 11px;
-            font-family: 'Consolas', monospace;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
             color: var(--od-text);
-            border-bottom: 1px solid rgba(0, 240, 255, 0.1);
+            border: 1px solid transparent;
+            border-radius: 6px;
             cursor: pointer;
-            transition: background 0.1s;
+            transition: background 0.12s, border-color 0.12s;
+            gap: 8px;
+            margin-bottom: 2px;
         }
-        .app-item:hover { background: rgba(0, 240, 255, 0.1); }
-        .app-item.selected { 
-            background: var(--od-panel); 
-            border-left: 3px solid var(--od-blue); 
-            color: var(--od-blue); 
-            font-weight: bold; 
-            padding-left: 5px;
+        .app-item:hover { background: rgba(255, 255, 255, 0.04); border-color: var(--od-border); }
+        .app-item.selected {
+            background: var(--od-blue-soft);
+            border-color: var(--od-border-strong);
+            color: #ffffff;
+            font-weight: 700;
         }
-        .app-item .app-vol { color: var(--od-green); font-weight: bold; }
-        .app-item.selected .app-vol { color: var(--od-blue); }
+        .app-item .app-vol {
+            font-family: 'Consolas', monospace;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--od-green);
+            background: var(--od-green-soft);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            padding: 1px 6px;
+            border-radius: 5px;
+        }
 
-        .locked .app-item:not(.selected) { opacity: 0.3; filter: grayscale(100%); }
+        .vol-toolbar-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 5px;
+            flex-shrink: 0;
+        }
 
-        /* Custom SC Checkbox Toggle */
+        .audio-filter-bar {
+            display: flex;
+            gap: 2px;
+            flex: 1;
+            background: var(--od-input);
+            border: 1px solid var(--od-border);
+            border-radius: 7px;
+            padding: 2px;
+        }
+        .audio-filter-btn {
+            flex: 1;
+            height: 22px;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 5px;
+            color: var(--od-text-muted);
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 0 5px;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            transition: all 0.14s;
+        }
+        .audio-filter-btn:hover { color: var(--od-text); }
+        .audio-filter-btn.active {
+            background: var(--od-blue-soft);
+            border-color: var(--od-border-strong);
+            color: #e0f7ff;
+        }
+
+        .audio-cat-header {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            padding: 4px 8px;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--od-blue);
+            background: #111b28;
+            border-bottom: 1px solid var(--od-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            user-select: none;
+            border-radius: 4px;
+            margin-bottom: 2px;
+        }
+        .audio-cat-header.mic { color: var(--od-green); }
+
+        .locked .app-item:not(.selected) { opacity: 0.35; }
+
+        /* Studio Chip Toggles (Title / Vol%) */
         .sc-toggle {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: rgba(0, 0, 0, 0.5);
+            background: var(--od-surface);
             border: 1px solid var(--od-border);
             color: var(--od-text-muted);
-            font-size: 9px;
-            font-weight: bold;
-            font-family: 'Consolas', monospace;
-            text-transform: uppercase;
-            padding: 0 6px;
-            height: 20px;
-            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 0 7px;
+            height: 24px;
+            border-radius: 6px;
             cursor: pointer;
             user-select: none;
-            transition: all 0.2s;
+            transition: all 0.14s;
+            white-space: nowrap;
         }
         .sc-toggle.active {
-            background: rgba(0, 240, 255, 0.15);
-            border-color: var(--od-blue);
-            color: var(--od-text);
-            box-shadow: inset 0 0 5px rgba(0, 240, 255, 0.3);
+            background: var(--od-blue-soft);
+            border-color: var(--od-border-strong);
+            color: #e0f7ff;
         }
-        .sc-toggle input { display: none; }
+        .sc-toggle input { display: none !important; }
 
         .slider-row {
             display: flex;
             align-items: center;
-            gap: 8px;
-            padding: 4px 8px;
-            background: rgba(0, 0, 0, 0.4);
-            border: 1px solid rgba(0, 240, 255, 0.1);
-            border-radius: 4px;
-            margin-top: 2px;
+            gap: 7px;
+            padding: 5px 8px;
+            background: var(--od-surface);
+            border: 1px solid var(--od-border);
+            border-radius: 7px;
             flex-shrink: 0;
+            transition: opacity 0.2s, filter 0.2s;
+        }
+        .slider-row.offline { opacity: 0.48; filter: grayscale(100%); }
+        .app-item.offline-target {
+            background: rgba(138, 160, 184, 0.14);
+            border-color: rgba(138, 160, 184, 0.35);
+            color: var(--od-text-muted);
+            opacity: 0.85;
+        }
+        .app-item.offline-target .app-vol {
+            color: var(--od-text-muted);
+            background: rgba(255, 255, 255, 0.06);
+            border-color: var(--od-border);
+            font-size: 10px;
         }
         input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; margin: 0; outline: none; }
-        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: var(--od-border); border-radius: 2px; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 5px; background: rgba(255, 255, 255, 0.12); border-radius: 3px; }
         input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none; height: 14px; width: 14px; border-radius: 50%;
-            background: var(--od-blue); cursor: pointer; margin-top: -5px; box-shadow: 0 0 5px rgba(0, 240, 255, 0.5);
+            -webkit-appearance: none; height: 13px; width: 13px; border-radius: 50%;
+            background: #ffffff; border: 2px solid var(--od-blue); cursor: pointer; margin-top: -4px;
         }
-        input[type=range]:disabled::-webkit-slider-thumb { background: var(--od-text-muted); box-shadow: none; cursor: not-allowed; }
-        input[type=range]:disabled::-webkit-slider-runnable-track { opacity: 0.5; }
-        .slider-icon { font-size: 14px; opacity: 0.6; }
+        input[type=range]:disabled::-webkit-slider-thumb { background: var(--od-text-muted); border-color: var(--od-text-muted); cursor: not-allowed; }
+        input[type=range]:disabled::-webkit-slider-runnable-track { opacity: 0.45; }
+        .slider-icon { display: inline-flex; align-items: center; color: var(--od-blue); opacity: 0.9; flex-shrink: 0; }
+
+        .icon-preset-row {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 8px;
+            background: var(--od-surface);
+            border: 1px solid var(--od-border);
+            border-radius: 7px;
+            flex-shrink: 0;
+        }
+        .icon-preset-trigger {
+            flex-grow: 1;
+            min-width: 0;
+            height: 26px;
+            background: var(--od-input);
+            border: 1px solid var(--od-border);
+            border-radius: 6px;
+            color: var(--od-text);
+            font-size: 11px;
+            padding: 0 8px 0 4px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        .icon-preset-trigger:hover,
+        .icon-preset-trigger.open { border-color: var(--od-border-strong); }
+        .icon-preset-thumb {
+            width: 20px; height: 20px; border-radius: 4px;
+            background: #000000; border: 1px solid rgba(148, 196, 238, 0.25);
+            display: inline-flex; align-items: center; justify-content: center;
+            flex-shrink: 0; overflow: hidden;
+        }
+        .icon-preset-thumb svg, .icon-preset-thumb img { width: 16px; height: 16px; display: block; object-fit: contain; }
+        .icon-preset-trigger-label { flex-grow: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+        .icon-preset-caret { font-size: 9px; color: var(--od-text-muted); flex-shrink: 0; }
+        .icon-preset-menu {
+            position: fixed; display: none; z-index: 9500;
+            background: #111b28; border: 1px solid var(--od-border-strong);
+            border-radius: 8px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85);
+            max-height: 215px; overflow-y: auto; padding: 5px; box-sizing: border-box;
+        }
+        .icon-preset-menu.open { display: block; }
+        .icon-preset-group {
+            font-size: 10px; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.6px; color: var(--od-blue); padding: 5px 6px 2px; user-select: none;
+        }
+        .icon-preset-opt {
+            display: flex; align-items: center; gap: 8px; width: 100%;
+            background: transparent; border: 1px solid transparent; border-radius: 5px;
+            padding: 3px 6px; color: var(--od-text); font-size: 11px;
+            cursor: pointer; text-align: left; box-sizing: border-box; transition: background 0.12s;
+        }
+        .icon-preset-opt:hover { background: var(--od-blue-soft); border-color: var(--od-border-strong); }
+        .icon-preset-opt.selected { background: var(--od-green-soft); border-color: rgba(52, 211, 153, 0.45); color: var(--od-green); font-weight: 700; }
+        .icon-preset-opt .opt-tile {
+            width: 26px; height: 26px; border-radius: 5px; background: #000000;
+            border: 1px solid var(--od-border); display: inline-flex; align-items: center;
+            justify-content: center; flex-shrink: 0; overflow: hidden;
+        }
+        .icon-preset-opt.selected .opt-tile { border-color: var(--od-green); }
+        .icon-preset-opt .opt-tile svg, .icon-preset-opt .opt-tile img { width: 22px; height: 22px; display: block; object-fit: contain; }
     </style>
 </head>
 <body>
     <div class="hud-container" id="main-ui">
-        <button id="gear-toggle" class="gear-btn" title="Toggle Plugin Settings">⚙️</button>
+        <button id="gear-toggle" class="gear-btn" title="Open Plugin Settings (Local, Global, Key Map, Permissions, Dependencies, Debug Log, About)"></button>
 
         <div class="pro-header-row">
             <div class="title-group">
-                <span>App Volume Control</span>
+                <div style="display: flex; gap: 4px; margin-right: 6px;">
+                    <button class="icon-picker-btn" title="Default Icon (Unmuted) — Replaces auto app icon. Left-click to upload, right-click to clear" onclick="triggerIconPick('img_default')"></button>
+                    <button class="icon-picker-btn" title="Pressed Icon — Shown while holding dial down. Left-click to upload, right-click to clear" onclick="triggerIconPick('img_pressed')"></button>
+                    <button class="icon-picker-btn" title="Toggle Icon (Muted) — Shown when audio is muted. Left-click to upload, right-click to clear" onclick="triggerIconPick('img_toggle')"></button>
+                </div>
+
+                <span>Volume Dial Control</span>
             </div>
             <div class="active-info-group">
-                <div class="info-tag">ID: <b id="action-id-display">--</b></div>
+                <div class="info-tag" title="Unique slot ID used in the Debug Log">ID: <b id="action-id-display">--</b></div>
             </div>
         </div>
 
         <div class="vol-status-container">
             <div class="cmd-block">
                 <div style="display: flex; justify-content: space-between; align-items: center; padding-left: 4px; margin-bottom: 2px;">
-                    <span class="cmd-label">Audio Pipeline Target:</span>
+                    <span class="cmd-label" title="Live PipeWire / PulseAudio speakers, headsets, microphones, and sound-playing apps">Audio Target (Device, Mic, or App):</span>
                     <div style="display: flex; gap: 4px; align-items: center;">
-                        <label class="sc-toggle active" id="lbl-show-title">
+                        <label class="sc-toggle active" id="lbl-show-title" title="Show or hide the app/device name banner at the top of the dial screen">
                             <input type="checkbox" id="show-title-chk" checked onchange="updateToggles()"> Title
                         </label>
-                        <label class="sc-toggle active" id="lbl-show-vol" style="margin-right: 4px;">
+                        <label class="sc-toggle active" id="lbl-show-vol" style="margin-right: 4px;" title="Show or hide the live volume percentage at the bottom of the dial screen">
                             <input type="checkbox" id="show-vol-chk" checked onchange="updateToggles()"> Vol%
                         </label>
-                        <button id="set-btn" class="btn-compact btn-set" style="height: 20px; font-size: 9px; padding: 0 6px; min-width: 50px;" onclick="setApp()">Set Dial</button>
-                        <button id="clear-btn" class="btn-compact btn-clear" style="display: none; height: 20px; font-size: 9px; padding: 0 6px; min-width: 50px;" onclick="clearApp()">Clear</button>
+                        <button id="set-btn" class="btn-compact btn-set" title="Lock this dial onto the selected app or audio device (press physical dial to mute/unmute)" style="height: 22px; font-size: 10.5px; padding: 0 8px; min-width: 58px;" onclick="setApp()">Set Dial</button>
+                        <button id="clear-btn" class="btn-compact btn-clear" title="Unassign this dial so you can pick a different app or audio device" style="display: none; height: 22px; font-size: 10.5px; padding: 0 8px; min-width: 54px;" onclick="clearApp()">Clear</button>
                     </div>
                 </div>
                 
-                <div class="app-list-container" id="picker-row">
+                <div class="audio-filter-bar" title="Filter audio list by Output Devices, Microphones, or Playing Apps">
+                    <button type="button" id="flt-all" class="audio-filter-btn active" title="Show all output devices, microphones, and sound-playing applications" onclick="setAudioFilter('all')">All</button>
+                    <button type="button" id="flt-device" class="audio-filter-btn" title="Show Master Output and hardware speaker / headset devices" onclick="setAudioFilter('device')"><span data-hud-icon="speaker" data-size="11"></span> Devices</button>
+                    <button type="button" id="flt-mic" class="audio-filter-btn" title="Show Default Microphone and hardware input devices" onclick="setAudioFilter('mic')"><span data-hud-icon="mic" data-size="11"></span> Mics</button>
+                    <button type="button" id="flt-app" class="audio-filter-btn" title="Show currently active sound-playing applications (Star Citizen, Discord, Firefox, etc.)" onclick="setAudioFilter('app')"><span data-hud-icon="music" data-size="11"></span> Apps</button>
+                </div>
+
+                <div class="app-list-container" id="picker-row" title="Click any playing app, output device, or microphone, then click Set Dial (press physical dial to mute/unmute)">
                     <div class="locked-overlay"></div>
                     <div id="app-list">
                         <div class="app-item" style="justify-content: center; color: var(--od-text-muted);">Scanning Audio Devices...</div>
                     </div>
                 </div>
 
-                <div class="slider-row">
-                    <span class="slider-icon">🔉</span>
+                <div class="icon-preset-row" title="Pick a crisp OLED audio or microphone icon — previews match the exact Star Citizen Cyan/White icon painted on your Stream Deck dial!">
+                    <span class="cmd-label">Dial Icon:</span>
+                    <button type="button" id="icon-preset-trigger" class="icon-preset-trigger" title="Choose a custom OLED dial icon (Master Mixer, Headset, Studio Mic, Game Audio, etc.)" onclick="toggleIconPresetMenu(event)">
+                        <span class="icon-preset-thumb" id="icon-preset-thumb"></span>
+                        <span class="icon-preset-trigger-label" id="icon-preset-label">Auto (App / Default)</span>
+                        <span class="icon-preset-caret">▾</span>
+                    </button>
+                </div>
+
+                <div class="slider-row" id="slider-row" title="Drag to test or adjust the target's volume/gain directly (twist the physical dial to adjust, press to mute)">
+                    <span class="slider-icon" id="slider-icon" data-hud-icon="speaker_low" data-size="14"></span>
                     <input type="range" id="vol-slider" min="0" max="100" value="0" disabled oninput="handleSliderDrag(this.value)" onchange="applySliderVol(this.value)">
+                    <button id="mute-test-btn" class="btn-compact" disabled style="height: 22px; font-size: 10px; padding: 0 7px; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;" title="Toggle mute on the selected app, output device, or microphone" onclick="toggleSelectedMute()"><span data-hud-icon="speaker_mute" data-size="12"></span> MUTE</button>
                 </div>
             </div>
         </div>
         
         <div id="settings-container"></div>
+        <div id="icon-preset-menu" class="icon-preset-menu" role="listbox"></div>
     </div>
     
-    <script src="Settings_Manager.js"></script>
+    <script src="HUD_Icons.js?v=1170"></script>
+    <script src="Settings_Manager.js?v=1170"></script>
     <script>
         let websocket = null;
         let pluginUUID = null;
         let lastSettings = null;
         let liveVolumeInterval = null;
         let selectedApp = "";
+        let currentIconPreset = "auto";
+
+        /**
+         * Exact 1-to-1 vector SVG artwork matching `AppVolumeAction::render_audio_preset_svg()`
+         * in `src/actions.rs` so every icon in the dropdown looks identical to the physical Stream Deck!
+         */
+        const AUDIO_PRESET_SVGS = {
+            master_mixer: `<line x1='24' y1='14' x2='24' y2='86' stroke='#164a63' stroke-width='7' stroke-linecap='round'/><line x1='24' y1='42' x2='24' y2='86' stroke='#00f0ff' stroke-width='7' stroke-linecap='round'/><rect x='13' y='34' width='22' height='13' rx='4' fill='#e8fcff' stroke='#00f0ff' stroke-width='2.5'/><line x1='50' y1='14' x2='50' y2='86' stroke='#164a63' stroke-width='7' stroke-linecap='round'/><line x1='50' y1='26' x2='50' y2='86' stroke='#00f0ff' stroke-width='7' stroke-linecap='round'/><rect x='39' y='19' width='22' height='13' rx='4' fill='#e8fcff' stroke='#00f0ff' stroke-width='2.5'/><line x1='76' y1='14' x2='76' y2='86' stroke='#164a63' stroke-width='7' stroke-linecap='round'/><line x1='76' y1='56' x2='76' y2='86' stroke='#00f0ff' stroke-width='7' stroke-linecap='round'/><rect x='65' y='49' width='22' height='13' rx='4' fill='#e8fcff' stroke='#00f0ff' stroke-width='2.5'/>`,
+            master_knob: `<path d='M20 76 A38 38 0 1 1 80 76' fill='none' stroke='#00f0ff' stroke-width='6' stroke-linecap='round'/><circle cx='50' cy='52' r='25' fill='#002436' stroke='#e8fcff' stroke-width='4.5'/><line x1='50' y1='52' x2='66' y2='36' stroke='#00f0ff' stroke-width='6' stroke-linecap='round'/><circle cx='50' cy='52' r='5' fill='#e8fcff'/>`,
+            speaker: `<path d='M14 38 H30 L52 19 V81 L30 62 H14 Z' fill='#e8fcff' stroke='#00f0ff' stroke-width='3' stroke-linejoin='round'/><path d='M64 36 C71 43 71 57 64 64' fill='none' stroke='#00f0ff' stroke-width='6' stroke-linecap='round'/><path d='M75 24 C88 38 88 62 75 76' fill='none' stroke='#00f0ff' stroke-width='6' stroke-linecap='round'/>`,
+            speakers_stereo: `<rect x='11' y='15' width='33' height='70' rx='6' fill='#002436' stroke='#e8fcff' stroke-width='4'/><circle cx='27.5' cy='32' r='6.5' fill='#00f0ff'/><circle cx='27.5' cy='61' r='12' fill='none' stroke='#00f0ff' stroke-width='4.5'/><circle cx='27.5' cy='61' r='4' fill='#e8fcff'/><rect x='56' y='15' width='33' height='70' rx='6' fill='#002436' stroke='#e8fcff' stroke-width='4'/><circle cx='72.5' cy='32' r='6.5' fill='#00f0ff'/><circle cx='72.5' cy='61' r='12' fill='none' stroke='#00f0ff' stroke-width='4.5'/><circle cx='72.5' cy='61' r='4' fill='#e8fcff'/>`,
+            subwoofer: `<rect x='16' y='12' width='68' height='76' rx='9' fill='#002436' stroke='#e8fcff' stroke-width='4.5'/><circle cx='50' cy='46' r='23' fill='#00121c' stroke='#00f0ff' stroke-width='5'/><circle cx='50' cy='46' r='10' fill='#e8fcff'/><rect x='34' y='76' width='32' height='5' rx='2.5' fill='#00f0ff'/>`,
+            headset: `<path d='M20 54 V46 C20 26 33 14 50 14 C67 14 80 26 80 46 V54' fill='none' stroke='#e8fcff' stroke-width='7' stroke-linecap='round'/><rect x='12' y='46' width='16' height='30' rx='7' fill='#00f0ff'/><rect x='72' y='46' width='16' height='30' rx='7' fill='#00f0ff'/><path d='M78 74 C76 86 64 88 52 86' fill='none' stroke='#e8fcff' stroke-width='5' stroke-linecap='round'/><circle cx='49' cy='86' r='5.5' fill='#00f0ff'/>`,
+            earbuds: `<path d='M24 22 C14 22 12 38 22 44 L29 44 V78' fill='none' stroke='#e8fcff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><circle cx='28' cy='33' r='11' fill='#00f0ff'/><path d='M76 22 C86 22 88 38 78 44 L71 44 V78' fill='none' stroke='#e8fcff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><circle cx='72' cy='33' r='11' fill='#00f0ff'/>`,
+            tv_monitor: `<rect x='11' y='16' width='78' height='52' rx='6' fill='#002436' stroke='#e8fcff' stroke-width='4.5'/><line x1='50' y1='68' x2='50' y2='82' stroke='#e8fcff' stroke-width='6'/><line x1='32' y1='82' x2='68' y2='82' stroke='#00f0ff' stroke-width='6' stroke-linecap='round'/><path d='M36 36 H44 L54 27 V57 L44 48 H36 Z' fill='#00f0ff'/><path d='M61 35 C66 39 66 45 61 49' fill='none' stroke='#00f0ff' stroke-width='4.5' stroke-linecap='round'/>`,
+            mic_studio: `<rect x='35' y='12' width='30' height='46' rx='15' fill='#e8fcff' stroke='#00f0ff' stroke-width='3.5'/><line x1='41' y1='26' x2='59' y2='26' stroke='#002436' stroke-width='3.5' stroke-linecap='round'/><line x1='41' y1='35' x2='59' y2='35' stroke='#002436' stroke-width='3.5' stroke-linecap='round'/><line x1='41' y1='44' x2='59' y2='44' stroke='#002436' stroke-width='3.5' stroke-linecap='round'/><path d='M24 44 C24 62 35 72 50 72 C65 72 76 62 76 44' fill='none' stroke='#00f0ff' stroke-width='6' stroke-linecap='round'/><line x1='50' y1='72' x2='50' y2='86' stroke='#e8fcff' stroke-width='6' stroke-linecap='round'/><line x1='33' y1='86' x2='67' y2='86' stroke='#e8fcff' stroke-width='6' stroke-linecap='round'/>`,
+            mic_boom: `<circle cx='66' cy='30' r='17' fill='#00f0ff' stroke='#e8fcff' stroke-width='3.5'/><line x1='54' y1='19' x2='78' y2='41' stroke='#001824' stroke-width='4'/><path d='M51 39 L20 71 L29 80 L61 49 Z' fill='#e8fcff'/><path d='M20 76 L13 85' stroke='#00f0ff' stroke-width='6' stroke-linecap='round'/>`,
+            voice_comms: `<path d='M14 24 C14 17 20 12 28 12 H72 C80 12 86 17 86 24 V58 C86 65 80 70 72 70 H42 L24 86 V70 H28 C20 70 14 65 14 58 Z' fill='#002436' stroke='#e8fcff' stroke-width='4.5' stroke-linejoin='round'/><line x1='34' y1='34' x2='34' y2='48' stroke='#00f0ff' stroke-width='6' stroke-linecap='round'/><line x1='50' y1='26' x2='50' y2='56' stroke='#00f0ff' stroke-width='6' stroke-linecap='round'/><line x1='66' y1='34' x2='66' y2='48' stroke='#00f0ff' stroke-width='6' stroke-linecap='round'/>`,
+            game_audio: `<path d='M24 30 H76 C84 30 90 38 89 49 L85 73 C84 80 76 82 71 76 L62 65 H38 L29 76 C24 82 16 80 15 73 L11 49 C10 38 16 30 24 30 Z' fill='#002436' stroke='#e8fcff' stroke-width='4.5' stroke-linejoin='round'/><line x1='29' y1='42' x2='29' y2='56' stroke='#00f0ff' stroke-width='5' stroke-linecap='round'/><line x1='22' y1='49' x2='36' y2='49' stroke='#00f0ff' stroke-width='5' stroke-linecap='round'/><circle cx='66' cy='45' r='4' fill='#00f0ff'/><circle cx='75' cy='53' r='4' fill='#00f0ff'/>`,
+            music_note: `<path d='M38 69 V24 L80 15 V61' fill='none' stroke='#e8fcff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/><line x1='38' y1='36' x2='80' y2='27' stroke='#00f0ff' stroke-width='6'/><ellipse cx='29' cy='72' rx='12' ry='9' fill='#00f0ff'/><ellipse cx='71' cy='64' rx='12' ry='9' fill='#00f0ff'/>`,
+            sound_wave: `<line x1='16' y1='40' x2='16' y2='60' stroke='#00f0ff' stroke-width='8' stroke-linecap='round'/><line x1='33' y1='25' x2='33' y2='75' stroke='#e8fcff' stroke-width='8' stroke-linecap='round'/><line x1='50' y1='14' x2='50' y2='86' stroke='#00f0ff' stroke-width='8' stroke-linecap='round'/><line x1='67' y1='25' x2='67' y2='75' stroke='#e8fcff' stroke-width='8' stroke-linecap='round'/><line x1='84' y1='40' x2='84' y2='60' stroke='#00f0ff' stroke-width='8' stroke-linecap='round'/>`,
+            bell_alerts: `<path d='M50 14 C33 14 25 27 25 45 V61 L16 72 H84 L75 61 V45 C75 27 67 14 50 14 Z' fill='#002436' stroke='#e8fcff' stroke-width='4.5' stroke-linejoin='round'/><path d='M40 76 C41 83 45 87 50 87 C55 87 59 83 60 76' fill='none' stroke='#00f0ff' stroke-width='6' stroke-linecap='round'/>`
+        };
+
+        const AUDIO_PRESET_GROUPS = [
+            {
+                group: null,
+                items: [{ id: "auto", label: "Auto (App / Smart Default)" }]
+            },
+            {
+                group: "Master & Output Devices",
+                items: [
+                    { id: "master_mixer", label: "Master Mixer (Faders)" },
+                    { id: "master_knob", label: "Master Rotary Knob" },
+                    { id: "speaker", label: "Speaker + Sound Waves" },
+                    { id: "speakers_stereo", label: "Stereo Studio Monitors" },
+                    { id: "subwoofer", label: "Subwoofer / Bass" },
+                    { id: "headset", label: "Gaming Headset" },
+                    { id: "earbuds", label: "Earbuds / IEM" },
+                    { id: "tv_monitor", label: "Monitor / HDMI Audio" }
+                ]
+            },
+            {
+                group: "Microphones & Voice",
+                items: [
+                    { id: "mic_studio", label: "Studio Condenser Mic" },
+                    { id: "mic_boom", label: "Handheld / Boom Mic" },
+                    { id: "voice_comms", label: "Voice Comms / Radio" }
+                ]
+            },
+            {
+                group: "Media & System",
+                items: [
+                    { id: "game_audio", label: "Game Audio" },
+                    { id: "music_note", label: "Music / Media" },
+                    { id: "sound_wave", label: "Audio Equalizer Wave" },
+                    { id: "bell_alerts", label: "System Alerts" }
+                ]
+            }
+        ];
+
+        function resolveAutoPreviewHtml() {
+            const name = selectedApp || "";
+            const lower = name.toLowerCase();
+            if (name) {
+                const matched = latestApps.find(a => a.name === name);
+                if (matched && matched.icon_uri && matched.icon_uri.startsWith("data:image")) {
+                    return `<img src="${matched.icon_uri}" alt="App">`;
+                }
+            }
+            let key = "master_mixer";
+            if (name.startsWith("(Mic)")) key = "mic_studio";
+            else if (name.startsWith("(Master)") || name.includes("Master Volume")) key = "master_mixer";
+            else if (lower.includes("a50") || lower.includes("headset") || lower.includes("headphones")) key = "headset";
+            else if (lower.includes("starcitizen") || lower.includes("star citizen")) key = "game_audio";
+            else if (name.startsWith("(Device)")) key = "speaker";
+            return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${AUDIO_PRESET_SVGS[key]}</svg>`;
+        }
+
+        function getPresetPreviewHtml(presetId) {
+            if (!presetId || presetId === "auto") return resolveAutoPreviewHtml();
+            const inner = AUDIO_PRESET_SVGS[presetId] || AUDIO_PRESET_SVGS.speaker;
+            return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+        }
+
+        function getPresetLabel(presetId) {
+            for (const g of AUDIO_PRESET_GROUPS) {
+                for (const item of g.items) {
+                    if (item.id === presetId) return item.label;
+                }
+            }
+            return "Auto (App / Smart Default)";
+        }
+
+        function renderIconPresetTrigger() {
+            const thumb = document.getElementById('icon-preset-thumb');
+            const label = document.getElementById('icon-preset-label');
+            if (thumb) thumb.innerHTML = getPresetPreviewHtml(currentIconPreset);
+            if (label) label.textContent = getPresetLabel(currentIconPreset);
+        }
+
+        function buildIconPresetMenu() {
+            const menu = document.getElementById('icon-preset-menu');
+            if (!menu) return;
+            menu.innerHTML = "";
+            AUDIO_PRESET_GROUPS.forEach(g => {
+                if (g.group) {
+                    const hdr = document.createElement('div');
+                    hdr.className = 'icon-preset-group';
+                    hdr.textContent = g.group;
+                    menu.appendChild(hdr);
+                }
+                g.items.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'icon-preset-opt' + (currentIconPreset === item.id ? ' selected' : '');
+                    btn.innerHTML = `<span class="opt-tile">${getPresetPreviewHtml(item.id)}</span><span>${item.label}</span>`;
+                    btn.onclick = (e) => {
+                        e.stopPropagation();
+                        selectIconPreset(item.id);
+                    };
+                    menu.appendChild(btn);
+                });
+            });
+        }
+
+        function toggleIconPresetMenu(e) {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById('icon-preset-menu');
+            const trig = document.getElementById('icon-preset-trigger');
+            if (!menu || !trig) return;
+            const willOpen = !menu.classList.contains('open');
+            if (!willOpen) {
+                closeIconPresetMenu();
+                return;
+            }
+            buildIconPresetMenu();
+            const rect = trig.getBoundingClientRect();
+            menu.style.width = Math.max(rect.width, 210) + 'px';
+            menu.style.left = Math.max(6, Math.min(rect.left, window.innerWidth - Math.max(rect.width, 210) - 6)) + 'px';
+            menu.classList.add('open');
+            trig.classList.add('open');
+
+            // Position cleanly above the trigger so it never clips off the bottom of the inspector
+            const menuH = Math.min(menu.scrollHeight, 215);
+            const topAbove = rect.top - menuH - 4;
+            if (topAbove >= 6) {
+                menu.style.top = topAbove + 'px';
+            } else {
+                menu.style.top = Math.min(rect.bottom + 4, window.innerHeight - menuH - 6) + 'px';
+            }
+
+            const selectedEl = menu.querySelector('.icon-preset-opt.selected');
+            if (selectedEl) selectedEl.scrollIntoView({ block: 'nearest' });
+        }
+
+        function closeIconPresetMenu() {
+            document.getElementById('icon-preset-menu')?.classList.remove('open');
+            document.getElementById('icon-preset-trigger')?.classList.remove('open');
+        }
+
+        document.addEventListener('mousedown', (e) => {
+            if (!e.target.closest('#icon-preset-menu') && !e.target.closest('#icon-preset-trigger')) {
+                closeIconPresetMenu();
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeIconPresetMenu();
+        });
 
         async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegisterEvent, inInfo, inActionInfo) {
             pluginUUID = inPropertyInspectorUUID;
             await SettingsManager.init('settings-container', 'gear-toggle', inPropertyInspectorUUID);
+            renderIconPresetTrigger();
 
             websocket = new WebSocket("ws://localhost:" + inPort);
             window.websocket = websocket;
@@ -221,11 +530,6 @@
 
             websocket.onmessage = (event) => {
                 const data = JSON.parse(event.data);
-                
-                if (data.event === "updateActionID") {
-                    document.getElementById('action-id-display').innerText = data.payload.identifier;
-                    return;
-                }
 
                 if (data.event === "didReceiveSettings") {
                     const s = data.payload.settings;
@@ -241,16 +545,25 @@
                     if (s.show_vol !== false) document.getElementById('lbl-show-vol').classList.add('active');
                     else document.getElementById('lbl-show-vol').classList.remove('active');
 
+                    currentIconPreset = (s && s.icon_preset) ? s.icon_preset : "auto";
+
                     if (s && s.application_name) {
                         selectedApp = s.application_name;
                         lockUI(s.application_name);
                     } else {
+                        selectedApp = "";
                         unlockUI();
                     }
+                    renderIconPresetTrigger();
                     SettingsManager.updateUI(s);
                 }
 
                 if (data.event === "sendToPropertyInspector") {
+                    if (data.payload?.event === "updateActionID" && data.payload?.payload?.identifier) {
+                        const el = document.getElementById('action-id-display');
+                        if (el) el.innerText = data.payload.payload.identifier;
+                        if (SettingsManager.lastSettings) SettingsManager.lastSettings.identifier = data.payload.payload.identifier;
+                    }
                     if (data.payload.event === "forceFetchApps") {
                         fetchApps();
                         return;
@@ -269,51 +582,129 @@
         }
 
         let isDraggingSlider = false;
+        let activeAudioFilter = "all";
+        let latestApps = [];
+
+        function setAudioFilter(mode) {
+            activeAudioFilter = mode || "all";
+            ['all', 'device', 'mic', 'app'].forEach(m => {
+                document.getElementById(`flt-${m}`)?.classList.toggle('active', activeAudioFilter === m);
+            });
+            populateApps(latestApps);
+        }
+
+        function formatCleanListName(app) {
+            if (app.name.startsWith("(Mic) ")) return app.name.slice(6);
+            if (app.name.startsWith("(Device) ")) return app.name.slice(9);
+            if (app.name.startsWith("(Master) ")) return app.name.slice(9);
+            return app.name;
+        }
+
+        function findMatchingLiveApp(name) {
+            if (!name) return null;
+            const low = name.toLowerCase();
+            return latestApps.find(a => a.name.toLowerCase() === low)
+                || latestApps.find(a => a.name.toLowerCase().includes(low) || (!a.is_master && !a.is_source && low.includes(a.name.toLowerCase())))
+                || null;
+        }
 
         function populateApps(apps) {
+            latestApps = Array.isArray(apps) ? apps : [];
+            if (currentIconPreset === "auto") renderIconPresetTrigger();
             const list = document.getElementById('app-list');
             const isLocked = document.getElementById('picker-row').classList.contains('locked');
-            
-            const targetApp = apps.find(a => a.name === selectedApp || a.name.toLowerCase().includes((selectedApp || "").toLowerCase()));
-            
-            if (targetApp && !isDraggingSlider) {
-                const slider = document.getElementById('vol-slider');
-                slider.value = targetApp.volume_percent;
-                slider.disabled = false;
+            const slider = document.getElementById('vol-slider');
+            const sliderRow = document.getElementById('slider-row');
+            const muteBtn = document.getElementById('mute-test-btn');
+
+            const targetApp = findMatchingLiveApp(selectedApp);
+
+            if (targetApp) {
+                if (sliderRow) sliderRow.classList.remove('offline');
+                if (!isDraggingSlider && slider) {
+                    slider.value = targetApp.volume_percent;
+                    slider.disabled = false;
+                }
+                updateMuteBtnUI(targetApp);
+            } else if (selectedApp) {
+                // App/device is assigned but NOT currently detected (e.g. Firefox closed) -> grey out & disable until reconnected!
+                if (sliderRow) sliderRow.classList.add('offline');
+                if (slider) slider.disabled = true;
+                if (muteBtn) {
+                    muteBtn.disabled = true;
+                    muteBtn.innerHTML = `${window.HUDIcons ? HUDIcons.svg('hourglass', 11) : ''} OFFLINE`;
+                    muteBtn.style.borderColor = "var(--od-border)";
+                    muteBtn.style.color = "var(--od-text-muted)";
+                }
+            } else {
+                if (sliderRow) sliderRow.classList.remove('offline');
+                if (slider) {
+                    slider.value = 0;
+                    slider.disabled = true;
+                }
+                if (muteBtn) {
+                    muteBtn.disabled = true;
+                    muteBtn.innerHTML = `${window.HUDIcons ? HUDIcons.svg('speaker_mute', 12) : ''} MUTE`;
+                    muteBtn.style.borderColor = "";
+                    muteBtn.style.color = "";
+                }
             }
 
-            list.innerHTML = '';
-            apps.forEach(app => {
+            const devices = latestApps.filter(a => a.is_master && !a.is_source);
+            const mics = latestApps.filter(a => !!a.is_source);
+            const playingApps = latestApps.filter(a => !a.is_master && !a.is_source);
+
+            // Update filter pill counts so users see what's available at a glance
+            const bDev = document.getElementById('flt-device');
+            const bMic = document.getElementById('flt-mic');
+            const bApp = document.getElementById('flt-app');
+            if (bDev) bDev.innerHTML = `${window.HUDIcons ? HUDIcons.svg('speaker', 11) : ''} Devices (${devices.length})`;
+            if (bMic) bMic.innerHTML = `${window.HUDIcons ? HUDIcons.svg('mic', 11) : ''} Mics (${mics.length})`;
+            if (bApp) bApp.innerHTML = `${window.HUDIcons ? HUDIcons.svg('music', 11) : ''} Apps (${playingApps.length})`;
+
+            const renderRow = (app) => {
                 const div = document.createElement('div');
                 div.className = `app-item ${selectedApp === app.name ? 'selected' : ''}`;
                 div.dataset.appName = app.name;
+                div.title = app.name;
                 div.onclick = () => { if (!isLocked) selectApp(app.name, app.volume_percent); };
                 
                 const leftGroup = document.createElement('div');
                 leftGroup.style.display = 'flex';
                 leftGroup.style.alignItems = 'center';
                 leftGroup.style.gap = '6px';
+                leftGroup.style.minWidth = '0';
 
                 const iconSpan = document.createElement('span');
-                const rawIcon = app.icon_uri || "🔈";
+                iconSpan.style.flexShrink = '0';
+                iconSpan.style.display = 'inline-flex';
+                iconSpan.style.alignItems = 'center';
+                const rawIcon = app.icon_uri || "preset:speaker";
                 if (rawIcon.startsWith('data:image')) {
                     iconSpan.innerHTML = `<img src="${rawIcon}" style="width: 14px; height: 14px; object-fit: contain;">`;
+                } else if (rawIcon.startsWith('preset:')) {
+                    const pKey = rawIcon.slice(7);
+                    const pSvg = AUDIO_PRESET_SVGS[pKey] || AUDIO_PRESET_SVGS.speaker;
+                    iconSpan.innerHTML = `<svg viewBox="0 0 100 100" style="width: 15px; height: 15px; display: block;">${pSvg}</svg>`;
                 } else {
-                    iconSpan.innerText = rawIcon;
-                    iconSpan.style.fontSize = '12px';
+                    const fallbackKey = app.is_source ? 'mic_studio' : (app.is_master ? 'speaker' : 'music_note');
+                    iconSpan.innerHTML = `<svg viewBox="0 0 100 100" style="width: 15px; height: 15px; display: block;">${AUDIO_PRESET_SVGS[fallbackKey]}</svg>`;
                 }
                 
                 const nameSpan = document.createElement('span');
-                nameSpan.innerText = app.name;
+                nameSpan.innerText = formatCleanListName(app);
+                nameSpan.style.overflow = 'hidden';
+                nameSpan.style.textOverflow = 'ellipsis';
+                nameSpan.style.whiteSpace = 'nowrap';
                 
                 leftGroup.appendChild(iconSpan);
                 leftGroup.appendChild(nameSpan);
                 
                 const volSpan = document.createElement('span');
                 volSpan.className = 'app-vol';
+                volSpan.style.flexShrink = '0';
                 volSpan.id = `vol-${app.name.replace(/[^a-zA-Z0-9]/g, '')}`;
                 
-                // If dragging slider, keep UI matched to slider value to prevent visual jitter
                 let volText = `${Math.round(app.volume_percent)}%`;
                 if (isDraggingSlider && selectedApp === app.name) {
                     volText = `${Math.round(document.getElementById('vol-slider').value)}%`;
@@ -326,8 +717,96 @@
                 
                 div.appendChild(leftGroup);
                 div.appendChild(volSpan);
-                list.appendChild(div);
-            });
+                return div;
+            };
+
+            const appendSection = (iconName, title, items, extraCls = "") => {
+                if (items.length === 0) return;
+                const hdr = document.createElement('div');
+                hdr.className = `audio-cat-header ${extraCls}`.trim();
+                const ico = window.HUDIcons ? HUDIcons.svg(iconName, 11) : '';
+                hdr.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;">${ico}<span>${title}</span></span><span>${items.length}</span>`;
+                list.appendChild(hdr);
+                items.forEach(app => list.appendChild(renderRow(app)));
+            };
+
+            list.innerHTML = '';
+
+            // When a locked dial's bound app/device is offline (e.g. Firefox closed), show a clear
+            // greyed-out status banner at the top so the user sees it will auto-reconnect automatically!
+            if (isLocked && selectedApp && !targetApp) {
+                const offRow = document.createElement('div');
+                offRow.className = 'app-item selected offline-target';
+                offRow.title = `Waiting for '${selectedApp}' to open and play audio — dial will reconnect automatically!`;
+                const leftWrap = document.createElement('div');
+                leftWrap.style.cssText = 'display:flex;align-items:center;gap:6px;min-width:0;';
+                if (window.HUDIcons) {
+                    const icoSpan = document.createElement('span');
+                    icoSpan.innerHTML = HUDIcons.svg('hourglass', 12);
+                    leftWrap.appendChild(icoSpan);
+                }
+                const lblSpan = document.createElement('span');
+                lblSpan.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+                lblSpan.textContent = formatCleanListName({ name: selectedApp });
+                leftWrap.appendChild(lblSpan);
+                const badge = document.createElement('span');
+                badge.className = 'app-vol';
+                badge.textContent = 'OFFLINE';
+                offRow.appendChild(leftWrap);
+                offRow.appendChild(badge);
+                list.appendChild(offRow);
+            }
+
+            if (activeAudioFilter === 'all' || activeAudioFilter === 'device') {
+                appendSection('speaker', 'Output Devices', devices);
+            }
+            if (activeAudioFilter === 'all' || activeAudioFilter === 'mic') {
+                appendSection('mic', 'Microphones', mics, 'mic');
+            }
+            if (activeAudioFilter === 'all' || activeAudioFilter === 'app') {
+                appendSection('music', 'Playing Apps', playingApps);
+            }
+
+            if (list.children.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'app-item';
+                empty.style.justifyContent = 'center';
+                empty.style.color = 'var(--od-text-muted)';
+                empty.innerText = activeAudioFilter === 'app'
+                    ? 'No apps currently playing audio'
+                    : (activeAudioFilter === 'mic' ? 'No microphones detected' : 'No audio devices found');
+                list.appendChild(empty);
+            }
+        }
+
+        function updateMuteBtnUI(app) {
+            const muteBtn = document.getElementById('mute-test-btn');
+            const sIcon = document.getElementById('slider-icon');
+            if (sIcon && window.HUDIcons) sIcon.innerHTML = HUDIcons.svg(app?.is_source ? "mic" : "speaker_low", 14);
+            if (!muteBtn) return;
+            muteBtn.disabled = !selectedApp;
+            const icoMute = window.HUDIcons ? HUDIcons.svg('speaker_mute', 12) : '';
+            if (app && app.is_muted) {
+                muteBtn.innerHTML = `${icoMute} MUTED`;
+                muteBtn.style.borderColor = "var(--od-red)";
+                muteBtn.style.color = "var(--od-red)";
+            } else {
+                muteBtn.innerHTML = `${icoMute} MUTE`;
+                muteBtn.style.borderColor = "";
+                muteBtn.style.color = "";
+            }
+        }
+
+        function toggleSelectedMute() {
+            if (!selectedApp || !websocket) return;
+            const slotId = document.getElementById('action-id-display').innerText;
+            SettingsManager.logToPlugin(`${slotId} UI clicked Mute toggle for '${selectedApp}'`, "AUDIO");
+            websocket.send(JSON.stringify({
+                event: "sendToPlugin",
+                context: pluginUUID,
+                payload: { event: "toggleAppMute", app: selectedApp }
+            }));
+            setTimeout(fetchApps, 120);
         }
 
         function selectApp(name, initialVol = null) {
@@ -342,6 +821,11 @@
             const slider = document.getElementById('vol-slider');
             slider.disabled = false;
             if (initialVol !== null) slider.value = initialVol;
+            const muteBtn = document.getElementById('mute-test-btn');
+            if (muteBtn) muteBtn.disabled = false;
+            const sIcon = document.getElementById('slider-icon');
+            if (sIcon && window.HUDIcons) sIcon.innerHTML = HUDIcons.svg(name.startsWith("(Mic)") ? "mic" : "speaker_low", 14);
+            renderIconPresetTrigger();
         }
 
         function handleSliderDrag(val) {
@@ -354,6 +838,8 @@
         function applySliderVol(val) {
             isDraggingSlider = false;
             if (!selectedApp || !websocket) return;
+            const slotId = document.getElementById('action-id-display').innerText;
+            SettingsManager.logToPlugin(`${slotId} Slider set '${selectedApp}' -> ${Math.round(val)}%`, "AUDIO");
             // Send live update to OS via plugin payload
             websocket.send(JSON.stringify({ 
                 event: "sendToPlugin", 
@@ -374,56 +860,95 @@
             if (v) document.getElementById('lbl-show-vol').classList.add('active');
             else document.getElementById('lbl-show-vol').classList.remove('active');
 
+            const slotId = document.getElementById('action-id-display').innerText;
+            const iconPreset = currentIconPreset || "auto";
             const newSettings = {
                 ...(lastSettings || {}),
                 ...(SettingsManager.lastSettings || {}),
                 show_title: t,
-                show_vol: v
+                show_vol: v,
+                icon_preset: iconPreset
             };
+            SettingsManager.logToPlugin(`${slotId} Dial overlay toggles -> show_title=${t}, show_vol=${v}`, "SETTINGS");
             websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
             lastSettings = newSettings;
             SettingsManager.updateUI(lastSettings);
+        }
+
+        function selectIconPreset(preset) {
+            currentIconPreset = preset || "auto";
+            renderIconPresetTrigger();
+            closeIconPresetMenu();
+            if (!websocket || !pluginUUID) return;
+            const slotId = document.getElementById('action-id-display').innerText;
+            const newSettings = {
+                ...(lastSettings || {}),
+                ...(SettingsManager.lastSettings || {}),
+                icon_preset: currentIconPreset
+            };
+            SettingsManager.logToPlugin(`${slotId} Dial icon preset changed -> '${currentIconPreset}'`, "ICON");
+            websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
+            lastSettings = newSettings;
+            SettingsManager.updateUI(lastSettings);
+        }
+
+        function resolveSafeSlotId() {
+            const live = SettingsManager.lastSettings?.identifier || lastSettings?.identifier;
+            if (live && live !== "--") return live;
+            const domTxt = (document.getElementById('action-id-display')?.innerText || "").trim();
+            return (domTxt && domTxt !== "--") ? domTxt : "";
         }
 
         function setApp() {
             if (!selectedApp) return;
             const t = document.getElementById('show-title-chk').checked;
             const v = document.getElementById('show-vol-chk').checked;
+            const iconPreset = currentIconPreset || "auto";
+            const slotId = resolveSafeSlotId();
             const newSettings = {
                 ...(lastSettings || {}),
                 ...(SettingsManager.lastSettings || {}),
                 application_name: selectedApp,
-                identifier: document.getElementById('action-id-display').innerText,
+                identifier: slotId,
                 instance_id: SettingsManager.lastSettings?.instance_id || lastSettings?.instance_id || "",
                 show_title: t,
-                show_vol: v
+                show_vol: v,
+                icon_preset: iconPreset
             };
 
+            SettingsManager.logToPlugin(`${slotId || "AVC"} Assigned audio app -> '${selectedApp}' (icon='${iconPreset}')`, "SETTINGS");
             websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
             lastSettings = newSettings;
             SettingsManager.updateUI(lastSettings);
             lockUI(selectedApp);
+            renderIconPresetTrigger();
             fetchApps(); 
         }
 
         function clearApp() {
+            const prevApp = selectedApp;
             selectedApp = "";
             const t = document.getElementById('show-title-chk').checked;
             const v = document.getElementById('show-vol-chk').checked;
+            const iconPreset = currentIconPreset || "auto";
+            const slotId = resolveSafeSlotId();
             const newSettings = {
                 ...(lastSettings || {}),
                 ...(SettingsManager.lastSettings || {}),
                 application_name: "",
                 default_volume: 100.0,
-                identifier: document.getElementById('action-id-display').innerText,
+                identifier: slotId,
                 instance_id: SettingsManager.lastSettings?.instance_id || lastSettings?.instance_id || "",
                 show_title: t,
-                show_vol: v
+                show_vol: v,
+                icon_preset: iconPreset
             };
+            SettingsManager.logToPlugin(`${slotId || "AVC"} Cleared audio app (was '${prevApp || "none"}')`, "SETTINGS");
             websocket.send(JSON.stringify({ event: "setSettings", context: pluginUUID, payload: newSettings }));
             lastSettings = newSettings;
             SettingsManager.updateUI(lastSettings);
             unlockUI();
+            renderIconPresetTrigger();
             fetchApps();
         }
 
@@ -438,6 +963,15 @@
             document.getElementById('set-btn').style.display = 'flex';
             document.getElementById('clear-btn').style.display = 'none';
         }
+
+        window.onSettingsOpened = () => {
+            const el = document.querySelector('.vol-status-container');
+            if (el) el.style.opacity = '0.1';
+        };
+        window.onSettingsClosed = () => {
+            const el = document.querySelector('.vol-status-container');
+            if (el) el.style.opacity = '1';
+        };
     </script>
 </body>
 </html>

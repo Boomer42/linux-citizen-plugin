@@ -1,8 +1,8 @@
 {
     "Name": "Linux Citizen",
-    "Description": "Star Citizen Helper",
+    "Description": "Native Linux Star Citizen cockpit plugin for OpenDeck (virtual pages, live actionmaps.xml sync, audio dials, telemetry & smart launcher).",
     "Author": "Boomer42",
-    "Version": "1.1.7",
+    "Version": "1.2",
     "CodePath": "linux_citizen_plugin",
     "CodePathLin": "linux_citizen_plugin",
     "Icon": "Default_Icons/Penguin_Icon",
@@ -25,9 +25,24 @@
             ],
             "Controllers": ["Keypad"],
             "SupportedInMultiActions": true,
-            "Tooltip": "Launch Star Citizen.",
+            "Tooltip": "Launch Star Citizen (single-instance safe). Auto-morphs into End Star Citizen while the game is running.",
             "UUID": "com.linuxcitizen.starcitizen.StartGame",
             "PropertyInspectorPath": "Input_HTML/Start_Game.html"
+        },
+        {
+            "Icon": "Default_Icons/Penguin_Page_Nav",
+            "Name": "Page Navigator",
+            "States": [
+                {
+                    "Image": "Default_Icons/Penguin_Page_Nav",
+                    "TitleAlignment": "middle"
+                }
+            ],
+            "Controllers": ["Keypad"],
+            "SupportedInMultiActions": true,
+            "Tooltip": "In-plugin virtual pages, categories, Visual Deck Map, and zero-duplication action hosting.",
+            "UUID": "com.linuxcitizen.starcitizen.PageNav",
+            "PropertyInspectorPath": "Input_HTML/Page_Nav.html"
         },
         {
             "Icon": "Default_Icons/Penguin_Custom_Key_Bind",
@@ -42,7 +57,7 @@
                 "Keypad"
             ],
             "SupportedInMultiActions": true,
-            "Tooltip": "Single macro sequence.",
+            "Tooltip": "Send a custom keyboard or Numpad combo with Tap, Hold, or Timed Hold modes.",
             "UUID": "com.linuxcitizen.starcitizen.CustomKey",
             "PropertyInspectorPath": "Input_HTML/Custom_Key.html"
         },
@@ -59,7 +74,7 @@
                 "Keypad"
             ],
             "SupportedInMultiActions": true,
-            "Tooltip": "Sync with in-game keybinds.",
+            "Tooltip": "Auto-synced Star Citizen keybind (667 actions from actionmaps.xml) with Tap, Hold, or Timed Hold modes.",
             "UUID": "com.linuxcitizen.starcitizen.CitizenKey",
             "PropertyInspectorPath": "Input_HTML/Citizen_Key.html"
         },
@@ -76,7 +91,7 @@
                 "Keypad"
             ],
             "SupportedInMultiActions": true,
-            "Tooltip": "Chain multiple keybinds with delays.",
+            "Tooltip": "Multi-step macro builder with drag-reordering, delays, Star Citizen console commands, and chat callouts.",
             "UUID": "com.linuxcitizen.starcitizen.CustomGroupBind",
             "PropertyInspectorPath": "Input_HTML/Custom_Group.html"
         },
@@ -93,13 +108,13 @@
                 "Keypad"
             ],
             "SupportedInMultiActions": true,
-            "Tooltip": "Live session telemetry and system stats.",
+            "Tooltip": "Live PC & Star Citizen telemetry HUD (CPU, GPU, VRAM, Temps, RAM, Network, Ping, Disk I/O, Uptime).",
             "UUID": "com.linuxcitizen.starcitizen.Statistics",
             "PropertyInspectorPath": "Input_HTML/Statistics.html"
         },
         {
             "Icon": "Default_Icons/Penguin_Knob",
-            "Name": "App Volume Control",
+            "Name": "Volume Dial Control",
             "States": [
                 {
                     "Image": "Default_Icons/Penguin_Knob",
@@ -110,13 +125,13 @@
                 "Encoder"
             ],
             "SupportedInMultiActions": false,
-            "Tooltip": "Control the volume of a selected application.",
+            "Tooltip": "Control volume & mute for any PipeWire/PulseAudio app (including Star Citizen), speaker/headset, or microphone.",
             "UUID": "com.linuxcitizen.starcitizen.AppVolumeControl",
             "PropertyInspectorPath": "Input_HTML/AppVolumeControl.html"
         },
         {
             "Icon": "Default_Icons/Penguin_Scroll_Wheel_Dial",
-            "Name": "Scroll Wheel Dial",
+            "Name": "Custom Dial Control",
             "States": [
                 {
                     "Image": "Default_Icons/Penguin_Scroll_Wheel_Dial",
@@ -125,13 +140,13 @@
             ],
             "Controllers": ["Encoder"],
             "SupportedInMultiActions": false,
-            "Tooltip": "Send mouse scroll wheel input.",
+            "Tooltip": "Custom encoder dial: Scroll Wheel, Custom Left/Right/Press/Toggle keybinds, or Page Dial Control.",
             "UUID": "com.linuxcitizen.starcitizen.ScrollWheelDial",
             "PropertyInspectorPath": "Input_HTML/ScrollWheelDial.html"
         },
         {
             "Icon": "Default_Icons/Penguin_Task_Kill",
-            "Name": "Force Kill Game",
+            "Name": "End Star Citizen",
             "States": [
                 {
                     "Image": "Default_Icons/Penguin_Task_Kill",
@@ -142,7 +157,7 @@
                 "Keypad"
             ],
             "SupportedInMultiActions": true,
-            "Tooltip": "Force close Star Citizen process.",
+            "Tooltip": "Force close Star Citizen (customizable shell command with live running-state badge).",
             "UUID": "com.linuxcitizen.starcitizen.TaskKill",
             "PropertyInspectorPath": "Input_HTML/Task_Kill.html"
         }

@@ -8,7 +8,7 @@
  * execute in sequence when you press a single button on your deck.
  * It includes a high-fidelity "Interactive Sort" engine for arranging steps.
  * 
- * FOR NON-CODERS:
+ * FOR HUMANS:
  * - Click "+ Step" to add a new command to your macro.
  * - Grab the ≡ handle to drag and drop steps into a new order.
  * - The list will "Push" other items out of the way so you know where you're dropping.
@@ -63,11 +63,20 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
         if (data.event === "didReceiveSettings") {
             const settings = data.payload.settings;
             if (settings && settings.entries && settings.entries.length > 0) {
-                groupEntries = settings.entries;
+                groupEntries = settings.entries.map(e => ({
+                    ...e,
+                    text: e.text || "",
+                    text_mode: e.text_mode || "console",
+                    close_console: e.close_console !== false,
+                    hold_mode: e.hold_mode || "tap",
+                    hold_duration_ms: e.hold_duration_ms ? Number(e.hold_duration_ms) : 1500
+                }));
                 recalculateIds();
                 renderList();
                 lockUI();
             } else {
+                groupEntries = [];
+                renderList();
                 unlockUI();
             }
             if (settings && settings.identifier) {
@@ -117,10 +126,15 @@ function addEntry() {
     }
     groupEntries.push({ 
         step_id: "", 
-        entry_type: "none", // Starts as none until user picks Custom or Citizen.
+        entry_type: "none", // Starts as none until user picks Custom, Citizen, or Text/Console.
         key: "", 
         action_id: "", 
-        delay: 50,
+        text: "",
+        text_mode: "console",
+        close_console: true,
+        hold_mode: "tap",
+        hold_duration_ms: 1500,
+        delay: 0,
         delay_unit: "ms"
     });
     recalculateIds();
@@ -135,84 +149,45 @@ function removeEntry(index) {
     groupEntries.splice(index, 1);
     recalculateIds();
     renderList();
-    // Removed auto-save
 }
 
-function updateDelay(index, value) {
-    groupEntries[index].delay = parseFloat(value) || 0;
-    // Removed auto-save
+function updateStepHoldMode(index, mode) {
+    groupEntries[index].hold_mode = mode || "tap";
+    renderList();
 }
 
-function updateDelayUnit(index, unit) {
-    groupEntries[index].delay_unit = unit;
-    // Removed auto-save
+function updateStepHoldDuration(index, rawSec) {
+    let sec = parseFloat(rawSec);
+    if (isNaN(sec)) sec = 1.5;
+    sec = Math.min(30, Math.max(0.05, sec));
+    groupEntries[index].hold_duration_ms = Math.round(sec * 1000);
 }
 
 /**
- * THE INTERACTIVE SORT ENGINE
- * This calculates where your dragged step should land.
+ * THE INTERACTIVE SORT ENGINE (60fps FLIP Slide-Out-of-the-Way Reordering)
+ * Uses SmoothDrag.enableReorder so sibling macro steps glide smoothly out of the way in real time!
  */
 function initSortable() {
     const list = document.getElementById('group-list');
-    let draggingItem = null;
+    if (!list || !window.SmoothDrag || typeof window.SmoothDrag.enableReorder !== 'function') return;
 
-    [...list.children].forEach(item => {
-        item.addEventListener('dragstart', (e) => {
-            draggingItem = item;
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', item.dataset.idx);
-            // Hide the original item slightly while dragging.
-            setTimeout(() => item.classList.add('dragging'), 0);
-        });
-
-        item.addEventListener('dragend', () => {
-            if (!draggingItem) return;
-            draggingItem.classList.remove('dragging');
-            
-            // SYNC DATA MODEL: After the user drops, we see which DOM elements are where.
+    window.SmoothDrag.enableReorder(list, {
+        itemSelector: '.group-item',
+        handleSelector: '.drag-handle',
+        canDrag: () => !list.classList.contains('locked-list'),
+        onCommit: () => {
             const newEntries = [];
             [...list.children].forEach(vItem => {
-                const oldIdx = parseInt(vItem.dataset.idx);
-                newEntries.push(groupEntries[oldIdx]);
+                const oldIdx = parseInt(vItem.dataset.idx, 10);
+                if (Number.isFinite(oldIdx) && groupEntries[oldIdx]) {
+                    newEntries.push(groupEntries[oldIdx]);
+                }
             });
-            
-            // Update our internal data to match the new visual order.
             groupEntries = newEntries;
             recalculateIds();
             renderList();
-            // Removed auto-save // Save the new sequence to the hardware.
-            draggingItem = null;
-        });
-
-        item.addEventListener('dragover', (e) => {
-            e.preventDefault(); // Required to allow a drop.
-            if (!draggingItem) return;
-            
-            // Find the element currently under the mouse.
-            const afterElement = getDragAfterElement(list, e.clientY);
-            if (afterElement == null) {
-                list.appendChild(draggingItem); // Drop at the very end.
-            } else {
-                list.insertBefore(draggingItem, afterElement); // Drop before this element.
-            }
-        });
-    });
-}
-
-/**
- * Vertical Position Helper: Determines which element the mouse is hovering over during a drag.
- */
-function getDragAfterElement(container, y) {
-    const draggableElements = [...container.querySelectorAll('.group-item:not(.dragging)')];
-    return draggableElements.reduce((closest, child) => {
-        const box = child.getBoundingClientRect();
-        const offset = y - box.top - box.height / 2;
-        if (offset < 0 && offset > closest.offset) {
-            return { offset: offset, element: child };
-        } else {
-            return closest;
         }
-    }, { offset: Number.NEGATIVE_INFINITY }).element;
+    });
 }
 
 function splitKeySequence(seqStr) {
@@ -242,8 +217,8 @@ function getFormattedSequenceString(seqStr) {
             if (key === "nent") label = "Ent";
         } else if (key === "MouseX_Right") label = "X+";
         else if (key === "MouseX_Left") label = "X-";
-        else if (key === "MouseY_Up") label = "Y-";
-        else if (key === "MouseY_Down") label = "Y+";
+        else if (key === "MouseY_Up") label = "Y+";
+        else if (key === "MouseY_Down") label = "Y-";
         return label;
     }).join('+');
 }
@@ -263,21 +238,23 @@ function renderList() {
         headerDisplay.innerText = groupEntries.length > 0 ? groupEntries.map(e => e.step_id).join('+') : "--";
     }
 
-    // Toggle Set Keybind button state based on entries
+    // Toggle Set Keybind button state: require at least 1 configured step (ignore unfinished "none" placeholders)
     const setBtn = document.getElementById('set-macro-btn');
+    const hasConfigured = groupEntries.some(e => e.entry_type && e.entry_type !== "none");
     if (setBtn && !container.classList.contains('locked-list')) {
-        setBtn.disabled = groupEntries.length === 0;
+        setBtn.disabled = !hasConfigured;
     }
 
     groupEntries.forEach((entry, i) => {
         const item = document.createElement('div');
         item.className = "group-item";
         item.dataset.idx = i;
-        item.draggable = true;
+        item.draggable = false;
 
         // The Drag Handle (≡)
         const handle = document.createElement('div');
         handle.className = "drag-handle";
+        handle.title = "Drag up or down to reorder this macro step";
         handle.innerHTML = "≡";
         item.appendChild(handle);
 
@@ -290,59 +267,90 @@ function renderList() {
         const content = document.createElement('div');
         content.className = "item-content";
 
-        // TYPE SELECTOR: If the step is empty, show the buttons to pick a type.
+        // TYPE SELECTOR: If the step is empty, show the 3 buttons to pick a step type.
         if (entry.entry_type === "none") {
             const selector = document.createElement('div');
             selector.className = "type-selector-inline";
+            const icoKb = window.HUDIcons ? HUDIcons.svg('keyboard', 12) : '';
+            const icoShip = window.HUDIcons ? HUDIcons.svg('ship', 12) : '';
+            const icoChat = window.HUDIcons ? HUDIcons.svg('chat', 12) : '';
             selector.innerHTML = `
-                <button class="type-btn-mini" onclick="openKeyboardModal(${i})">⌨️ Custom</button>
-                <button class="type-btn-mini" onclick="openCitizenModal(${i})">🚀 Citizen</button>
+                <button class="type-btn-mini" title="Record a manual keyboard or mouse combo for this step" onclick="openKeyboardModal(${i})">${icoKb} Custom</button>
+                <button class="type-btn-mini" title="Pick an official Star Citizen action that auto-syncs with actionmaps.xml" onclick="openCitizenModal(${i})">${icoShip} Citizen</button>
+                <button class="type-btn-mini" title="Send a Star Citizen console command (e.g. r_DisplayInfo 1) or chat message" onclick="openTextModal(${i})">${icoChat} Text/Cmd</button>
             `;
             content.appendChild(selector);
         } else {
             // STEP DISPLAY: Show the actual configured command.
             const display = document.createElement('div');
             display.className = "item-key-display";
+            display.title = "Click to edit this macro step";
             display.onclick = () => {
                 if (entry.entry_type === "custom") openKeyboardModal(i);
+                else if (entry.entry_type === "text") openTextModal(i);
                 else openCitizenModal(i);
             };
 
-            const icon = entry.entry_type === "custom" ? "⌨️" : "🚀";
-            const label = entry.entry_type === "custom" ? getFormattedSequenceString(entry.key) : getCitizenName(entry.action_id);
-            const bind = entry.entry_type === "citizen" ? (resolvedBinds[entry.action_id] || "") : "";
+            let iconKey = "ship";
+            let label = "";
+            let bind = "";
+            if (entry.entry_type === "custom") {
+                iconKey = "keyboard";
+                label = getFormattedSequenceString(entry.key);
+            } else if (entry.entry_type === "text") {
+                const tm = entry.text_mode || "console";
+                iconKey = tm === "chat" ? "chat" : (tm === "raw" ? "text" : "terminal");
+                label = entry.text || "(empty)";
+            } else {
+                iconKey = "ship";
+                label = getCitizenName(entry.action_id);
+                bind = resolvedBinds[entry.action_id] || "";
+            }
 
+            const iconHtml = window.HUDIcons ? HUDIcons.svg(iconKey, 13) : '';
+            const safeLabel = String(label).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
             display.innerHTML = `
-                <span style="font-size:14px; margin-right:4px; opacity:0.8;">${icon}</span>
+                <span style="display:inline-flex; align-items:center; color:var(--od-blue); margin-right:2px; flex-shrink:0;">${iconHtml}</span>
                 <div style="display:flex; flex-direction:column; flex-grow:1; min-width:0;">
-                    <span style="font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:10px;">${label}</span>
-                    ${bind ? `<span class="res-key-highlight" style="font-size:8px !important; padding: 0 4px !important; width: fit-content; margin-top:1px;">${bind}</span>` : ""}
+                    <span style="font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:10.5px;">${safeLabel}</span>
+                    ${bind ? `<span class="res-key-highlight" style="font-size: 10px !important; padding: 0 5px !important; width: fit-content; margin-top:1px;">${bind}</span>` : ""}
                 </div>
             `;
             content.appendChild(display);
         }
         item.appendChild(content);
 
-        // DELAY BOX: Standardized ms/s selection.
-        const dBox = document.createElement('div');
-        dBox.className = "item-delay-box-pro";
-        
-        // Fallback for legacy saved steps
-        const safeDelay = entry.delay !== undefined ? entry.delay : 50;
-        const safeUnit = entry.delay_unit || "ms";
-        
-        dBox.innerHTML = `
-            <input type="number" step="any" class="delay-input-pro" value="${safeDelay}" oninput="updateDelay(${i}, this.value)">
-            <select class="unit-select-pro" oninput="updateDelayUnit(${i}, this.value)">
-                <option value="ms" ${safeUnit === 'ms' ? 'selected' : ''}>ms</option>
-                <option value="s" ${safeUnit === 's' ? 'selected' : ''}>s</option>
-            </select>
-        `;
-        item.appendChild(dBox);
+        // PER-STEP PRESS TYPE (Tap / Hold / Timed for keys; target mode badge for Text/Console steps)
+        const modeControls = document.createElement('div');
+        modeControls.className = "step-mode-controls";
+        if (entry.entry_type === "text") {
+            const tm = entry.text_mode || "console";
+            const badgeText = tm === "chat" ? "CHAT ↵" : (tm === "raw" ? "RAW" : (entry.close_console !== false ? "~ → ↵ → ~" : "~ → ↵"));
+            const badgeCls = tm === "chat" ? "step-text-badge chat" : "step-text-badge";
+            modeControls.innerHTML = `<span class="${badgeCls}" title="Click step on the left to change Console / Chat / Raw mode">${badgeText}</span>`;
+        } else {
+            const safeMode = entry.hold_mode || "tap";
+            const safeMs = entry.hold_duration_ms ? Number(entry.hold_duration_ms) : 1500;
+            const safeSec = (safeMs / 1000).toFixed(safeMs % 100 === 0 ? 1 : 2);
+
+            modeControls.innerHTML = `
+                <select class="step-mode-select" title="Press Type: Tap = 50ms press | Hold = keeps key held until you release the deck button | Timed = holds key for set seconds before next step" onchange="updateStepHoldMode(${i}, this.value)">
+                    <option value="tap" ${safeMode === 'tap' ? 'selected' : ''}>Tap</option>
+                    <option value="hold" ${safeMode === 'hold' ? 'selected' : ''}>Hold</option>
+                    <option value="timed" ${safeMode === 'timed' ? 'selected' : ''}>Timed</option>
+                </select>
+                <div class="step-dur-wrap ${safeMode === 'timed' ? 'visible' : ''}" title="How many seconds this step holds the key down (0.05s–30s)">
+                    <input type="number" step="0.1" min="0.05" max="30" class="step-dur-input" value="${safeSec}" onchange="updateStepHoldDuration(${i}, this.value)">
+                    <span class="step-dur-unit">s</span>
+                </div>
+            `;
+        }
+        item.appendChild(modeControls);
 
         // REMOVE BUTTON (X)
         const del = document.createElement('button');
         del.className = "remove-item-btn";
+        del.title = "Remove this macro step";
         del.innerHTML = "&times;";
         del.onclick = () => removeEntry(i);
         item.appendChild(del);
@@ -423,6 +431,222 @@ function applyCitizenEntry() {
 }
 
 /**
+ * Text / Console Command / Chat Modal Logic
+ * Lets users add 1-click Star Citizen console commands (like `r_DisplayInfo 1`) or chat callouts.
+ */
+let localTextMode = "console";
+
+const TEXT_PRESETS = {
+    console: [
+        {
+            group: "FPS & DisplayInfo",
+            icon: "monitor",
+            items: [
+                { cmd: "r_DisplayInfo 1", label: "r_DisplayInfo 1 — Minimal FPS, RAM & Shard" },
+                { cmd: "r_DisplayInfo 2", label: "r_DisplayInfo 2 — Detailed FPS, Server FPS & Entities" },
+                { cmd: "r_DisplayInfo 3", label: "r_DisplayInfo 3 — Full Telemetry + Network" },
+                { cmd: "r_DisplayInfo 4", label: "r_DisplayInfo 4 — Extended Server/Streaming Debug" },
+                { cmd: "r_DisplayInfo 0", label: "r_DisplayInfo 0 — Hide DisplayInfo Overlay" },
+                { cmd: "r_DisplaySessionInfo 1", label: "r_DisplaySessionInfo 1 — Show QR / Session Shard ID" },
+                { cmd: "r_DisplaySessionInfo 0", label: "r_DisplaySessionInfo 0 — Hide Session Shard ID" }
+            ]
+        },
+        {
+            group: "Graphics & Performance",
+            icon: "gear",
+            items: [
+                { cmd: "r_VSync 0", label: "r_VSync 0 — Disable VSync" },
+                { cmd: "r_VSync 1", label: "r_VSync 1 — Enable VSync" },
+                { cmd: "sys_MaxFPS 60", label: "sys_MaxFPS 60 — Cap FPS to 60" },
+                { cmd: "sys_MaxFPS 0", label: "sys_MaxFPS 0 — Uncap FPS" },
+                { cmd: "r_MotionBlur 0", label: "r_MotionBlur 0 — Disable Motion Blur" },
+                { cmd: "r_ChromaticAberration 0", label: "r_ChromaticAberration 0 — Disable Chromatic Aberration" },
+                { cmd: "r_Sharpening 0.5", label: "r_Sharpening 0.5 — Set Sharpening (0.0–1.0)" },
+                { cmd: "r_ssdo 0", label: "r_ssdo 0 — Disable SSDO Shadows" },
+                { cmd: "quit", label: "quit — Cleanly Exit Star Citizen" }
+            ]
+        }
+    ],
+    chat: [
+        {
+            group: "Quick Chat Callouts",
+            icon: "chat",
+            items: [
+                { cmd: "o7", label: "o7 — Classic Citizen Salute" },
+                { cmd: "o7 Fly safe, Citizens!", label: "o7 Fly safe, Citizens! — Friendly Greeting" },
+                { cmd: "Need medical pickup / beacon!", label: "Medical Pickup Callout" },
+                { cmd: "Requesting landing clearance - incoming!", label: "Friendly Landing Callout" },
+                { cmd: "Friendly! Holding fire.", label: "Friendly / Hold Fire Callout" },
+                { cmd: "GG o7", label: "GG o7 — Good Fight / Salute" }
+            ]
+        },
+        {
+            group: "In-Game Emotes",
+            icon: "ship",
+            items: [
+                { cmd: "/salute", label: "/salute — Salute Emote" },
+                { cmd: "/wave", label: "/wave — Wave Emote" },
+                { cmd: "/sit", label: "/sit — Sit Down Emote" },
+                { cmd: "/dance", label: "/dance — Dance Emote" },
+                { cmd: "/point", label: "/point — Point Emote" },
+                { cmd: "/cheer", label: "/cheer — Cheer Emote" },
+                { cmd: "/clap", label: "/clap — Clap Emote" },
+                { cmd: "/laugh", label: "/laugh — Laugh Emote" }
+            ]
+        }
+    ]
+};
+
+function closeTextPresetMenu() {
+    document.getElementById('text-preset-dropdown')?.classList.remove('open');
+}
+
+function toggleTextPresetMenu(ev) {
+    if (ev) ev.stopPropagation();
+    const dd = document.getElementById('text-preset-dropdown');
+    if (dd) dd.classList.toggle('open');
+}
+
+document.addEventListener('click', (e) => {
+    const dd = document.getElementById('text-preset-dropdown');
+    if (dd && !dd.contains(e.target)) dd.classList.remove('open');
+});
+
+function populateTextPresetsForMode(mode) {
+    const groupWrap = document.getElementById('text-preset-group');
+    const lbl = document.getElementById('text-preset-label');
+    const btnLbl = document.getElementById('text-preset-btn-label');
+    const menu = document.getElementById('text-preset-menu');
+    if (!groupWrap || !menu) return;
+
+    closeTextPresetMenu();
+
+    if (mode === 'raw') {
+        groupWrap.style.display = 'none';
+        menu.innerHTML = '';
+        return;
+    }
+
+    groupWrap.style.display = 'flex';
+    if (lbl) {
+        lbl.innerText = mode === 'chat'
+            ? 'Popular Chat Phrases & Emotes:'
+            : 'Popular Console Commands:';
+    }
+    if (btnLbl) {
+        btnLbl.innerText = mode === 'chat'
+            ? '-- Choose a Chat Phrase or Emote --'
+            : '-- Choose a Console Command --';
+    }
+
+    menu.innerHTML = '';
+    const groups = TEXT_PRESETS[mode] || [];
+    groups.forEach(g => {
+        const hdr = document.createElement('div');
+        hdr.className = 'preset-group-header';
+        hdr.style.display = 'flex';
+        hdr.style.alignItems = 'center';
+        hdr.style.gap = '5px';
+        hdr.innerHTML = `${window.HUDIcons ? HUDIcons.svg(g.icon || 'terminal', 11) : ''}<span>${g.group}</span>`;
+        menu.appendChild(hdr);
+
+        g.items.forEach(it => {
+            const opt = document.createElement('div');
+            opt.className = 'preset-option';
+            opt.innerText = it.label;
+            opt.title = it.label;
+            opt.onclick = () => applyTextPreset(it.cmd, it.label);
+            menu.appendChild(opt);
+        });
+    });
+}
+
+function openTextModal(index) {
+    editingIndex = index;
+    const entry = groupEntries[index] || {};
+    localTextMode = entry.text_mode || "console";
+
+    const inp = document.getElementById('text-step-input');
+    const closeChk = document.getElementById('text-close-console');
+
+    if (inp) inp.value = entry.text || "";
+    if (closeChk) closeChk.checked = entry.close_console !== false;
+
+    setTextModalMode(localTextMode);
+    document.getElementById('text-modal').classList.add('active');
+    if (inp) setTimeout(() => inp.focus(), 40);
+}
+
+function closeTextModal() {
+    closeTextPresetMenu();
+    document.getElementById('text-modal').classList.remove('active');
+    if (groupEntries[editingIndex] && groupEntries[editingIndex].entry_type === "none") removeEntry(editingIndex);
+}
+
+function setTextModalMode(mode) {
+    localTextMode = mode || "console";
+    document.getElementById('tmode-console')?.classList.toggle('active', localTextMode === 'console');
+    document.getElementById('tmode-chat')?.classList.toggle('active', localTextMode === 'chat');
+    document.getElementById('tmode-raw')?.classList.toggle('active', localTextMode === 'raw');
+
+    populateTextPresetsForMode(localTextMode);
+
+    const closeWrap = document.getElementById('close-console-wrap');
+    if (closeWrap) closeWrap.style.display = localTextMode === 'console' ? 'inline-flex' : 'none';
+
+    const inp = document.getElementById('text-step-input');
+    if (inp) {
+        if (localTextMode === 'console') inp.placeholder = "Type any console command (e.g. r_DisplayInfo 1)...";
+        else if (localTextMode === 'chat') inp.placeholder = "Type any in-game chat message (e.g. o7 Fly safe!)...";
+        else inp.placeholder = "Type exact raw text (no ~ or Enter)...";
+    }
+    updateTextModalPreview();
+}
+
+function applyTextPreset(cmd, label) {
+    if (!cmd) return;
+    const inp = document.getElementById('text-step-input');
+    if (inp) inp.value = cmd;
+    const btnLbl = document.getElementById('text-preset-btn-label');
+    if (btnLbl && label) btnLbl.innerText = label;
+    closeTextPresetMenu();
+    updateTextModalPreview();
+}
+
+function updateTextModalPreview() {
+    const inp = document.getElementById('text-step-input');
+    const closeChk = document.getElementById('text-close-console');
+    const prev = document.getElementById('text-preview-seq');
+    if (!prev) return;
+    const txt = (inp?.value || "").trim() || "(enter text)";
+    if (localTextMode === 'console') {
+        const closeSuffix = closeChk && closeChk.checked ? " → ~" : "";
+        prev.innerText = `~ → ${txt} → Enter${closeSuffix}`;
+    } else if (localTextMode === 'chat') {
+        prev.innerText = `Enter → ${txt} → Enter`;
+    } else {
+        prev.innerText = txt;
+    }
+}
+
+function applyTextEntry() {
+    const inp = document.getElementById('text-step-input');
+    const closeChk = document.getElementById('text-close-console');
+    const txt = (inp?.value || "").trim();
+    if (!txt) { closeTextModal(); return; }
+
+    groupEntries[editingIndex].entry_type = "text";
+    groupEntries[editingIndex].text = txt;
+    groupEntries[editingIndex].text_mode = localTextMode;
+    groupEntries[editingIndex].close_console = closeChk ? !!closeChk.checked : true;
+    groupEntries[editingIndex].key = "";
+    groupEntries[editingIndex].action_id = "";
+
+    document.getElementById('text-modal').classList.remove('active');
+    renderList();
+}
+
+/**
  * Render the searchable list inside the Citizen modal.
  */
 function renderCitizenList() {
@@ -431,14 +655,16 @@ function renderCitizenList() {
     const catFilter = document.getElementById('citizen-category-filter').value;
     list.innerHTML = "";
     let lastCat = "";
+    let matchCount = 0;
     window.SC_ACTIONS.forEach(a => {
         const matchesSearch = a.name.toLowerCase().includes(search) || a.id.toLowerCase().includes(search);
         const matchesCat = (catFilter === "ALL" || a.cat === catFilter);
 
         if (matchesSearch && matchesCat) {
+            matchCount++;
             if (a.cat !== lastCat) {
                 const h = document.createElement('div');
-                h.className = "action-category";
+                h.className = "category-header";
                 h.innerText = a.cat;
                 list.appendChild(h);
                 lastCat = a.cat;
@@ -451,16 +677,19 @@ function renderCitizenList() {
             item.innerHTML = `
                 <div style="display:flex; align-items:center; gap:6px; flex-grow:1; min-width:0; pointer-events:none;">
                     <span style="font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${a.name}</span>
-                    <span style="font-size:7px; color:var(--od-text-muted); white-space:nowrap;">[ACT: ${a.id}]</span>
+                    <span style="font-size: 10px; color:var(--od-text-muted); font-family:'Consolas', monospace; white-space:nowrap;">${a.id}</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; pointer-events:none;">
-                    <span class="res-key-highlight" style="font-size:9px !important; padding: 0 4px !important;">${bind || "--"}</span>
+                    <span class="res-key-highlight" style="font-size:10px !important; padding: 0 5px !important;">${bind || "--"}</span>
                 </div>
             `;
             item.onclick = () => { localCitizenId = a.id; renderCitizenList(); };
             list.appendChild(item);
         }
     });
+    if (matchCount === 0) {
+        list.innerHTML = '<div style="text-align:center; padding: 18px; opacity: 0.55; font-size: 11px;">No actions found.</div>';
+    }
 }
 
 function filterCitizenActions() { renderCitizenList(); }
@@ -488,16 +717,16 @@ function createKeyboard() {
     mouseBlock.style.marginLeft = '0';
     
     mouseBlock.innerHTML = `
-        <div class="key m-axis-y-minus" data-key="MouseY_Up">Y-</div>
-        <div class="key m-axis-x-minus" data-key="MouseX_Left">X-</div>
-        <div class="key m-lmb" data-key="Mouse1">M1</div>
-        <div class="key m-scru" data-key="Scroll Up">SU</div>
-        <div class="key m-mmb" data-key="Mouse3">M3</div>
-        <div class="key m-scrd" data-key="Scroll Down">SD</div>
-        <div class="key m-rmb" data-key="Mouse2">M2</div>
+        <div class="key m-axis-y-plus" data-key="MouseY_Up" title="Mouse Move Up">Y+</div>
+        <div class="key m-axis-x-minus" data-key="MouseX_Left" title="Mouse Move Left">X-</div>
+        <div class="key m-lmb" data-key="Mouse1" title="Left Mouse Button">M1</div>
+        <div class="key m-scru" data-key="Scroll Up" title="Mouse Scroll Up">SU</div>
+        <div class="key m-mmb" data-key="Mouse3" title="Middle Mouse Button">M3</div>
+        <div class="key m-scrd" data-key="Scroll Down" title="Mouse Scroll Down">SD</div>
+        <div class="key m-rmb" data-key="Mouse2" title="Right Mouse Button">M2</div>
         <div class="m-body"></div>
-        <div class="key m-axis-x-plus" data-key="MouseX_Right">X+</div>
-        <div class="key m-axis-y-plus" data-key="MouseY_Down">Y+</div>
+        <div class="key m-axis-x-plus" data-key="MouseX_Right" title="Mouse Move Right">X+</div>
+        <div class="key m-axis-y-minus" data-key="MouseY_Down" title="Mouse Move Down">Y-</div>
     `;
     wrapper.appendChild(mouseBlock);
 
@@ -612,7 +841,17 @@ function createKeyboard() {
 
 function updateModalKeyboard() {
     document.querySelectorAll('#keyboard-modal .key').forEach(el => {
-        el.classList.toggle('active', localSequence.includes(el.dataset.key));
+        const k = el.dataset.key;
+        el.classList.toggle('active', localSequence.includes(k));
+        if (k && k.length === 1 && k >= 'a' && k <= 'z') {
+            el.innerText = (isShiftActive !== isCapsLockActive) ? k.toUpperCase() : k.toLowerCase();
+        }
+        if (!el.title && k) {
+            const tip = (k.startsWith('n') && k.length > 1)
+                ? `Numpad ${k === "nent" ? "Enter" : k.substring(1)}`
+                : k;
+            el.title = `Click to add or remove '${tip}' in this macro step`;
+        }
     });
 }
 
@@ -639,8 +878,8 @@ function updateModalDisplay() {
             if (key === "nent") label = "Ent";
         } else if (key === "MouseX_Right") label = "X+";
         else if (key === "MouseX_Left") label = "X-";
-        else if (key === "MouseY_Up") label = "Y-";
-        else if (key === "MouseY_Down") label = "Y+";
+        else if (key === "MouseY_Up") label = "Y+";
+        else if (key === "MouseY_Down") label = "Y-";
         
         cap.innerText = label;
         
@@ -659,12 +898,23 @@ function updateModalDisplay() {
  */
 function saveSettings() {
     if (!websocket) return;
+    // Strip any unconfigured "+ Step" placeholder rows before saving to OpenDeck/Rust
+    const configured = groupEntries.filter(e => e.entry_type && e.entry_type !== "none");
+    if (configured.length !== groupEntries.length) {
+        groupEntries = configured;
+        recalculateIds();
+        renderList();
+    }
+    const liveId = SettingsManager.lastSettings?.identifier;
+    const domId = (document.getElementById('action-id-display')?.innerText || "").trim();
+    const slotId = (liveId && liveId !== "--") ? liveId : ((domId && domId !== "--") ? domId : "");
     const newSettings = {
         ...(SettingsManager.lastSettings || {}),
         entries: groupEntries,
-        identifier: document.getElementById('action-id-display').innerText,
+        identifier: slotId,
         instance_id: SettingsManager.lastSettings?.instance_id || actionInfo?.instance_id || ""
     };
+    SettingsManager.logToPlugin(`${slotId || "CGB"} Save Macro -> ${groupEntries.length} step(s)`, "SETTINGS");
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
@@ -674,6 +924,8 @@ function saveSettings() {
 }
 
 function applyMacro() {
+    const hasConfigured = groupEntries.some(e => e.entry_type && e.entry_type !== "none");
+    if (!hasConfigured) return;
     saveSettings();
     lockUI();
 }
@@ -700,12 +952,20 @@ function lockUI() {
 function unlockUI() {
     document.getElementById('group-list').classList.remove('locked-list');
     document.getElementById('add-step-btn').disabled = false;
-    document.getElementById('set-macro-btn').disabled = groupEntries.length === 0;
+    const hasConfigured = groupEntries.some(e => e.entry_type && e.entry_type !== "none");
+    document.getElementById('set-macro-btn').disabled = !hasConfigured;
     document.getElementById('edit-macro-btn').disabled = true;
     document.getElementById('clear-macro-btn').disabled = false;
 }
 
 window.addEntry = addEntry;
+window.openTextModal = openTextModal;
+window.closeTextModal = closeTextModal;
+window.setTextModalMode = setTextModalMode;
+window.applyTextPreset = applyTextPreset;
+window.toggleTextPresetMenu = toggleTextPresetMenu;
+window.updateTextModalPreview = updateTextModalPreview;
+window.applyTextEntry = applyTextEntry;
 window.onload = () => { createKeyboard(); };
 window.onSettingsOpened = () => { document.getElementById('group-list').style.opacity = '0.1'; };
 window.onSettingsClosed = () => { document.getElementById('group-list').style.opacity = '1'; };

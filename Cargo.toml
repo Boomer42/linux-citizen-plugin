@@ -11,8 +11,8 @@ openaction = "2.6.0"
 async-trait = "0.1.89"
 
 # Serialization framework used to parse settings payloads from OpenDeck JSON
-serde = { version = "1.0.228", features = ["derive"] } 
-serde_json = { version = "1.0.149", features = ["raw_value"] } 
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
 
 # Async runtime necessary for openaction's event loop and our background worker thread
 tokio = { version = "1.51.0", features = ["full"] } 
@@ -27,3 +27,12 @@ chrono = "0.4.38"
 dashmap = "6.1.0"
 base64 = "0.22.1"
 dirs = "6.0.0"
+
+# Pure-Rust XDG Desktop Portal client over Tokio (native Fedora/GNOME/KDE/Flatpak file pickers, zero GTK/Qt C libs)
+ashpd = { version = "0.11", default-features = false, features = ["tokio"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

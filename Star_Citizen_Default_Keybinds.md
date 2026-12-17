@@ -405,7 +405,7 @@ To add or override a keybind when a future patch drops, simply edit or append a 
 ## 17. Flight - Docking
 | Action | Key | Internal ID |
 | :--- | :--- | :--- |
-| Docking\n(Initiate) | `ralt+n` | `v_toggle_docking_request` |
+| Docking (Initiate) | `ralt+n` | `v_toggle_docking_request` |
 | Toggle Docking Camera | `0` | `v_dock_toggle_view` |
 
 ## 18. Flight - HUD
@@ -421,8 +421,8 @@ To add or override a keybind when a future patch drops, simply edit or append a 
 | Action | Key | Internal ID |
 | :--- | :--- | :--- |
 | Headlights (Toggle) | `l` | `v_lights` |
-| Headlights\n(Enable) | `none` | `v_lights_on` |
-| Headlights\n(Enable) | `none` | `v_lights_off` |
+| Headlights (Enable) | `none` | `v_lights_on` |
+| Headlights (Disable) | `none` | `v_lights_off` |
 
 ## 20. Flight - MFDs
 | Action | Key | Internal ID |
@@ -620,7 +620,7 @@ To add or override a keybind when a future patch drops, simply edit or append a 
 | Request Rescue (while Incapacitated) | `m` | `downedRevivalRequest` |
 | Flashlight (Toggle) | `t` | `toggle_flashlight` |
 | Toggle Equip Helmet | `ralt+h` | `toggleEquipHelmet` |
-| Helmet\n(Equip) | `lalt+h` | `toggleAttachHelmet` |
+| Helmet (Equip) | `lalt+h` | `toggleAttachHelmet` |
 | Default Movement Speed Increase | `none` | `toggleHelmetState` |
 | Third Person View (Toggle) | `f4` | `thirdperson` |
 | Free View Camera (Hold) | `z` | `free_thirdperson_camera` |

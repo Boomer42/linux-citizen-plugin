@@ -2,41 +2,41 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="tab-style.css">
+    <link rel="stylesheet" href="tab-style.css?v=1170">
     <style>
-        body { 
-            padding: 4px 6px; box-sizing: border-box; height: 100%; display: flex; flex-direction: column; 
-            overflow: hidden; margin: 0; position: relative; background: rgba(0,0,0,0.2); 
-            font-family: sans-serif;
+        html { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+        body {
+            padding: 8px; box-sizing: border-box; height: 100vh; display: flex; flex-direction: column;
+            overflow: hidden; margin: 0; position: relative; background: transparent;
         }
-        .settings-list { display: flex; flex-direction: column; gap: 4px; flex-grow: 1; min-height: 0; }
-        .setting-item { display: flex; align-items: center; gap: 6px; background: rgba(0, 240, 255, 0.05); border: 1px solid var(--od-border); border-radius: 4px; padding: 2px 6px; height: 24px; }
-        .setting-info { display: flex; flex-direction: row !important; align-items: center !important; gap: 8px; flex-grow: 1; overflow: hidden; }
-        .setting-info label { white-space: nowrap; font-weight: bold; min-width: 45px; font-size: 10px; color: var(--od-text); }
-        .setting-info .sub-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.6; font-size: 9px; }
-        .od-read-only-box { background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(0, 240, 255, 0.1); border-radius: 3px; padding: 0 4px; height: 18px; font-family: monospace; font-size: 9px; color: var(--od-text-muted); display: flex; align-items: center; }
+        .settings-list { display: flex; flex-direction: column; gap: 6px; flex: 1 1 0; min-height: 0; overflow-y: auto; padding-right: 2px; }
+        .setting-item { display: flex; align-items: center; gap: 8px; background: var(--od-surface); border: 1px solid var(--od-border); border-radius: 7px; padding: 5px 10px; min-height: 32px; flex-shrink: 0; }
+        .setting-info { display: flex; flex-direction: row !important; align-items: center !important; gap: 8px; flex-grow: 1; min-width: 0; overflow: hidden; }
+        .setting-info label { white-space: nowrap; font-weight: 700; min-width: 48px; font-size: 11px; color: var(--od-text); flex-shrink: 0; }
+        .setting-info .sub-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.85; font-size: 10px; color: var(--od-text-muted); }
+        .od-read-only-box { background: var(--od-input); border: 1px solid var(--od-border); border-radius: 5px; padding: 0 8px; height: 22px; font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--od-text); display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62%; flex-shrink: 0; }
     </style>
 </head>
 <body>
     <div class="settings-list">
-        <div class="setting-item">
+        <div class="setting-item" title="Unique slot label assigned by Linux Citizen to identify this button in the Debug Log">
             <div class="setting-info"><label>ID</label><span class="sub-text">Button Slot</span></div>
             <div id="identifier" class="od-read-only-box">--</div>
         </div>
         
-        <div class="setting-item" id="row-act" style="display:flex;">
+        <div class="setting-item" id="row-act" style="display:flex;" title="Official Star Citizen XML action ID mapped to this button">
             <div class="setting-info"><label>Act</label><span class="sub-text">Command</span></div>
             <div id="act_id" class="od-read-only-box">--</div>
         </div>
 
-        <div class="setting-item" id="row-bind">
+        <div class="setting-item" id="row-bind" title="The active keybind, macro summary, audio target, or stat assigned to this slot">
             <div class="setting-info"><label id="active-label">Bind</label><span class="sub-text">Keyboard</span></div>
-            <div id="key" class="od-read-only-box" style="color: #00ff9d; font-weight: bold;">--</div>
+            <div id="key" class="od-read-only-box" style="color: var(--od-green); font-weight: 700;">--</div>
         </div>
         
-        <div class="setting-item">
-            <div class="setting-info"><label>Inst</label><span class="sub-text">Device: Your specific hardware identifier.</span></div>
-            <div id="instance_id" class="od-read-only-box" style="font-size: 8px;">--</div>
+        <div class="setting-item" title="OpenDeck's internal hardware UUID for this exact key or dial position">
+            <div class="setting-info"><label>Inst</label><span class="sub-text">Hardware instance UUID</span></div>
+            <div id="instance_id" class="od-read-only-box" style="font-size: 10px;">--</div>
         </div>
     </div>
     
@@ -62,24 +62,43 @@
             actRow.style.display = "none";
             bindRow.style.display = "flex";
 
+            const fmtMode = () => {
+                if (!s.hold_mode || s.hold_mode === "tap") return "";
+                if (s.hold_mode === "hold") return " [Hold]";
+                if (s.hold_mode === "timed") {
+                    const sec = ((s.hold_duration_ms || 1500) / 1000).toFixed(2).replace(/\.00$/, "");
+                    return ` [Timed ${sec}s]`;
+                }
+                return "";
+            };
+
             if (s.action_id !== undefined && s.action_id !== "") {
                 actRow.style.display = "flex";
                 actBox.innerText = s.action_id;
                 labelBox.innerText = "Bind";
-                valBox.innerText = allBinds[s.action_id] || "NOT BOUND";
+                valBox.innerText = (allBinds[s.action_id] || "NOT BOUND") + fmtMode();
             } else if (s.key !== undefined && s.key !== "") {
                 labelBox.innerText = "Custom";
-                valBox.innerText = s.key;
+                valBox.innerText = s.key + fmtMode();
             } else if (s.application_name !== undefined && s.application_name !== "") {
                 labelBox.innerText = "Audio";
                 valBox.innerText = s.application_name;
-            } else if (s.sensitivity !== undefined) {
-                labelBox.innerText = "Sens";
-                valBox.innerText = s.sensitivity + "x";
+            } else if (s.dial_mode !== undefined || s.sensitivity !== undefined) {
+                labelBox.innerText = "Dial";
+                if (s.dial_mode === "page_dial") {
+                    const tmMap = { all_pages: "All Pages", current_category: "Current Cat", categories: "Categories" };
+                    const clk = Math.min(6, Math.max(1, parseInt(s.page_dial_sensitivity, 10) || 1));
+                    valBox.innerText = `Page Dial (${tmMap[s.page_turn_mode] || "Current Cat"}, ${clk}clk)`;
+                } else if (s.dial_mode === "custom") {
+                    const fmt = (sl) => sl && sl.bind_type === "custom" && sl.key ? sl.key : (sl && sl.bind_type === "citizen" && sl.action_id ? (allBinds[sl.action_id] || sl.action_id) : "--");
+                    valBox.innerText = `L:${fmt(s.left_bind)} R:${fmt(s.right_bind)}`;
+                } else {
+                    valBox.innerText = `Scroll (${s.sensitivity || 1}x)`;
+                }
             } else if (s.display_stat !== undefined && s.display_stat !== "") {
                 const statMap = {
                     "None": "Icon", "FPS": "FPS", "CPU": "CPU %", "AllRAM": "RAM",
-                    "CPUTemp": "CPU Temp", "GPUTemp": "GPU Temp", "SysTemp": "Sys Temp",
+                    "CPUTemp": "CPU Temp", "GPUTemp": "GPU Temp", "GPULoad": "GPU Load", "SysTemp": "Sys Temp",
                     "GPUVRAM": "GPU VRAM", "Network": "Network", "InternetPing": "Int Ping",
                     "ServerPing": "Srv Ping", "GameIO": "SC IO", "SysIO": "Sys IO", "Uptime": "Uptime"
                 };
@@ -88,20 +107,35 @@
             } else if (s.entries !== undefined && s.entries.length > 0) {
                 labelBox.innerText = "Macro";
                 valBox.innerText = s.entries.length + " Steps";
-            } else {
-                if (s.identifier && (s.identifier.startsWith("FKG") || s.identifier.startsWith("STR"))) {
-                    actRow.style.display = "none";
-                    bindRow.style.display = "none";
+            } else if (s.nav_mode !== undefined) {
+                actRow.style.display = "none";
+                labelBox.innerText = "Page";
+                if (s.nav_mode === "home") {
+                    valBox.innerText = `Home (${s.page_count || 1}p)`;
+                } else if (s.nav_mode === "category") {
+                    valBox.innerText = `${s.section_name || "Category"} (${s.page_count || 1}p)`;
+                } else if (s.nav_mode === "next" || s.nav_mode === "prev") {
+                    valBox.innerText = s.nav_mode === "next" ? "Next Page" : "Prev Page";
+                } else if (s.nav_mode === "hosted") {
+                    valBox.innerText = `Hosted: ${s.hosted_action || "Action"}`;
                 } else {
-                    if (s.identifier && s.identifier.startsWith("CZB-")) {
-                        actRow.style.display = "flex";
-                        actBox.innerText = "NOT SET";
-                    } else {
-                        actRow.style.display = "none";
-                    }
-                    labelBox.innerText = "Bind";
-                    valBox.innerText = "NOT SET";
+                    valBox.innerText = "Empty Slot";
                 }
+            } else if (s.identifier && (s.identifier.startsWith("FKG") || s.identifier.startsWith("STR"))) {
+                actRow.style.display = "none";
+                labelBox.innerText = "Cmd";
+                const customCmd = (s.custom_command || "").trim();
+                valBox.innerText = customCmd || (s.identifier.startsWith("STR") ? "Auto (Global Root)" : "Default (pkill -9)");
+                valBox.title = valBox.innerText;
+            } else {
+                if (s.identifier && s.identifier.startsWith("CZB-")) {
+                    actRow.style.display = "flex";
+                    actBox.innerText = "NOT SET";
+                } else {
+                    actRow.style.display = "none";
+                }
+                labelBox.innerText = "Bind";
+                valBox.innerText = "NOT SET";
             }
         }
 
@@ -111,8 +145,11 @@
 
             if (data.event === "updateSettings" || data.event === "didReceiveSettings") {
                 const raw = data.payload?.settings || data.payload || data;
-                currentSettings = { ...currentSettings, ...raw };
-                renderUI();
+                if (raw && typeof raw === "object") {
+                    // Replace snapshot cleanly so stale fields from another virtual page never bleed through
+                    currentSettings = { ...raw };
+                    renderUI();
+                }
             } else if (data.event === "updateAllResolvedBinds") {
                 allBinds = data.payload.binds || {};
                 renderUI();
@@ -121,9 +158,6 @@
         
         window.parent.postMessage({ event: "iframeReady" }, "*");
         window.parent.postMessage({ event: "requestAllResolvedBinds" }, "*");
-        window.parent.postMessage({ event: "requestSettings" }, "*");
-
-        setInterval(renderUI, 1000);
     </script>
 </body>
 </html>

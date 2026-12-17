@@ -1,17 +1,55 @@
-<!-- settings_template.html - v1.0 -->
+<!-- settings_template.html — Dual-Tab Studio Left Icon Rail Settings -->
 <div class="settings-wrapper">
-    <nav class="tabs-nav">
-        <button class="tab-btn active" id="btn-Local" onclick="SettingsManager.switchTab('Local')">Local</button>
-        <button class="tab-btn" id="btn-Global" onclick="SettingsManager.switchTab('Global')">Global</button>
-        <button class="tab-btn" id="btn-KeyMap" onclick="SettingsManager.switchTab('KeyMap')">Key Map</button>
-        <button class="tab-btn" id="id-btn-Permissions" onclick="SettingsManager.switchTab('Permissions')">Permissions</button>
-        <button class="tab-btn" id="id-btn-Dependencies" onclick="SettingsManager.switchTab('Dependencies')">Dependencies</button>
-        <button class="tab-btn" id="id-btn-DebugLog" onclick="SettingsManager.switchTab('DebugLog')">Debug Log</button>
-        <button class="tab-btn" id="id-btn-About" onclick="SettingsManager.switchTab('About')">About</button>
-    </nav>
+    <div class="settings-topbar">
+        <span class="settings-topbar-title">
+            <span data-hud-icon="gear" data-size="14"></span>
+            <span>Plugin Settings</span>
+        </span>
+        <button type="button" class="settings-done-btn" onclick="SettingsManager.toggle()" title="Close Plugin Settings (Esc)">Done</button>
+    </div>
 
-    <div class="tabs-content" id="tabs-content-container">
-        <!-- dynamically populated by Settings_Manager.js -->
+    <div class="settings-split">
+        <nav class="tabs-nav" aria-label="Settings Navigation">
+            <button class="tab-btn active" id="btn-Local" title="Details for this specific button or dial slot" onclick="SettingsManager.switchTab('Local')">
+                <span data-hud-icon="sliders" data-size="12"></span>
+                <span class="tab-label">Slot</span>
+            </button>
+            <button class="tab-btn" id="btn-Global" data-base-title="Star Citizen install folder, LIVE/PTU channel, and actionmaps.xml path" title="Star Citizen install folder, LIVE/PTU channel, and actionmaps.xml path" onclick="SettingsManager.switchTab('Global')">
+                <span data-hud-icon="ship" data-size="12"></span>
+                <span class="tab-label">Global</span>
+                <span class="tab-alert-badge" aria-label="Setup needed">!</span>
+            </button>
+            <button class="tab-btn" id="btn-KeyMap" title="Interactive keyboard map showing your current in-game Star Citizen binds" onclick="SettingsManager.switchTab('KeyMap')">
+                <span data-hud-icon="keyboard" data-size="12"></span>
+                <span class="tab-label">Key Map</span>
+            </button>
+            <button class="tab-btn" id="id-btn-Permissions" data-base-title="Check Linux /dev/uinput and input group permissions needed to simulate keys" title="Check Linux /dev/uinput and input group permissions needed to simulate keys" onclick="SettingsManager.switchTab('Permissions')">
+                <span data-hud-icon="shield" data-size="12"></span>
+                <span class="tab-label">Perms</span>
+                <span class="tab-alert-badge" aria-label="Setup needed">!</span>
+            </button>
+            <button class="tab-btn" id="id-btn-Dependencies" data-base-title="Check Linux tools (File Selector &amp; pactl Audio Control) with distro install commands" title="Check Linux tools (File Selector &amp; pactl Audio Control) with distro install commands" onclick="SettingsManager.switchTab('Dependencies')">
+                <span data-hud-icon="wrench" data-size="12"></span>
+                <span class="tab-label">Deps</span>
+                <span class="tab-alert-badge" aria-label="Setup needed">!</span>
+            </button>
+            <button class="tab-btn" id="id-btn-Flatpak" data-base-title="Detects Flatpak OpenDeck and shows Flatseal GUI &amp; Terminal setup steps" title="Detects Flatpak OpenDeck and shows Flatseal GUI &amp; Terminal setup steps" onclick="SettingsManager.switchTab('Flatpak')">
+                <span data-hud-icon="window" data-size="12"></span>
+                <span class="tab-label">Flatpak</span>
+                <span class="tab-alert-badge" aria-label="Setup needed">!</span>
+            </button>
+            <button class="tab-btn" id="id-btn-DebugLog" title="Live UI &amp; Backend event log + 1-click privacy-safe Support Report copy" onclick="SettingsManager.switchTab('DebugLog')">
+                <span data-hud-icon="terminal" data-size="12"></span>
+                <span class="tab-label">Logs</span>
+            </button>
+            <button class="tab-btn" id="id-btn-About" title="Installed plugin version, author, and Linux environment info" onclick="SettingsManager.switchTab('About')">
+                <span data-hud-icon="info" data-size="12"></span>
+                <span class="tab-label">About</span>
+            </button>
+        </nav>
+
+        <div class="tabs-content" id="tabs-content-container">
+            <!-- dynamically populated by Settings_Manager.js -->
+        </div>
     </div>
 </div>
-

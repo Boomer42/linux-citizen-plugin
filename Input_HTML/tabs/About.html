@@ -6,44 +6,41 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="tab-style.css">
+    <link rel="stylesheet" href="tab-style.css?v=1170">
     <style>
-        body { padding: 4px 6px; box-sizing: border-box; height: 100%; display: flex; flex-direction: column; overflow: hidden; margin: 0; }
-        .settings-list { flex-grow: 1; display: flex; flex-direction: column; min-height: 0; padding-bottom: 0px; gap: 0px; }
+        body { padding: 6px 8px; box-sizing: border-box; height: 100%; display: flex; flex-direction: column; overflow: hidden; margin: 0; }
+        .settings-list { flex-grow: 1; display: flex; flex-direction: column; min-height: 0; padding-bottom: 0px; gap: 6px; }
         
-        .log-controls-row { 
-            display: flex; gap: 4px; margin-bottom: 4px; flex-shrink: 0; align-items: center; 
+        .log-controls-row {
+            display: flex; gap: 4px; margin-bottom: 0; flex-shrink: 0; align-items: center;
             padding: 0 !important; flex-wrap: nowrap; background: transparent !important; border: none !important;
         }
         
         .about-title {
-            color: var(--od-text); font-size: 11px; font-weight: bold; padding: 2px 4px;
+            color: var(--od-text); font-size: 12px; font-weight: 700; padding: 2px 2px;
         }
 
         #log-viewer {
             flex-grow: 1;
-            background: #000a10; border: 1px solid var(--od-border); 
-            color: #e0faff; font-family: 'Consolas', monospace; font-size: 9px; 
-            padding: 8px; overflow-y: auto; border-radius: 4px;
+            background: var(--od-surface); border: 1px solid var(--od-border);
+            color: var(--od-text); font-family: 'Consolas', monospace; font-size: 11px;
+            padding: 10px 12px; overflow-y: auto; border-radius: 8px;
             display: flex; flex-direction: column; gap: 6px;
             min-height: 0;
-            max-height: calc(100vh - 60px);
+            max-height: calc(100vh - 52px);
             box-sizing: border-box;
         }
 
-        #log-viewer::-webkit-scrollbar { width: 8px; display: block !important; }
-        #log-viewer::-webkit-scrollbar-thumb { background: var(--od-border); border-radius: 4px; border: 2px solid #000a10; }
-        #log-viewer::-webkit-scrollbar-track { background: #000a10; }
-
-        .log-line { 
-            border-bottom: 1px solid rgba(255,255,255,0.03); 
-            padding: 2px 0; display: flex; gap: 10px; align-items: flex-start; 
+        .log-line {
+            border-bottom: 1px solid rgba(148, 196, 238, 0.09);
+            padding: 4px 0; display: flex; gap: 10px; align-items: center;
         }
-        .log-tag { 
-            font-weight: bold; width: 130px; text-align: left; border-radius: 2px; 
-            font-size: 9px; padding: 0; color: var(--od-blue); background: transparent; border: none; flex-shrink: 0;
+        .log-line:last-child { border-bottom: none; }
+        .log-tag {
+            font-weight: 700; width: 132px; text-align: left; border-radius: 2px;
+            font-size: 10.5px; padding: 0; color: var(--od-blue); background: transparent; border: none; flex-shrink: 0; white-space: nowrap;
         }
-        .log-msg { flex-grow: 1; line-height: 1.2; color: var(--od-text-muted); }
+        .log-msg { flex-grow: 1; line-height: 1.3; color: var(--od-text); }
     </style>
 </head>
 <body>
@@ -55,15 +52,15 @@
         <div id="log-viewer">
             <div class="log-line">
                 <span class="log-tag">[VERSION]</span>
-                <span class="log-msg" style="color: var(--od-green); font-weight: bold;">1.1.7 (Human & AI Docs Pass)</span>
+                <span class="log-msg" style="color: var(--od-green); font-weight: bold;">1.2 (Bulletproof Linux Star Citizen Cockpit Suite — Virtual Pages, Deck Map, Starter Profile, Page Dial, Smart Launcher &amp; Cross-Distro Hardening)</span>
             </div>
             <div class="log-line">
                 <span class="log-tag">[AUTHOR]</span>
-                <span class="log-msg">Boomer42 & Gemini AI</span>
+                <span class="log-msg">Boomer42 &amp; Gemini AI</span>
             </div>
             <div class="log-line">
                 <span class="log-tag">[RELEASE_DATE]</span>
-                <span class="log-msg">December 15, 2026</span>
+                <span class="log-msg">December 16, 2026</span>
             </div>
             <div class="log-line">
                 <span class="log-tag">[OS_ENVIRONMENT]</span>

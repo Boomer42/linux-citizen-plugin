@@ -15,21 +15,32 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Install Rust Toolchain
+      - name: Install Rust Toolchain (Static MUSL for Universal Linux Compatibility)
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
 
-      - name: Install Dependencies
+      - name: Install MUSL Linker Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y libxdo-dev libudev-dev pkg-config
+          sudo apt-get install -y musl-tools
 
-      - name: Build Release Binary
-        run: cargo build --release
+      - name: Verify Version Sync & Run Unit Tests
+        run: |
+          VER=$(python3 -c 'import json; print(json.load(open("manifest.json"))["Version"])')
+          grep -q "$VER" Input_HTML/tabs/About.html || (echo "Version mismatch between manifest.json ($VER) and About.html!" && exit 1)
+          cargo test
+
+      - name: Build Static Release Binary
+        run: |
+          cargo build --release --target x86_64-unknown-linux-musl
+          file target/x86_64-unknown-linux-musl/release/linux_citizen_plugin | grep -q "statically linked"
 
       - name: Package Plugin
         run: |
           mkdir -p com.linuxcitizen.starcitizen.sdPlugin
-          cp -r Default_Icons Input_HTML Star_Citizen_Default_Keybinds.md manifest.json README.md target/release/linux_citizen_plugin com.linuxcitizen.starcitizen.sdPlugin/
+          cp -r Default_Icons Input_HTML Star_Citizen_Default_Keybinds.md manifest.json README.md target/x86_64-unknown-linux-musl/release/linux_citizen_plugin com.linuxcitizen.starcitizen.sdPlugin/
+          chmod 755 com.linuxcitizen.starcitizen.sdPlugin/linux_citizen_plugin
           tar -czvf Linux_Citizen_Plugin_${{ github.ref_name }}.tar.gz com.linuxcitizen.starcitizen.sdPlugin/
 
       - name: Create GitHub Release

@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="Custom_Key.css?v=1170">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1170">
+    <style>
+        html, body {
+            height: 100%;
+            overflow: hidden !important;
+            margin: 0;
+        }
+        .hud-container {
+            padding: 6px 8px !important;
+            height: 100vh !important;
+            max-height: 100vh !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
+            gap: 6px;
+        }
+
+        .pagenav-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+            padding: 0;
+        }
+
+        /* Active Page Switcher Strip — matches Studio Header & Dual-Tab surfaces */
+        .page-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.22);
+            border: 1px solid var(--od-border);
+            border-radius: 8px;
+            padding: 5px 8px;
+            flex-shrink: 0;
+        }
+        .page-bar-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--od-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+        .page-bar select {
+            flex-grow: 1;
+            min-width: 0;
+            height: 24px !important;
+            font-size: 11px !important;
+            font-weight: 700;
+        }
+        .slot-badge {
+            font-family: 'Consolas', 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.35px;
+            color: var(--od-blue);
+            background: var(--od-blue-soft);
+            border: 1px solid rgba(56, 189, 248, 0.36);
+            border-radius: 5px;
+            padding: 2px 6px;
+            white-space: nowrap;
+        }
+
+        .hud-container.hosting-mode {
+            padding: 6px 8px !important;
+            gap: 6px;
+        }
+        .hud-container.hosting-mode #gear-toggle,
+        .hud-container.hosting-mode #pgn-header-row,
+        .hud-container.hosting-mode #pgn-nav-body,
+        .hud-container.hosting-mode #studio-appearance-panel,
+        .hud-container.deckmap-mode #gear-toggle,
+        .hud-container.deckmap-mode #pgn-header-row,
+        .hud-container.deckmap-mode #pgn-nav-body,
+        .hud-container.deckmap-mode #hosted-action-wrap,
+        .hud-container.deckmap-mode #studio-appearance-panel {
+            display: none !important;
+        }
+        .hud-container.deckmap-mode #deck-map-panel {
+            display: flex !important;
+        }
+        .studio-morph-btn.active {
+            background: var(--od-blue-soft) !important;
+            border-color: var(--od-border-strong) !important;
+            color: #e0f7ff !important;
+            box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+        }
+
+        /* Visual Virtual Deck Map Panel (lives right inside Page Navigator) */
+        .deck-map-panel {
+            display: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            flex-direction: column;
+            gap: 6px;
+            overflow: hidden;
+        }
+        .dm-top-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+        .dm-pills {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding-bottom: 2px;
+            scrollbar-width: thin;
+        }
+        .dm-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 22px;
+            padding: 0 8px;
+            border-radius: 6px;
+            border: 1px solid var(--od-border);
+            background: var(--od-input);
+            color: var(--od-text-muted);
+            font-size: 10.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all 0.14s ease;
+        }
+        .dm-pill:hover { color: var(--od-text); border-color: var(--od-border-strong); }
+        .dm-pill.active {
+            background: var(--od-blue-soft);
+            border-color: var(--od-border-strong);
+            color: #e0f7ff;
+        }
+        .dm-live-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--od-green);
+            box-shadow: 0 0 6px rgba(52, 211, 153, 0.85);
+            flex-shrink: 0;
+        }
+        .dm-tools {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .dm-jump-btn {
+            height: 22px;
+            padding: 0 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(52, 211, 153, 0.5);
+            background: var(--od-green-soft);
+            color: var(--od-green);
+            font-size: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+            display: none;
+            align-items: center;
+            gap: 4px;
+        }
+        .dm-jump-btn:hover { background: rgba(52, 211, 153, 0.25); color: #ffffff; }
+        .dm-starter-btn {
+            height: 22px;
+            padding: 0 7px;
+            border-radius: 6px;
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            background: var(--od-blue-soft);
+            color: #e0f7ff;
+            font-size: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.14s ease;
+        }
+        .dm-starter-btn:hover { background: rgba(56, 189, 248, 0.28); color: #ffffff; border-color: rgba(56, 189, 248, 0.85); }
+        .dm-starter-btn.has-profile { border-color: rgba(52, 211, 153, 0.55); color: var(--od-green); background: rgba(52, 211, 153, 0.14); }
+        .dm-starter-btn.has-profile:hover { background: rgba(52, 211, 153, 0.24); color: #ffffff; }
+        .dm-fill-btn {
+            height: 22px;
+            padding: 0 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            background: var(--od-blue-soft);
+            color: #e0f7ff;
+            font-size: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+            display: none;
+            align-items: center;
+            gap: 4px;
+        }
+        .dm-fill-btn:hover { background: rgba(56, 189, 248, 0.28); color: #ffffff; }
+        .dm-fill-confirm {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 7px;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            background: rgba(56, 189, 248, 0.12);
+            color: #e0f7ff;
+            font-size: 10px;
+            line-height: 1.3;
+            flex-shrink: 0;
+        }
+        .dm-fill-confirm.open { display: flex; }
+        .dm-confirm-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 7px;
+            border: 1px solid rgba(251, 191, 36, 0.55);
+            background: rgba(251, 191, 36, 0.14);
+            color: #fef3c7;
+            font-size: 10.5px;
+            font-weight: 700;
+            line-height: 1.3;
+            flex-shrink: 0;
+        }
+        .dm-confirm-bar.open { display: flex; }
+        .dm-icon-btn {
+            width: 24px;
+            height: 22px;
+            border-radius: 6px;
+            border: 1px solid var(--od-border);
+            background: var(--od-surface-2);
+            color: var(--od-text-muted);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            transition: all 0.14s ease;
+        }
+        .dm-icon-btn:hover { color: #ffffff; border-color: var(--od-border-strong); background: var(--od-blue-soft); }
+
+        .dm-grid-wrap {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 4px 5px;
+            background: var(--od-surface);
+            border: 1px solid var(--od-border);
+            border-radius: 8px;
+        }
+        .dm-keys-grid {
+            display: grid;
+            grid-template-columns: repeat(var(--dm-cols, 5), minmax(0, 1fr));
+            gap: 4px;
+        }
+        .dm-tile {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 2px;
+            padding: 3px 4px;
+            min-width: 0;
+            background: #0a121c;
+            border: 1px solid var(--od-border);
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--od-text);
+            text-align: center;
+            transition: border-color 0.12s, background 0.12s, transform 0.12s;
+            user-select: none;
+        }
+        .dm-tile:hover { border-color: var(--od-border-strong); background: #0f1b2a; }
+        .dm-tile.is-blank { background: rgba(4, 8, 14, 0.72); border-style: dashed; border-color: rgba(148, 196, 238, 0.18); }
+        .dm-tile.is-unmounted {
+            background: rgba(3, 6, 11, 0.55);
+            border-style: dotted;
+            border-color: rgba(148, 196, 238, 0.14);
+            opacity: 0.72;
+        }
+        .dm-tile.is-unmounted:hover { opacity: 0.94; border-color: rgba(148, 196, 238, 0.36); }
+        .dm-tile.is-staged {
+            border-style: dashed;
+            border-color: rgba(251, 191, 36, 0.58);
+            background: rgba(251, 191, 36, 0.07);
+        }
+        .dm-tile.is-staged .dm-tile-id {
+            color: #fbbf24;
+            background: rgba(251, 191, 36, 0.14);
+            border-color: rgba(251, 191, 36, 0.35);
+        }
+        .dm-tile.is-current { box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45); }
+        .dm-tile.selected {
+            border-color: var(--od-blue);
+            border-style: solid;
+            background: rgba(56, 189, 248, 0.14);
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.55);
+        }
+        .dm-tile.drag-source { opacity: 0.42; transform: scale(0.96); }
+        .dm-tile.drag-over {
+            border-color: var(--od-green) !important;
+            border-style: solid !important;
+            background: rgba(52, 211, 153, 0.18) !important;
+            box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.75) !important;
+        }
+        .dm-tile-hdr {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--od-text-muted);
+            letter-spacing: 0.2px;
+        }
+        .dm-tile-pin {
+            display: inline-flex;
+            align-items: center;
+            color: var(--od-green);
+        }
+        .dm-tile-pin.yielded { color: #fbbf24; opacity: 0.85; }
+        .dm-tile-ico {
+            width: 22px;
+            height: 22px;
+            border-radius: 5px;
+            background: #000000;
+            border: 1px solid rgba(148, 196, 238, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .dm-tile.is-blank .dm-tile-ico {
+            background: rgba(0, 0, 0, 0.45);
+            border-style: dashed;
+            border-color: rgba(148, 196, 238, 0.14);
+            color: rgba(148, 196, 238, 0.25);
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .dm-tile-ico img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            pointer-events: none;
+        }
+        .dm-tile-title {
+            width: 100%;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--od-text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.15;
+        }
+        .dm-tile.is-blank .dm-tile-title { color: var(--od-text-muted); font-weight: 600; }
+        .dm-tile-id {
+            font-family: 'Consolas', 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--od-blue);
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 4px;
+            padding: 0 4px;
+            line-height: 1.35;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .dm-tile.is-blank .dm-tile-id {
+            color: rgba(148, 196, 238, 0.42);
+            background: transparent;
+            border-color: transparent;
+        }
+
+        .dm-dials-section {
+            display: none;
+            flex-direction: column;
+            gap: 3px;
+            border-top: 1px solid var(--od-border);
+            padding-top: 4px;
+        }
+        .dm-section-lbl {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.45px;
+            color: var(--od-text-muted);
+        }
+        .dm-dials-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 4px;
+        }
+        .dm-tile.is-dial { flex-direction: row; padding: 3px 5px; gap: 5px; text-align: left; }
+        .dm-tile.is-dial .dm-tile-ico { width: 20px; height: 20px; border-radius: 50%; }
+        .dm-dial-meta { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; gap: 1px; }
+
+        .dm-action-bar {
+            flex-shrink: 0;
+            background: var(--od-surface);
+            border: 1px solid var(--od-border);
+            border-radius: 8px;
+            padding: 5px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .dm-action-hint {
+            font-size: 10.5px;
+            color: var(--od-text-muted);
+            text-align: center;
+            padding: 3px 0;
+        }
+        .dm-action-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            min-width: 0;
+        }
+        .dm-sel-summary {
+            flex: 1 1 auto;
+            min-width: 0;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--od-text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dm-sel-summary code {
+            font-family: 'Consolas', 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--od-blue);
+            background: var(--od-blue-soft);
+            border-radius: 4px;
+            padding: 1px 4px;
+            margin-left: 4px;
+        }
+        .dm-copy-select {
+            height: 22px !important;
+            font-size: 10.5px !important;
+            padding: 0 22px 0 6px !important;
+            background-color: var(--od-input);
+            border: 1px solid var(--od-border);
+            border-radius: 5px;
+            color: var(--od-text);
+            min-width: 0;
+        }
+
+        /* Backup / Restore Modal Overlay */
+        .dm-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 9700;
+            background: rgba(5, 10, 18, 0.84);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        .dm-modal-backdrop.open { display: flex; }
+        .dm-modal {
+            width: 100%;
+            max-width: 440px;
+            max-height: 92vh;
+            overflow-y: auto;
+            background: #101926;
+            border: 1px solid var(--od-border-strong);
+            border-radius: 10px;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85);
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            box-sizing: border-box;
+        }
+        .dm-starter-card {
+            background: var(--od-surface);
+            border: 1px solid var(--od-border);
+            border-radius: 8px;
+            padding: 8px 9px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .dm-starter-card-hdr {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #e0f7ff;
+        }
+        .dm-status-pill {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+            padding: 1px 6px;
+            border-radius: 99px;
+            border: 1px solid var(--od-border);
+            color: var(--od-text-muted);
+            background: var(--od-input);
+        }
+        .dm-status-pill.ready {
+            border-color: rgba(52, 211, 153, 0.55);
+            color: var(--od-green);
+            background: rgba(52, 211, 153, 0.14);
+        }
+        .dm-preset-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+        }
+        .dm-preset-opt {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            padding: 6px 8px;
+            border-radius: 7px;
+            border: 1px solid var(--od-border);
+            background: var(--od-input);
+            color: var(--od-text);
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.14s ease;
+        }
+        .dm-preset-opt:hover { border-color: var(--od-border-strong); background: #0f1c2b; }
+        .dm-preset-opt.active {
+            border-color: var(--od-blue);
+            background: var(--od-blue-soft);
+            box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+        }
+        .dm-preset-title { font-size: 11px; font-weight: 800; color: #ffffff; }
+        .dm-preset-desc { font-size: 10px; color: var(--od-text-muted); line-height: 1.28; }
+        .dm-starter-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .dm-primary-btn {
+            height: 24px;
+            padding: 0 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(52, 211, 153, 0.65);
+            background: rgba(52, 211, 153, 0.18);
+            color: var(--od-green);
+            font-size: 10.5px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.14s ease;
+        }
+        .dm-primary-btn:hover { background: rgba(52, 211, 153, 0.3); color: #ffffff; }
+        .dm-modal-hdr {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #e0f7ff;
+        }
+        .dm-modal-note {
+            font-size: 10px;
+            color: var(--od-text-muted);
+            line-height: 1.35;
+        }
+        .dm-modal textarea {
+            width: 100%;
+            height: 120px;
+            resize: none;
+            box-sizing: border-box;
+            background: #080f18;
+            border: 1px solid var(--od-border);
+            border-radius: 6px;
+            color: #bae6fd;
+            font-family: 'Consolas', 'JetBrains Mono', monospace;
+            font-size: 10px;
+            padding: 6px 8px;
+            outline: none;
+        }
+        .dm-modal textarea:focus { border-color: var(--od-border-strong); }
+        .dm-modal-foot {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+        .hosted-action-wrap {
+            display: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            overflow: hidden;
+        }
+        .hud-container.hosting-mode .hosted-action-wrap { display: flex; }
+        #hosted-action-frame { width: 100%; height: 100%; border: none; display: block; background: transparent; }
+
+        /* 4-Mode Role Bar (Home / Next-Prev / Category / Plug-In Action) */
+        .mode-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 3px;
+            flex-shrink: 0;
+            background: var(--od-input);
+            border: 1px solid var(--od-border);
+            border-radius: 8px;
+            padding: 2px;
+        }
+        .mode-pill {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--od-text-muted);
+            border-radius: 6px;
+            height: 26px;
+            font-size: 10.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.14s ease;
+            white-space: nowrap;
+            padding: 0 5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        .mode-pill:hover { color: var(--od-text); }
+        .mode-pill.active {
+            background: var(--od-blue-soft);
+            border-color: var(--od-border-strong);
+            color: #e0f7ff;
+        }
+
+        /* Real Action Picker Grid */
+        .action-host-title {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--od-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+            text-align: center;
+        }
+        .action-host-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-auto-rows: 58px;
+            gap: 6px;
+        }
+        .action-host-tile {
+            height: 58px;
+            box-sizing: border-box;
+            background: var(--od-input);
+            border: 1px solid var(--od-border);
+            border-radius: 7px;
+            padding: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            cursor: pointer;
+            color: var(--od-text);
+            font-size: 10px;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.1;
+            transition: border-color 0.14s, background 0.14s;
+        }
+        .action-host-tile:hover {
+            border-color: var(--od-border-strong);
+            background: var(--od-blue-soft);
+        }
+        .action-host-tile img {
+            width: 30px; height: 30px; border-radius: 5px;
+            object-fit: contain; background: #000000;
+            border: 1px solid rgba(148, 196, 238, 0.24);
+            display: block; flex-shrink: 0;
+        }
+        .mode-thumb {
+            width: 17px; height: 17px; border-radius: 4px;
+            background: #000000; border: 1px solid rgba(148, 196, 238, 0.25);
+            display: inline-flex; align-items: center; justify-content: center;
+            flex-shrink: 0; overflow: hidden;
+        }
+        .mode-thumb img, .mode-thumb svg { width: 100%; height: 100%; display: block; object-fit: contain; }
+
+        /* Previous / Next Direction Toggle */
+        .dir-toggle-row {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+            background: var(--od-input); border: 1px solid var(--od-border); border-radius: 7px; padding: 2px;
+        }
+        .dir-pill {
+            height: 26px; border-radius: 5px;
+            border: 1px solid transparent; background: transparent;
+            color: var(--od-text-muted); font-size: 11px; font-weight: 700;
+            cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            transition: all 0.14s ease;
+        }
+        .dir-pill:hover { color: var(--od-text); }
+        .dir-pill.active {
+            border-color: var(--od-border-strong);
+            background: var(--od-blue-soft);
+            color: #e0f7ff;
+        }
+
+        /* WYSIWYG Suggested Category Dropdown */
+        .cat-picker-trigger {
+            flex-grow: 1; min-width: 0; height: 25px;
+            background: var(--od-input); border: 1px solid var(--od-border);
+            border-radius: 6px; color: var(--od-text); font-size: 11px;
+            padding: 0 8px 0 4px; display: flex; align-items: center; gap: 7px;
+            cursor: pointer; outline: none; transition: border-color 0.14s;
+        }
+        .cat-picker-trigger:hover, .cat-picker-trigger.open { border-color: var(--od-border-strong); }
+        .cat-thumb {
+            width: 19px; height: 19px; border-radius: 4px; background: #000000;
+            border: 1px solid var(--od-border); display: inline-flex;
+            align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+        }
+        .cat-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+        .cat-trigger-label { flex-grow: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+        .cat-picker-menu {
+            position: fixed; display: none; z-index: 9500;
+            background: #111b28; border: 1px solid var(--od-border-strong);
+            border-radius: 8px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85);
+            max-height: 220px; overflow-y: auto; padding: 5px; box-sizing: border-box;
+        }
+        .cat-picker-menu.open { display: block; }
+        .cat-opt {
+            display: flex; align-items: center; gap: 8px; width: 100%;
+            background: transparent; border: 1px solid transparent; border-radius: 5px;
+            padding: 3px 6px; color: var(--od-text); font-size: 11px;
+            cursor: pointer; text-align: left; box-sizing: border-box;
+        }
+        .cat-opt:hover { background: var(--od-blue-soft); border-color: var(--od-border-strong); }
+        .cat-opt.selected { background: var(--od-green-soft); border-color: rgba(52, 211, 153, 0.45); color: var(--od-green); font-weight: 700; }
+        .cat-opt .opt-tile {
+            width: 24px; height: 24px; border-radius: 4px; background: #000000;
+            border: 1px solid var(--od-border); display: inline-flex;
+            align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+        }
+        .cat-opt .opt-tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+        /* Page Count Stepper */
+        .page-stepper { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+        .step-btn {
+            width: 22px; height: 23px; border-radius: 5px;
+            border: 1px solid var(--od-border); background: var(--od-surface-2);
+            color: var(--od-text); font-size: 13px; font-weight: 700; line-height: 1;
+            cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+        }
+        .step-btn:hover { border-color: var(--od-border-strong); background: var(--od-blue-soft); }
+
+        /* Field Cards */
+        .nav-card {
+            background: var(--od-surface);
+            border: 1px solid var(--od-border);
+            border-radius: 8px;
+            padding: 6px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+        #gallery-card { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+        .nav-row { display: flex; align-items: center; gap: 6px; width: 100%; }
+        .nav-label {
+            font-size: 10px; font-weight: 700; text-transform: uppercase;
+            color: var(--od-text-muted); white-space: nowrap; min-width: 66px; letter-spacing: 0.3px;
+        }
+        .nav-input, .nav-select {
+            flex-grow: 1; min-width: 0; height: 24px;
+            background: var(--od-input); border: 1px solid var(--od-border);
+            border-radius: 6px; color: var(--od-text); font-family: inherit; font-size: 11px;
+            padding: 0 8px; outline: none; box-sizing: border-box;
+        }
+        .nav-input:focus, .nav-select:focus { border-color: var(--od-border-strong); }
+        .nav-num { width: 44px; flex-grow: 0; text-align: center; font-weight: 700; -moz-appearance: textfield; }
+        .nav-num::-webkit-outer-spin-button, .nav-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+        .check-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--od-text); padding: 2px 1px; }
+        .check-label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; font-weight: 600; color: var(--od-text); }
+        .check-label:hover { color: #ffffff; }
+
+        /* Suggested OLED Icon Picker Grid */
+        .gallery-header {
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 10px; font-weight: 700; color: var(--od-text-muted); text-transform: uppercase; letter-spacing: 0.4px;
+        }
+        .gallery-hint { font-size: 10px; color: var(--od-text-muted); text-transform: none; font-weight: normal; }
+        .icon-gallery {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            grid-auto-rows: 34px;
+            gap: 5px;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 2px;
+            box-sizing: border-box;
+        }
+        .icon-choice {
+            width: 100%; height: 34px; min-width: 0; min-height: 34px; margin: 0;
+            box-sizing: border-box; border-radius: 6px;
+            border: 1px solid var(--od-border); background: #000000;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: border-color 0.14s, background 0.14s; padding: 2px; overflow: hidden;
+        }
+        .icon-choice img { width: 28px; height: 28px; max-width: 100%; max-height: 100%; object-fit: contain; display: block; border-radius: 4px; pointer-events: none; }
+        .icon-choice:hover { border-color: var(--od-border-strong); background: #0c1724; }
+        .icon-choice.selected { border-color: var(--od-green); box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.4); }
+
+        .btn-mini {
+            background: var(--od-surface-2); border: 1px solid var(--od-border);
+            color: var(--od-text); border-radius: 6px; height: 24px; padding: 0 8px;
+            font-size: 10.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            transition: all 0.14s;
+        }
+        .btn-mini:hover { border-color: var(--od-border-strong); background: var(--od-blue-soft); color: #ffffff; }
+        .btn-mini.danger {
+            border-color: rgba(251, 113, 133, 0.35);
+            background: rgba(251, 113, 133, 0.12);
+            color: var(--od-red);
+        }
+        .btn-mini.danger:hover { background: rgba(251, 113, 133, 0.24); border-color: var(--od-red); }
+
+        /* Floating Delete Menu */
+        .delete-picker-menu {
+            position: fixed; display: none; z-index: 9600;
+            min-width: 215px; max-width: 265px; max-height: 220px; overflow-y: auto;
+            background: #111b28; border: 1px solid rgba(251, 113, 133, 0.55);
+            border-radius: 8px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85);
+            padding: 5px; box-sizing: border-box;
+        }
+        .delete-picker-menu.open { display: block; }
+        .del-menu-hdr { font-size: 10px; font-weight: 800; color: var(--od-text-muted); text-transform: uppercase; letter-spacing: 0.4px; padding: 4px 6px 2px; }
+        .del-menu-sep { height: 1px; background: var(--od-border); margin: 4px 2px; }
+        .del-menu-opt {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+            background: transparent; border: 1px solid transparent; border-radius: 5px;
+            padding: 5px 7px; color: #fecdd3; font-size: 11px; font-weight: 600;
+            cursor: pointer; text-align: left; box-sizing: border-box;
+        }
+        .del-menu-opt:hover { background: rgba(251, 113, 133, 0.18); border-color: rgba(251, 113, 133, 0.45); color: #ffffff; }
+        .del-menu-sub { font-size: 10px; color: #fda4af; white-space: nowrap; flex-shrink: 0; }
+
+        .yielded-banner {
+            display: none; font-size: 10px; font-weight: 600; color: #bae6fd;
+            background: var(--od-blue-soft); border: 1px solid var(--od-border-strong);
+            border-radius: 7px; padding: 5px 9px; text-align: center; line-height: 1.3;
+        }
+        .status-toast {
+            position: fixed; left: 10px; right: 10px; bottom: 8px; z-index: 9400; pointer-events: none;
+            font-size: 10.5px; font-weight: 700; padding: 5px 10px; border-radius: 7px;
+            background: #111b28; border: 1px solid rgba(52, 211, 153, 0.55);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.78); color: var(--od-green);
+            display: none; text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="hud-container" id="pgn-hud-root">
+        <button id="gear-toggle" class="gear-btn" title="Open Plugin Settings (Slot, Global, Key Map, Permissions, Dependencies, Flatpak, Debug Log, About)"></button>
+
+        <div class="pro-header-row" id="pgn-header-row">
+            <div class="title-group">
+                <div style="display: flex; gap: 4px; margin-right: 6px;">
+                    <button class="icon-picker-btn" title="Default (Idle) Icon for THIS page — Click to pick, drag &amp; drop, or right-click to Restore Default / Clear" onclick="triggerIconPick('img_default')"></button>
+                    <button class="icon-picker-btn" title="Pressed Icon for THIS page — Click to pick, drag &amp; drop, or right-click to Restore Default / Clear" onclick="triggerIconPick('img_pressed')"></button>
+                    <button class="icon-picker-btn" title="Toggle Icon for THIS page — Click to pick, drag &amp; drop, or right-click to Clear" onclick="triggerIconPick('img_toggle')"></button>
+                </div>
+                <span>Page Navigator</span>
+            </div>
+            <div class="active-info-group">
+                <div class="info-tag" title="Unique slot ID used in the Debug Log">ID: <b id="action-id-display">--</b></div>
+            </div>
+        </div>
+
+        <!-- Always-visible Active Virtual Page Strip (works seamlessly in BOTH Nav mode and Real Action Host mode!) -->
+        <div class="page-bar">
+            <span class="page-bar-label">Page:</span>
+            <select id="active-page-select" onchange="switchActivePage(this.value)" title="Switch the live active virtual page on your Stream Deck right now (instant, zero restart!)">
+                <option value="home">Home Page</option>
+            </select>
+            <span class="slot-badge" id="slot-label-badge" title="Physical slot on your Stream Deck">Key ?</span>
+            <button class="studio-morph-btn" id="btn-deck-map" onclick="toggleDeckMap()" title="Open Visual Deck Map — inspect every page, drag keys to swap, copy across pages, pin/clear, or backup/restore layout"><span data-hud-icon="grid" data-size="11"></span><span>Map</span></button>
+            <button class="studio-morph-btn" id="btn-change-action" style="display:none;" onclick="openActionChooser()" title="Switch back to Page Navigator choices (Home, Next / Prev, Category, or pick another Action)"><span data-hud-icon="page" data-size="11"></span><span>Page Nav</span></button>
+            <button class="btn-mini danger" onclick="clearCurrentPageSlot()" title="Blank this button on the current virtual page">Clear</button>
+            <button class="btn-mini danger" id="btn-del-section" style="display:none; padding:0 6px;" onclick="toggleDeleteMenu(event)" title="Delete a single page OR delete an entire category"><span data-hud-icon="trash" data-size="12"></span></button>
+        </div>
+
+        <!-- Visual Virtual Deck Map Panel (toggled directly from the Page Bar!) -->
+        <div class="deck-map-panel" id="deck-map-panel">
+            <div class="dm-top-row">
+                <div class="dm-pills" id="dm-page-pills"></div>
+                <div class="dm-tools">
+                    <button type="button" class="dm-starter-btn" id="dm-starter-btn" onclick="openDeckStarterModal()" title="Rebuild the dedicated 'Linux Citizen' OpenDeck profile or load a Star Citizen starter preset on this profile"><span data-hud-icon="ship" data-size="11"></span><span>Starter</span></button>
+                    <button type="button" class="dm-fill-btn" id="dm-fill-btn" onclick="toggleFillEmptyConfirm(true)" title="Add blank Page Navigator slots to empty OpenDeck keys so every key works across pages &amp; drag-and-drop (other plugins untouched; delete anytime in OpenDeck)">+ Fill Empty</button>
+                    <button type="button" class="dm-jump-btn" id="dm-jump-btn" onclick="jumpDeckToPreviewPage()" title="Switch your physical Stream Deck to this previewed page right now">Jump Deck</button>
+                    <button type="button" class="dm-icon-btn" onclick="openDeckBackupModal('export')" title="Backup / Export all virtual pages as JSON"><span data-hud-icon="download" data-size="12"></span></button>
+                    <button type="button" class="dm-icon-btn" onclick="openDeckBackupModal('import')" title="Restore / Import virtual pages from JSON"><span data-hud-icon="upload" data-size="12"></span></button>
+                </div>
+            </div>
+
+            <div class="dm-fill-confirm" id="dm-fill-confirm">
+                <span id="dm-fill-confirm-text">Add blank Page Navigator to empty OpenDeck slots? Other plugins stay untouched.</span>
+                <div style="display:inline-flex; gap:4px; flex-shrink:0;">
+                    <button type="button" class="btn-mini" style="border-color:rgba(52,211,153,0.55); color:var(--od-green);" title="Populate every empty OpenDeck key/dial with blank Linux Citizen slots and reload OpenDeck once" onclick="confirmFillEmptyOpenDeckKeys()">Fill &amp; Reload</button>
+                    <button type="button" class="btn-mini" title="Cancel without modifying your OpenDeck profile" onclick="toggleFillEmptyConfirm(false)">Cancel</button>
+                </div>
+            </div>
+
+            <div class="dm-grid-wrap" id="dm-grid-wrap">
+                <div class="dm-keys-grid" id="dm-keys-grid"></div>
+                <div class="dm-dials-section" id="dm-dials-section">
+                    <div class="dm-section-lbl">Dials</div>
+                    <div class="dm-dials-grid" id="dm-dials-grid"></div>
+                </div>
+            </div>
+
+            <div class="dm-action-bar" id="dm-action-bar">
+                <div class="dm-action-hint" id="dm-action-hint">Drag keys to swap on this page • Click any slot to Copy, Pin, or Clear</div>
+                <div id="dm-action-controls" style="display:none; flex-direction:column; gap:5px;">
+                    <div class="dm-action-row">
+                        <div class="dm-sel-summary" id="dm-sel-summary">--</div>
+                        <button type="button" class="btn-mini" id="dm-btn-pin" onclick="togglePinFromDeckMap()" title="Pin or unpin this slot across all virtual pages"></button>
+                        <button type="button" class="btn-mini danger" id="dm-btn-clear" onclick="clearFromDeckMap()" title="Blank this slot on the previewed page">Clear</button>
+                    </div>
+                    <div class="dm-action-row">
+                        <span class="page-bar-label" style="font-size:10px;">Copy →</span>
+                        <select id="dm-copy-page" class="dm-copy-select" style="flex:1 1 55%;" title="Target virtual page"></select>
+                        <select id="dm-copy-slot" class="dm-copy-select" style="flex:1 1 45%;" title="Target physical slot"></select>
+                        <button type="button" class="btn-mini" id="dm-btn-copy" onclick="copySelectedTileToPage()" title="Copy this slot's configuration onto the chosen page and key"><span data-hud-icon="copy" data-size="11"></span><span>Copy</span></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zero-Duplication Real Action Host Container (mounts REAL Citizen_Key / Custom_Key / Custom_Group / Statistics / Start / End HTML!) -->
+        <div class="hosted-action-wrap" id="hosted-action-wrap">
+            <iframe id="hosted-action-frame" title="Hosted Linux Citizen Action"></iframe>
+        </div>
+
+        <div class="pagenav-container" id="pgn-nav-body">
+            <!-- Shown only when a pinned Next/Prev arrow yields its spot on a 1-page Home or Category -->
+            <div class="yielded-banner" id="yielded-arrow-banner"></div>
+
+            <!-- 4-Mode Role Bar: Home / Next-Prev / Category / Action -->
+            <div class="mode-grid">
+                <button class="mode-pill" id="mode-home" onclick="setSlotMode('home')" title="Return straight to the Home Page"><span class="mode-thumb" id="mthumb-home"></span><span>Home</span></button>
+                <button class="mode-pill" id="mode-step" onclick="setSlotMode('step')" title="Page Forward or Page Back (pick Previous or Next right in the settings below!)"><span class="mode-thumb" id="mthumb-step"></span><span>Next / Prev</span></button>
+                <button class="mode-pill active" id="mode-category" onclick="setSlotMode('category')" title="Open a Suggested or Custom category page (choose 1–20 pages!)"><span class="mode-thumb" id="mthumb-category"></span><span>Category</span></button>
+                <button class="mode-pill" id="mode-action" onclick="openActionChooser()" title="Plug ANY real Linux Citizen action (Citizen Keybind, Custom Keybind, Macro, Statistics, Start/End SC) into THIS spot on the current page!"><span class="mode-thumb" id="mthumb-action"></span><span>Action</span></button>
+            </div>
+
+            <!-- Role-Specific Configuration Card -->
+            <div class="nav-card" id="config-card">
+                <!-- Blank / Action Picker on current page -->
+                <div id="panel-blank" style="display:none;">
+                    <div class="action-host-title">Assign Action on <span id="blank-page-name">Home</span></div>
+                    <div class="action-host-grid">
+                        <button type="button" class="action-host-tile" onclick="mountRealAction('citizen')" title="Assign a real auto-synced Star Citizen Keybind to this spot on this page">
+                            <img src="../Default_Icons/OLED_CitizenKey_Default.png" alt="Citizen Keybind">
+                            <span>Citizen Key</span>
+                        </button>
+                        <button type="button" class="action-host-tile" onclick="mountRealAction('custom')" title="Assign a real Custom Keybind (virtual keyboard + Numpad) to this spot on this page">
+                            <img src="../Default_Icons/OLED_CustomKey_Default.png" alt="Custom Keybind">
+                            <span>Custom Key</span>
+                        </button>
+                        <button type="button" class="action-host-tile" onclick="mountRealAction('group')" title="Assign a real Custom Group Bind (multi-step macro / chat / console) to this spot on this page">
+                            <img src="../Default_Icons/OLED_GroupBind_Default.png" alt="Group Bind">
+                            <span>Group Bind</span>
+                        </button>
+                        <button type="button" class="action-host-tile" onclick="mountRealAction('stats')" title="Assign a real Live Statistics telemetry HUD to this spot on this page">
+                            <img src="../Default_Icons/Penguin_Statistics.png" alt="Live Statistics">
+                            <span>Statistics</span>
+                        </button>
+                        <button type="button" class="action-host-tile" onclick="mountRealAction('start_game')" title="Assign Start Star Citizen launcher to this spot on this page">
+                            <img src="../Default_Icons/OLED_Start_Default.png" alt="Start Star Citizen">
+                            <span>Start SC</span>
+                        </button>
+                        <button type="button" class="action-host-tile" onclick="mountRealAction('task_kill')" title="Assign End Star Citizen terminator to this spot on this page">
+                            <img src="../Default_Icons/OLED_End_Default.png" alt="End Star Citizen">
+                            <span>End SC</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Home Page Settings (Set how many Home pages you want!) -->
+                <div id="panel-home" style="display:none; flex-direction:column; gap:5px;">
+                    <div class="nav-row">
+                        <span class="nav-label">Home Pages:</span>
+                        <div class="page-stepper" title="Choose how many pages you want on your main Home screen (1 to 20)">
+                            <button type="button" class="step-btn" title="Decrease Home page count" onclick="stepHomePages(-1)">−</button>
+                            <input type="number" id="home-pages-input" class="nav-input nav-num" style="width:36px; padding:0 2px;" min="1" max="20" value="1" title="Number of Home pages (1 to 20)" oninput="onHomePagesChanged()" onchange="onHomePagesChanged()">
+                            <button type="button" class="step-btn" title="Increase Home page count" onclick="stepHomePages(1)">+</button>
+                        </div>
+                        <span style="font-size:10px; color:var(--od-text-muted); margin-left:4px;">Pressing this key returns to Home Page 1.</span>
+                    </div>
+                </div>
+
+                <!-- Category / Custom Page -->
+                <div id="panel-category" style="display:none; flex-direction:column; gap:5px;">
+                    <div class="nav-row">
+                        <span class="nav-label">Suggested:</span>
+                        <button type="button" id="suggested-cat-trigger" class="cat-picker-trigger" onclick="toggleCategoryMenu(event)" title="Pick a suggested Star Citizen category (pure Stream Deck Style 5 icons!)">
+                            <span class="cat-thumb" id="suggested-cat-thumb"></span>
+                            <span class="cat-trigger-label" id="suggested-cat-label">-- Choose Suggested Category --</span>
+                            <span style="font-size:9px; color:var(--od-blue); flex-shrink:0;">▾</span>
+                        </button>
+                    </div>
+                    <div class="nav-row">
+                        <span class="nav-label">Category:</span>
+                        <input type="text" id="section-name-input" class="nav-input" placeholder="e.g. Flying, On Foot, Emotes, Cargo..." oninput="onSectionInput()" onchange="onSectionCommit()" onkeydown="if(event.key==='Enter'){this.blur();}">
+                        <span class="nav-label" style="min-width:auto;">Pages:</span>
+                        <div class="page-stepper" title="Choose exactly how many pages you want in this category (1 to 20)">
+                            <button type="button" class="step-btn" title="Decrease category page count" onclick="stepPageCount(-1)">−</button>
+                            <input type="number" id="page-count-input" class="nav-input nav-num" style="width:36px; padding:0 2px;" min="1" max="20" value="1" title="Number of pages in this category (1 to 20)" oninput="onPageCountChanged()" onchange="onPageCountChanged()">
+                            <button type="button" class="step-btn" title="Increase category page count" onclick="stepPageCount(1)">+</button>
+                        </div>
+                        <button class="btn-mini" onclick="jumpToConfiguredSection()" title="Jump straight into Page 1 of this category right now to configure its keys!">Open →</button>
+                    </div>
+                </div>
+
+                <!-- Next / Prev Options (Direction selected right here!) -->
+                <div id="panel-step" style="display:none; flex-direction:column; gap:6px;">
+                    <div class="dir-toggle-row">
+                        <button type="button" id="dir-prev" class="dir-pill" onclick="setStepDirection('prev')" title="Go Back one page"><span class="mode-thumb" id="dthumb-prev" style="width:18px;height:18px;"></span><span>Previous Page</span></button>
+                        <button type="button" id="dir-next" class="dir-pill active" onclick="setStepDirection('next')" title="Go Forward one page"><span class="mode-thumb" id="dthumb-next" style="width:18px;height:18px;"></span><span>Next Page</span></button>
+                    </div>
+                    <div class="nav-row" style="justify-content:space-between; background:var(--od-input); border:1px solid var(--od-border); border-radius:6px; padding:5px 9px;">
+                        <span style="font-size:10px; font-weight:700; color:var(--od-text-muted); text-transform:uppercase;">Live Key Readout</span>
+                        <span id="step-live-preview" style="font-size:11px; font-weight:800; color:var(--od-blue);">1/2 → 2</span>
+                    </div>
+                    <div class="check-row">
+                        <label class="check-label" title="Wrap cleanly from last page back to Page 1 (or Page 1 to last page) — OFF by default">
+                            <input type="checkbox" id="wrap-around-check" onchange="saveCurrentBinding(false)"> Wrap Around
+                        </label>
+                        <label class="check-label" id="opt-back-home-label" title="When pressing Previous on Page 1 of a category, jump straight back to Home — OFF by default">
+                            <input type="checkbox" id="back-home-check" onchange="saveCurrentBinding(false)"> Go Home from Page 1
+                        </label>
+                        <label class="check-label" id="opt-home-last-label" title="When pressing Next on the last page of a category, jump straight back to Home — OFF by default">
+                            <input type="checkbox" id="home-last-check" onchange="saveCurrentBinding(false)"> Go Home from Last Page
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Shared Icon Text Label Input (shown for Category/Custom & Home) -->
+                <div class="nav-row" id="row-label-input" style="display:none;">
+                    <span class="nav-label">Icon Text:</span>
+                    <input type="text" id="label-input" class="nav-input" placeholder="Label painted on OLED button..." oninput="onLabelInput()">
+                </div>
+            </div>
+
+            <!-- Suggested OLED Icon Picker (Pure Style 5 Stream Deck Glyphs!) -->
+            <div class="nav-card" id="gallery-card" style="display:none;">
+                <div class="gallery-header">
+                    <span>Suggested OLED Icons</span>
+                    <span class="gallery-hint">Stream Deck Style 5 glyphs — or use Appearance tab</span>
+                </div>
+                <div class="icon-gallery" id="icon-gallery"></div>
+            </div>
+        </div>
+
+        <div class="status-toast" id="nav-toast"></div>
+
+        <!-- Star Citizen Profile & Starter Pack Modal -->
+        <div class="dm-modal-backdrop" id="dm-starter-modal" onclick="if(event.target===this) closeDeckStarterModal()">
+            <div class="dm-modal">
+                <div class="dm-modal-hdr">
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span data-hud-icon="ship" data-size="13"></span><span>Star Citizen Profile &amp; Starter Pack</span></span>
+                    <div style="display:inline-flex; align-items:center; gap:6px;">
+                        <span class="dm-status-pill" id="dm-cur-profile-pill">Profile: Default</span>
+                        <button type="button" class="btn-mini" style="height:20px; padding:0 5px;" onclick="closeDeckStarterModal()" title="Close"><span data-hud-icon="cross" data-size="11"></span></button>
+                    </div>
+                </div>
+
+                <!-- Inline confirmation banner before any destructive overwrite -->
+                <div class="dm-confirm-bar" id="dm-starter-confirm" style="margin-bottom:2px;">
+                    <span id="dm-starter-confirm-text">Confirm overwrite?</span>
+                    <div style="display:inline-flex; gap:4px; flex-shrink:0;">
+                        <button type="button" class="btn-mini" style="border-color:rgba(251,191,36,0.65); color:#fde68a;" title="Proceed with overwriting this layout" onclick="confirmStarterAction()">Confirm</button>
+                        <button type="button" class="btn-mini" title="Cancel and keep your current layout" onclick="cancelStarterConfirm()">Cancel</button>
+                    </div>
+                </div>
+
+                <!-- 1. Dedicated "Linux Citizen" OpenDeck Profile -->
+                <div class="dm-starter-card">
+                    <div class="dm-starter-card-hdr">
+                        <span>Dedicated "Linux Citizen" Profile</span>
+                        <span class="dm-status-pill" id="dm-sc-profile-status">Not Created</span>
+                    </div>
+                    <div class="dm-modal-note">
+                        Auto-created on OpenDeck launch if missing, sized to your exact hardware (all keys &amp; dials ready for pages &amp; drag-and-drop). Your <strong>Default</strong> &amp; other profiles stay 100% untouched.
+                    </div>
+                    <div class="dm-preset-grid">
+                        <button type="button" class="dm-preset-opt active" id="dm-opt-starter" title="Select the full Star Citizen Pilot Starter Pack (7 multi-page categories, Live Stats wall, Audio Dials &amp; Page Dial Control)" onclick="selectStarterPreset('starter')">
+                            <span class="dm-preset-title">SC Pilot Starter</span>
+                            <span class="dm-preset-desc">Home 1: 7 SC Categories + Start/End SC | Home 2: 8 Live Stats | Dial 4: Page Dial</span>
+                        </button>
+                        <button type="button" class="dm-preset-opt" id="dm-opt-blank" title="Select a clean Blank Multi-Page canvas with every key open for your own custom layout" onclick="selectStarterPreset('blank')">
+                            <span class="dm-preset-title">Blank Multi-Page</span>
+                            <span class="dm-preset-desc">Clean canvas with all keys free + Page Dial (or Home/Prev/Next on keypad-only decks)</span>
+                        </button>
+                    </div>
+                    <div class="dm-starter-actions">
+                        <button type="button" class="dm-primary-btn" id="dm-btn-create-profile" title="Create or rebuild the dedicated 'Linux Citizen' OpenDeck profile sized to your exact hardware (Default profile stays untouched)" onclick="doCreateLinuxCitizenProfile()">
+                            <span data-hud-icon="ship" data-size="11"></span><span id="dm-btn-create-label">Create "Linux Citizen" Profile</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Instant Preset on Current Profile (Zero Restart) -->
+                <div class="dm-starter-card">
+                    <div class="dm-starter-card-hdr">
+                        <span>Instant Layout on Current Profile</span>
+                        <span class="dm-status-pill">No Restart</span>
+                    </div>
+                    <div class="dm-modal-note" id="dm-instant-preset-note">
+                        Loads directly onto your active OpenDeck profile right now without restarting OpenDeck.
+                    </div>
+                    <div class="dm-starter-actions" style="justify-content:space-between;">
+                        <button type="button" class="btn-mini" style="border-color:rgba(56,189,248,0.5); color:#e0f7ff;" title="Replace virtual pages on your current OpenDeck profile with the Star Citizen Starter Pack immediately (no restart)" onclick="doApplyDeckPreset('starter')"><span data-hud-icon="bolt" data-size="11"></span><span>Load SC Starter Here</span></button>
+                        <button type="button" class="btn-mini danger" title="Clear all virtual pages on your current OpenDeck profile back to an empty Blank Canvas" onclick="doApplyDeckPreset('blank')"><span data-hud-icon="restore" data-size="11"></span><span>Reset to Blank Canvas</span></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Backup / Restore Deck Layout Modal -->
+        <div class="dm-modal-backdrop" id="dm-backup-modal" onclick="if(event.target===this) closeDeckBackupModal()">
+            <div class="dm-modal">
+                <div class="dm-modal-hdr">
+                    <span id="dm-modal-title">Backup Virtual Deck Layout</span>
+                    <button type="button" class="btn-mini" style="height:20px; padding:0 5px;" onclick="closeDeckBackupModal()" title="Close"><span data-hud-icon="cross" data-size="11"></span></button>
+                </div>
+                <div class="dm-modal-note" id="dm-modal-note"></div>
+                <textarea id="dm-backup-text" spellcheck="false" placeholder="Paste exported Linux Citizen Deck Map JSON here..."></textarea>
+                <input type="file" id="dm-import-file" accept=".json,application/json" style="display:none;" onchange="handleDeckImportFile(event)">
+                <div class="dm-modal-foot" id="dm-modal-foot-export">
+                    <button type="button" class="btn-mini" id="dm-btn-copy-json" title="Copy the exported virtual deck JSON to your clipboard" onclick="copyDeckBackupJson()"><span data-hud-icon="copy" data-size="11"></span><span>Copy JSON</span></button>
+                    <button type="button" class="btn-mini" id="dm-btn-dl-json" title="Save the exported virtual deck layout as a portable .json backup file" onclick="downloadDeckBackupJson()"><span data-hud-icon="download" data-size="11"></span><span>Download .json</span></button>
+                </div>
+                <div class="dm-modal-foot" id="dm-modal-foot-import" style="display:none;">
+                    <button type="button" class="btn-mini" title="Load a previously saved Linux Citizen .json backup file from disk" onclick="document.getElementById('dm-import-file').click()"><span data-hud-icon="folder" data-size="11"></span><span>Load .json File</span></button>
+                    <button type="button" class="btn-mini" style="border-color:rgba(52,211,153,0.55); color:var(--od-green);" title="Restore the JSON layout onto this deck (hardware IDs are remapped automatically)" onclick="applyDeckImportJson()"><span data-hud-icon="upload" data-size="11"></span><span>Restore Layout</span></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="settings-container"></div>
+        <div id="suggested-cat-menu" class="cat-picker-menu" role="listbox"></div>
+        <div id="delete-page-menu" class="delete-picker-menu" role="menu"></div>
+    </div>
+
+    <script src="HUD_Icons.js?v=1170"></script>
+    <script src="SC_Icon_Generator.js?v=1170"></script>
+    <script src="Smooth_Drag.js?v=1170"></script>
+    <script src="Settings_Manager.js?v=1170"></script>
+    <script src="Page_Nav.js?v=1170"></script>
+</body>
+</html>

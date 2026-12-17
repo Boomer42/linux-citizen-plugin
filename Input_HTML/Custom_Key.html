@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="Custom_Key.css?v=1778398048">
-    <link rel="stylesheet" href="Settings_Manager.css?v=1778398048">
+    <link rel="stylesheet" href="Custom_Key.css?v=1170">
+    <link rel="stylesheet" href="Settings_Manager.css?v=1170">
     <style>
         .current-key-display-small {
             flex-grow: 1;
-            background: rgba(0, 0, 0, 0.3);
+            background: var(--od-input);
             border: 1px solid var(--od-border);
-            border-radius: 4px;
+            border-radius: 6px;
             height: 100%;
-            display: flex; align-items: center; justify-content: flex-end;
-            padding: 0 8px; gap: 2px;
+            display: flex; align-items: center; justify-content: flex-start;
+            padding: 0 8px; gap: 3px;
             overflow: hidden;
         }
 
@@ -32,7 +32,7 @@
         .mouse-diagram .key {
             margin: 0;
             border-radius: 3px;
-            font-size: 7px !important;
+            font-size: 10px !important;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -65,35 +65,51 @@
 <body>
     <div class="hud-container">
         <!-- Gear Toggle -->
-        <button id="gear-toggle" class="gear-btn" title="Toggle Plugin Settings">⚙️</button>
+        <button id="gear-toggle" class="gear-btn" title="Open Plugin Settings (Local, Global, Key Map, Permissions, Dependencies, Debug Log, About)"></button>
 
         <!-- Compact Pro Header -->
         <div class="pro-header-row">
             <div class="title-group">
                 <div style="display: flex; gap: 4px; margin-right: 6px;">
-                    <button class="icon-picker-btn" title="Set Default Icon" onclick="triggerIconPick('img_default')">🖼️</button>
-                    <button class="icon-picker-btn" title="Set Pressed Icon" onclick="triggerIconPick('img_pressed')">🔽</button>
-                    <button class="icon-picker-btn" title="Set Toggle Icon" onclick="triggerIconPick('img_toggle')">🔄</button>
+                    <button class="icon-picker-btn" title="Default Icon (Idle) — Left-click to upload custom image, right-click to clear" onclick="triggerIconPick('img_default')"></button>
+                    <button class="icon-picker-btn" title="Pressed Icon (Held) — Shown while holding button. Left-click to upload, right-click to clear" onclick="triggerIconPick('img_pressed')"></button>
+                    <button class="icon-picker-btn" title="Toggle Icon — Switches on/off each press. Left-click to upload, right-click to clear" onclick="triggerIconPick('img_toggle')"></button>
                 </div>
 
                 <span>Custom Key Bind</span>
             </div>
             <div class="active-info-group">
-                <div class="info-tag">ID: <b id="action-id-display">--</b></div>
-                <div class="info-tag">KEY: <b id="header-key-display" class="res-key-highlight">--</b></div>
+                <div class="info-tag" title="Unique slot ID used in the Debug Log">ID: <b id="action-id-display">--</b></div>
+                <div class="info-tag" title="Saved custom key or mouse combo">KEY: <b id="header-key-display" class="res-key-highlight">--</b></div>
             </div>
         </div>
 
         <!-- Merged Controls Row -->
         <div class="controls-row">
-            <div id="key-display" class="current-key-display-small">
+            <div id="key-display" class="current-key-display-small" title="Click keys on the virtual keyboard or mouse diagram below to build a combo (click a key again to remove it)">
                 <!-- Visual key caps here -->
             </div>
 
-            <button id="edit-key-btn" class="btn-compact" onclick="editSelection()">Edit</button>
-            <button id="set-key-btn" class="btn-compact btn-set" onclick="applySelection()">Set Keybind</button>
-            <button id="clear-btn" class="btn-compact btn-clear" onclick="clearSelection()">Clear</button>
+            <div class="studio-seg" id="hold-mode-seg" title="Press Mode: Tap = quick 50ms press | Hold = holds keys down while finger stays on deck | Timed = single tap holds keys for set seconds">
+                <button type="button" class="studio-seg-btn active" data-mode="tap" onclick="selectHoldModePill('tap')">Tap</button>
+                <button type="button" class="studio-seg-btn" data-mode="hold" onclick="selectHoldModePill('hold')">Hold</button>
+                <button type="button" class="studio-seg-btn" data-mode="timed" onclick="selectHoldModePill('timed')">Timed</button>
+            </div>
+            <select id="hold-mode" style="display:none;" onchange="onHoldModeChanged()">
+                <option value="tap">Tap</option>
+                <option value="hold">Hold</option>
+                <option value="timed">Timed</option>
+            </select>
+            <div id="hold-dur-group" class="inline-dur-group" title="How many seconds a single tap holds this key combo down (0.05s to 30s)">
+                <input type="number" id="hold-dur-sec" class="inline-dur-input" min="0.05" max="30" step="0.1" value="1.5" onchange="onHoldDurationChanged()">
+                <span class="inline-dur-unit">s</span>
+            </div>
+
+            <button id="edit-key-btn" class="btn-compact" title="Unlock the virtual keyboard to modify your saved key combo" onclick="editSelection()">Edit</button>
+            <button id="set-key-btn" class="btn-compact btn-set" title="Save this key combo to your Stream Deck button and lock the keyboard" onclick="applySelection()">Set</button>
+            <button id="clear-btn" class="btn-compact btn-clear" title="Clear this button's key combo and unlock the keyboard" onclick="clearSelection()">Clear</button>
         </div>
+
         <!-- Keyboard Grid -->
         <div id="keyboard-view" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
             <div class="keyboard-wrapper" style="gap: 4px; justify-content: flex-start;">
@@ -106,7 +122,8 @@
         <div id="settings-container"></div>
     </div>
 
-    <script src="Settings_Manager.js?v=1778398048"></script>
-    <script src="Custom_Key.js?v=1778398048"></script>
+    <script src="HUD_Icons.js?v=1170"></script>
+    <script src="Settings_Manager.js?v=1170"></script>
+    <script src="Custom_Key.js?v=1170"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
  * This script runs inside the "Mission Telemetry" screen on your computer.
  * It manages the connection between your OpenDeck and the Star Citizen game engine.
  * 
- * FOR NON-CODERS:
+ * FOR HUMANS:
  * - It creates a "WebSocket" (a live data pipe) to talk to the plugin.
  * - Every 2 seconds, it sends a message ("requestLiveStats") asking for data.
  * - When it receives data back, it updates the numbers you see on the screen.
@@ -34,42 +34,36 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
 
     const gridContainer = document.getElementById('stats-grid');
     if (gridContainer) {
-        // Make all cards draggable and attach events
         gridContainer.querySelectorAll('.stat-card').forEach(card => {
-            card.draggable = true;
-            card.addEventListener('dragstart', (e) => {
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', card.id);
-                setTimeout(() => {
-                    card.classList.add('dragging');
-                    card.style.opacity = '0.4';
-                }, 0);
-            });
-            card.addEventListener('dragend', () => {
-                card.classList.remove('dragging');
-                card.style.opacity = '1';
-                saveLayoutOrder();
-            });
-        });
-
-        gridContainer.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            const dragging = document.querySelector('.dragging');
-            if (!dragging) return;
-            
-            const targetCard = e.target.closest('.stat-card');
-            if (targetCard && targetCard !== dragging) {
-                const allCards = [...gridContainer.querySelectorAll('.stat-card')];
-                const draggingIndex = allCards.indexOf(dragging);
-                const targetIndex = allCards.indexOf(targetCard);
-                
-                if (draggingIndex < targetIndex) {
-                    gridContainer.insertBefore(dragging, targetCard.nextSibling);
-                } else {
-                    gridContainer.insertBefore(dragging, targetCard);
+            card.draggable = false;
+            const isDual = !!card.dataset.statAlt;
+            card.title = isDual
+                ? "Click to show GPU Temp or GPU Load on this Stream Deck key (click Temp or Load directly, or click again to toggle) • Drag to reorder"
+                : "Click to show this stat on your Stream Deck key • Drag to reorder";
+            card.addEventListener('click', (e) => {
+                // Direct segment click (e.g., GPU Temp vs GPU Load on the dual GPU card)
+                const seg = e.target.closest('[data-pick-stat]');
+                if (seg && seg.dataset.pickStat) {
+                    saveDisplayStat(seg.dataset.pickStat);
+                    return;
                 }
-            }
+                const primary = card.dataset.stat;
+                const alt = card.dataset.statAlt;
+                if (!primary) return;
+                const current = document.getElementById('display_stat')?.value || lastSettings?.display_stat || "None";
+                if (alt && current === primary) {
+                    saveDisplayStat(alt);
+                } else {
+                    saveDisplayStat(primary);
+                }
+            });
         });
+        if (window.SmoothDrag && typeof window.SmoothDrag.enableReorder === 'function') {
+            window.SmoothDrag.enableReorder(gridContainer, {
+                itemSelector: '.stat-card',
+                onCommit: () => saveLayoutOrder()
+            });
+        }
     }
 
     // Open the data pipe to the plugin.
@@ -89,13 +83,6 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
 
     websocket.onmessage = (event) => {
         const data = JSON.parse(event.data);
-        
-        // If the plugin sends an Action ID (like STAT-01), display it.
-        if (data.event === "updateActionID") {
-            const el = document.getElementById('action-id-display');
-            if (el) el.innerText = data.payload.identifier;
-            return;
-        }
 
         // Standard OpenDeck settings receiver.
         if (data.event === "didReceiveSettings") {
@@ -105,10 +92,10 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
                 const el = document.getElementById('action-id-display');
                 if (el) el.innerText = s.identifier;
             }
-            if (s && s.display_stat) {
-                const sel = document.getElementById('display_stat');
-                if (sel) sel.value = s.display_stat;
-            }
+            const activeStat = (s && s.display_stat) ? (s.display_stat === "CPU Temp" ? "CPUTemp" : s.display_stat) : "None";
+            const sel = document.getElementById('display_stat');
+            if (sel) sel.value = activeStat;
+            syncActiveStatCard(activeStat);
 
             // Restore Layout Order
             if (s && s.layout_order && s.layout_order.length > 0) {
@@ -128,7 +115,11 @@ async function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, in
             const ev = data.payload.event;
             const pl = data.payload.payload;
 
-            if (ev === "updateLiveStats") {
+            if (ev === "updateActionID" && pl && pl.identifier) {
+                const el = document.getElementById('action-id-display');
+                if (el) el.innerText = pl.identifier;
+                if (SettingsManager.lastSettings) SettingsManager.lastSettings.identifier = pl.identifier;
+            } else if (ev === "updateLiveStats") {
                 updateStatsUI(pl);
             }
         }
@@ -180,6 +171,7 @@ function updateStatsUI(stats) {
     setVal('stat-net-up', stats.net_up);
     setVal('stat-cpu-temp', stats.cpu_temp);
     setVal('stat-gpu-temp', stats.gpu_temp);
+    setVal('stat-gpu-load', stats.gpu_load);
     setVal('stat-sys-temp', stats.sys_temp);
     setVal('stat-sys-ram', stats.sys_ram_gb);
     setVal('stat-ram-total', stats.total_ram_gb);
@@ -194,27 +186,88 @@ function updateStatsUI(stats) {
     if (cpuSys && stats.cpu_sys_pct !== undefined) {
         cpuSys.innerText = `${stats.cpu_sys_pct}%`;
     }
+
+    // Apply thermal, load, RAM/VRAM, and ping alert colors (Cyan -> Amber -> Red)
+    const alerts = stats.alerts || {};
+    const rank = (lvl) => (lvl === "crit" ? 2 : lvl === "warn" ? 1 : 0);
+    const maxLevel = (a, b) => (rank(a) >= rank(b) ? a : b);
+    const setCardAlert = (cardId, level) => {
+        const card = document.getElementById(cardId);
+        if (!card) return;
+        card.classList.remove('alert-warn', 'alert-crit');
+        if (level === 'warn') card.classList.add('alert-warn');
+        else if (level === 'crit') card.classList.add('alert-crit');
+    };
+
+    setCardAlert('card-ram', alerts.ram);
+    setCardAlert('card-cpu-temp', alerts.cpu_temp);
+    setCardAlert('card-sys-temp', alerts.sys_temp);
+    setCardAlert('card-gpu-temp', maxLevel(alerts.gpu_temp, alerts.gpu_load));
+    setCardAlert('card-gpu-vram', alerts.gpu_vram);
+    setCardAlert('card-cpu', alerts.cpu);
+    setCardAlert('card-internet-ping', alerts.internet_ping);
+    setCardAlert('card-server-ping', alerts.server_ping);
+}
+
+/**
+ * Highlights whichever telemetry card is currently painted onto the physical Stream Deck key
+ * with our signature Glow Green `ON KEY` indicator (and highlights Temp vs Load on the dual GPU card).
+ *
+ * FOR HUMANS:
+ * Shows you at a glance which metric is currently active on your Stream Deck key—and clicking
+ * any square immediately switches your key to that metric!
+ */
+function syncActiveStatCard(displayStat) {
+    const val = displayStat === "CPU Temp" ? "CPUTemp" : (displayStat || "None");
+    const grid = document.getElementById('stats-grid');
+    if (!grid) return;
+
+    grid.querySelectorAll('.stat-card').forEach(card => {
+        const primary = card.dataset.stat || "";
+        const alt = card.dataset.statAlt || "";
+        const isActive = (val !== "None") && (val === primary || (alt && val === alt));
+        card.classList.toggle('stat-active', isActive);
+
+        const badge = card.querySelector('.stat-active-badge');
+        if (badge) {
+            if (alt && val === primary) badge.textContent = "KEY · TEMP";
+            else if (alt && val === alt) badge.textContent = "KEY · LOAD";
+            else badge.textContent = "ON KEY";
+        }
+        card.querySelectorAll('[data-pick-stat]').forEach(seg => {
+            seg.classList.toggle('seg-active', isActive && seg.dataset.pickStat === val);
+        });
+    });
 }
 
 /**
  * Save the user's choice of what should display on the physical button.
  */
 function saveDisplayStat(val) {
+    const sel = document.getElementById('display_stat');
+    if (sel) sel.value = val;
+    syncActiveStatCard(val);
     if (!websocket) return;
     
     // Maintain layout_order and custom icons to prevent wipes
     const grid = document.getElementById('stats-grid');
     const order = grid ? [...grid.querySelectorAll('.stat-card')].map(card => card.id) : [];
 
+    const liveId = SettingsManager?.lastSettings?.identifier || lastSettings?.identifier;
+    const domId = (document.getElementById('action-id-display')?.innerText || "").trim();
+    const slotId = (liveId && liveId !== "--") ? liveId : ((domId && domId !== "--") ? domId : "");
     const newSettings = { 
         ...(lastSettings || {}),
         ...(typeof SettingsManager !== 'undefined' ? (SettingsManager.lastSettings || {}) : {}),
         display_stat: val, 
-        identifier: document.getElementById('action-id-display').innerText,
+        identifier: slotId,
         instance_id: SettingsManager?.lastSettings?.instance_id || lastSettings?.instance_id || "",
         layout_order: order
     };
 
+    if (typeof SettingsManager !== 'undefined') {
+        SettingsManager.logToPlugin(`${slotId || "STA"} Display Stat changed -> '${val}'`, "SETTINGS");
+    }
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
@@ -238,16 +291,22 @@ function saveLayoutOrder() {
     if (!websocket) return;
     const grid = document.getElementById('stats-grid');
     const order = [...grid.querySelectorAll('.stat-card')].map(card => card.id);
+    const liveId = SettingsManager?.lastSettings?.identifier || lastSettings?.identifier;
+    const domId = (document.getElementById('action-id-display')?.innerText || "").trim();
+    const slotId = (liveId && liveId !== "--") ? liveId : ((domId && domId !== "--") ? domId : "");
 
     const newSettings = {
         ...(lastSettings || {}),
         ...(typeof SettingsManager !== 'undefined' ? (SettingsManager.lastSettings || {}) : {}),
         display_stat: document.getElementById('display_stat').value,
-        identifier: document.getElementById('action-id-display').innerText,
+        identifier: slotId,
         instance_id: SettingsManager?.lastSettings?.instance_id || lastSettings?.instance_id || "",
         layout_order: order
     };
 
+    if (typeof SettingsManager !== 'undefined') {
+        SettingsManager.logToPlugin(`${slotId || "STA"} Saved telemetry card layout order (${order.length} cards)`, "SETTINGS");
+    }
     websocket.send(JSON.stringify({
         event: "setSettings",
         context: pluginUUID,
